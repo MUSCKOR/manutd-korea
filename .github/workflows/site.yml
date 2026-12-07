@@ -31,18 +31,29 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: 사진 변환 도구 설치
+        run: pip install --quiet pillow
+
       - name: ESPN 순위·일정 가져오기
-        id: espn
         continue-on-error: true
         run: python tools/update_data.py
 
-      - name: 바뀐 데이터 저장
-        if: steps.espn.outcome == 'success'
+      - name: 인스타 새 게시물 가져오기
+        continue-on-error: true
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: python tools/update_instagram.py
+
+      - name: 바뀐 내용 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data
-          git diff --cached --quiet || (git commit -m "순위·일정 자동 업데이트" && git push)
+          git add data assets
+          if ! git diff --cached --quiet; then
+            git commit -m "순위·일정·인스타 자동 업데이트"
+            git pull --rebase --quiet && git push
+          fi
 
       - name: 사이트에 올릴 파일만 모으기
         run: |
