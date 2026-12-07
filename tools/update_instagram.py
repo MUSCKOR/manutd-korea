@@ -92,6 +92,15 @@ def save_photo(url, code):
         return f"{code}.jpg"
 
 
+def short_count(n):
+    """2865 -> "+2.8K", 12034 -> "+12K", 1250000 -> "+1.2M"; always rounded down."""
+    for size, unit in ((1_000_000, "M"), (1_000, "K")):
+        if n >= size:
+            v = n * 10 // size / 10
+            return f"+{v:.0f}{unit}" if v >= 10 or v == int(v) else f"+{v:.1f}{unit}"
+    return f"+{n}"
+
+
 def dump(d):
     """Keep club.json easy to edit by hand: one post per line."""
     out, items = ["{"], list(d.items())
@@ -100,7 +109,12 @@ def dump(d):
         key = json.dumps(k, ensure_ascii=False)
         if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
             out.append(f" {key}: [")
-            out += [f"  {json.dumps(x, ensure_ascii=False)}{',' if j < len(v) - 1 else ''}" for j, x in enumerate(v)]
+            for j, x in enumerate(v):
+                line = json.dumps(x, ensure_ascii=False)
+                if len(line) > 300:  # long entries (events, partners) stay readable
+                    kv = [f'   {json.dumps(a, ensure_ascii=False)}: {json.dumps(b, ensure_ascii=False)}' for a, b in x.items()]
+                    line = "{\n" + ",\n".join(kv) + "\n  }"
+                out.append(f"  {line}{',' if j < len(v) - 1 else ''}")
             out.append(f" ]{end}")
         else:
             out.append(f" {key}: {json.dumps(v, ensure_ascii=False, indent=1).replace(chr(10), chr(10) + ' ')}{end}")
@@ -145,7 +159,7 @@ def main():
     if "followers_count" in me:
         for f in club.get("facts", []):
             if "팔로워" in f.get("small", ""):
-                big = f"{me['followers_count']:,}"
+                big = short_count(me["followers_count"])
                 if f.get("big") != big:
                     f["big"], changed = big, True
 

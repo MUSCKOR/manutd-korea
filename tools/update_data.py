@@ -81,7 +81,7 @@ def event(x):
     league = (x.get("league") or {}).get("name") or (x.get("season") or {}).get("displayName", "")
     return {
         "id": x["id"], "date": x["date"], "home": me.get("homeAway") == "home",
-        "opp": op["team"]["displayName"], "oppKo": ko(op["team"]["displayName"]),
+        "opp": op["team"]["displayName"], "oppId": op["team"]["id"], "oppKo": ko(op["team"]["displayName"]),
         "oppAbbr": ABBR.get(op["team"]["displayName"], op["team"]["abbreviation"]),
         "venue": (c.get("venue") or {}).get("fullName", ""), "comp": COMP.get(league, league or "프리미어리그"),
         "gf": int(sc(me)) if done else None, "ga": int(sc(op)) if done else None, "res": res, "done": done,
