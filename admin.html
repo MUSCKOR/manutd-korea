@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관리자 · 대한민국 맨체스터 유나이티드 공식 서포터즈</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=6">
+<link rel="stylesheet" href="/assets/admin.css?v=6">
+</head>
+<body data-page="admin" class="adm">
+<header class="ahd">
+  <a class="brand" href="/" aria-label="홈페이지로"><img src="/assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>공식 서포터즈</b><small>관리자</small></span></a>
+  <nav id="tabs" aria-label="관리 메뉴" hidden>
+    <a href="#news" data-tab="news">소식</a>
+    <a href="#voc" data-tab="voc">VOC <span class="dot" id="vocN" hidden></span></a>
+    <a href="#log" data-tab="log">기록</a>
+    <a href="#links" data-tab="links">바로가기</a>
+  </nav>
+  <div class="who" id="who" hidden><span id="whoMail"></span><a class="btn sm sec2" href="/">사이트 보기</a><button class="btn sm sec2" type="button" id="logout">로그아웃</button></div>
+</header>
+
+<main>
+  <section class="gate" id="gate">
+    <div class="gcard">
+      <img src="/assets/logo-red.webp" alt="" width="64" height="64">
+      <h1>관리자</h1>
+      <p id="gmsg">운영진 구글 계정으로 로그인해 주세요.</p>
+      <button class="btn" type="button" id="login" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#fff" opacity=".55" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Google로 로그인</button>
+      <button class="btn sec2" type="button" id="relogin" hidden>다른 계정으로 로그인</button>
+      <small class="sub">관리자로 등록된 계정만 들어올 수 있어요.</small>
+    </div>
+  </section>
+
+  <section class="view" id="v-news" hidden>
+    <div class="vh">
+      <div><h1>소식</h1><p class="sub">카드를 끌어서 순서를 바꿔요. 휴대폰에서는 ↑ ↓ 버튼을 써요. 고정한 소식은 항상 맨 앞에 와요.</p></div>
+      <div class="acts"><button class="btn sec2 sm" type="button" id="resetOrder">날짜순으로 되돌리기</button><button class="btn" type="button" id="newPost">새 소식 쓰기</button></div>
+    </div>
+    <div class="chips" id="nfilter" role="group" aria-label="보기"></div>
+    <div class="ngrid" id="ngrid" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="v-voc" hidden>
+    <div class="vh"><div><h1>VOC</h1><p class="sub">익명으로 들어온 의견이에요. 메모는 운영진끼리만 보여요.</p></div></div>
+    <div class="chips" id="vfilter" role="group" aria-label="보기"></div>
+    <div class="vlist" id="vlist"></div>
+  </section>
+
+  <section class="view" id="v-log" hidden>
+    <div class="vh"><div><h1>관리 기록</h1><p class="sub">누가 언제 무엇을 바꿨는지 최근 200건을 보여 줘요.</p></div></div>
+    <div class="tw"><table class="ltbl"><thead><tr><th>시각</th><th>계정</th><th>한 일</th><th>대상</th></tr></thead><tbody id="ltbody"></tbody></table></div>
+  </section>
+
+  <section class="view" id="v-links" hidden>
+    <div class="vh"><div><h1>바로가기</h1><p class="sub">운영에 쓰는 도구를 한곳에 모았어요. 모두 새 창으로 열려요.</p></div></div>
+    <div class="lgrid" id="lgrid"></div>
+  </section>
+</main>
+
+<dialog class="ed" id="ed" aria-labelledby="etitle">
+  <form id="ef" novalidate>
+    <header class="edh"><h2 id="etitle">새 소식</h2><button class="x" type="button" data-close aria-label="닫기">×</button></header>
+    <div class="eg">
+      <div class="ef">
+        <div><p class="lb">분류</p><div class="chips" id="ecats" role="radiogroup" aria-label="분류"></div></div>
+        <label><span class="lb row2">제목<small id="tcount">0 / 80</small></span><input name="title" maxlength="80" required autocomplete="off"></label>
+        <label><span class="lb">날짜</span><input name="date" type="date" required></label>
+        <label><span class="lb row2">내용<small id="bcount">0 / 5000</small></span><textarea name="body" maxlength="5000" rows="9" placeholder="줄바꿈은 그대로 보여요."></textarea></label>
+        <div class="photos">
+          <p class="lb row2">사진<small id="pnote">최대 10장 · 첫 장이 대표 사진이에요</small></p>
+          <div class="plist" id="plist"></div>
+          <label class="btn sec2 sm" id="padd">사진 추가<input type="file" id="pfile" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden></label>
+        </div>
+        <div class="checks">
+          <label class="chk"><input type="checkbox" name="visible" checked> 사이트에 보이기</label>
+          <label class="chk"><input type="checkbox" name="pinned"> 맨 앞에 고정</label>
+        </div>
+      </div>
+      <aside class="pv" aria-label="미리보기">
+        <p class="lb">미리보기</p>
+        <div id="pvcard"></div>
+        <div class="pvb" id="pvbody"></div>
+      </aside>
+    </div>
+    <footer class="edf">
+      <button class="btn sec2 danger" type="button" id="edel" hidden>삭제</button>
+      <span class="sp"></span>
+      <span class="sub" id="estat" role="status"></span>
+      <button class="btn sec2" type="button" data-close>취소</button>
+      <button class="btn" type="submit" id="esave">올리기</button>
+    </footer>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="/assets/admin.js?v=6"></script>
+</body>
+</html>
