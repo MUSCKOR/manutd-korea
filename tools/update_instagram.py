@@ -3,8 +3,11 @@
 It only ADDS posts newer than the newest one already on the site, and never changes
 what you wrote by hand. To keep a post off the site, put its ID in "hiddenPosts".
 
-Needs the IG_TOKEN secret (a long-lived token from "Instagram API with Instagram Login").
-Without it the script does nothing and the site keeps working as before.
+Needs the IG_TOKEN secret. Two kinds work:
+  - a system-user token from the Musckor business portfolio (never expires), used with
+    the Instagram account ID below (IG_USER_ID) on graph.facebook.com
+  - an older "Instagram Login" token (60 days), used on graph.instagram.com
+Without a token the script does nothing and the site keeps working as before.
 
     IG_TOKEN=... python tools/update_instagram.py
 """
@@ -15,9 +18,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CLUB = ROOT / "data" / "club.json"
 IMG = ROOT / "assets" / "ig"
-API = "https://graph.instagram.com"
+IG_API = "https://graph.instagram.com"
+FB_API = "https://graph.facebook.com/v23.0"
 KST = timezone(timedelta(hours=9))
 TOKEN = os.environ.get("IG_TOKEN", "").strip()
+# @manutd.kor 의 인스타 계정 번호 (Meta 비즈니스 설정 › 계정 › Instagram 계정 에 보이는 ID)
+IG_USER_ID = os.environ.get("IG_USER_ID", "").strip() or "17841432898439962"
+API, ME = IG_API, "me"  # chosen in pick_api()
+
+
+class ApiError(Exception):
+    pass
 
 
 def warn(msg):
@@ -31,9 +42,23 @@ def get(path, **q):
         with urllib.request.urlopen(url, timeout=30) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
-        body = e.read().decode("utf-8", "replace")
-        raise SystemExit(f"Instagram API 오류 {e.code}: {body[:300]}\n"
-                         "토큰이 만료됐을 수 있어요. README의 '인스타 토큰 다시 받기'를 따라 IG_TOKEN을 새로 넣어 주세요.")
+        body = e.read().decode("utf-8", "replace").replace(TOKEN, "***") if TOKEN else ""
+        raise ApiError(f"Instagram API 오류 {e.code}: {body[:300]}")
+
+
+def pick_api():
+    """Use the business-portfolio (system user) way when the account ID is known,
+    otherwise the Instagram Login way. Falls back to the other if the first fails."""
+    global API, ME
+    ways = [(FB_API, IG_USER_ID), (IG_API, "me")] if IG_USER_ID else [(IG_API, "me")]
+    errors = []
+    for api, me in ways:
+        API, ME = api, me
+        try:
+            return get(me, fields="username,followers_count,media_count")
+        except ApiError as e:
+            errors.append(str(e))
+    raise SystemExit("\n".join(errors) + "\n토큰이 틀렸거나 취소됐을 수 있어요. README의 '인스타 토큰 다시 받기'를 따라 IG_TOKEN을 새로 넣어 주세요.")
 
 
 def shortcode(m):
@@ -155,7 +180,7 @@ def main():
     since = max([p["date"] for p in posts + interviews] or ["2000-01-01"])
 
     changed = False
-    me = get("me", fields="username,followers_count,media_count")
+    me = pick_api()
     if "followers_count" in me:
         for f in club.get("facts", []):
             if "팔로워" in f.get("small", ""):
@@ -163,7 +188,7 @@ def main():
                 if f.get("big") != big:
                     f["big"], changed = big, True
 
-    media = get("me/media", fields="id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp",
+    media = get(f"{ME}/media", fields="id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp",
                 limit=25).get("data", [])
     added = []
     for m in sorted(media, key=lambda m: m["timestamp"]):
@@ -192,9 +217,11 @@ def main():
     print(f"@{me.get('username', '?')} 팔로워 {me.get('followers_count', '?')}, 새 게시물 {len(added)}개")
     for a in added:
         print("  +", a)
+    if API != IG_API:  # system-user tokens never expire
+        return
     try:
         refresh_token()
-    except SystemExit as e:  # a token younger than 24 hours cannot be refreshed yet
+    except ApiError as e:  # a token younger than 24 hours cannot be refreshed yet
         warn(f"토큰 연장은 다음에 다시 시도해요: {str(e)[:120]}")
 
 

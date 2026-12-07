@@ -44,9 +44,11 @@
 - 사이트에서 빼고 싶은 게시물은 ID를 `"hiddenPosts": ["ID"]`에 넣으세요. 다시 추가되지 않아요.
 - 팔로워 숫자도 자동으로 바뀌어요. (+2.8K처럼 내림해서 표시)
 
-**인스타 토큰 다시 받기 (Actions에 "토큰이 만료" 경고가 뜰 때)**
-1. developers.facebook.com → 내 앱 → Instagram → API 설정 → 토큰 생성
+**인스타 토큰 다시 받기 (Actions에 "토큰이 틀렸거나 취소됐을 수 있어요" 경고가 뜰 때)**
+지금 토큰은 만료되지 않는 종류라 보통은 다시 받을 일이 없어요. 누가 취소했을 때만:
+1. business.facebook.com/settings → 사용자 → 시스템 사용자 → musc-bot → 토큰 생성 (앱 musc-site · 만료 안 함 · 권한 instagram_basic)
 2. 이 저장소 Settings → Secrets and variables → Actions → `IG_TOKEN` 연필 → 새 토큰 붙여넣기 → Update
+인스타 계정 번호(17841432898439962)는 `tools/update_instagram.py` 안에 들어 있어요.
 
 **행사 기록 추가하기 (행사 페이지)**
 `data/club.json`의 `"events": [` 바로 아래에 새 행사를 추가해요. 쓸 수 있는 칸:
