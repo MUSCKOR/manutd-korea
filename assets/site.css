@@ -961,3 +961,6 @@ img[loading=lazy].ld{opacity:1}
 .mtier h3 span{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:var(--bg);font-size:13px}
 @media(min-width:1001px){.tiers .mtier{display:flex;flex-direction:column;gap:10px}.tiers .mtier .fee,.tiers .mtier .note:last-child{margin-top:auto}}
 @media(prefers-reduced-motion:reduce){.mtier:hover .tc{transform:none}}
+
+/* v11: free BLACK */
+.mtier .fee.free{color:#da291c}

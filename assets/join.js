@@ -57,18 +57,19 @@ function closed(){
   $('#lo').addEventListener('click',logout);
 }
 
-const STEPS=['신청 완료','입금 확인','승인','카드 발급'];
+const STEPS=['신청 완료','입금 확인','승인','카드 발급'],STEPS_FREE=['신청 완료','회비 없음','승인','카드 발급'];
+const feeTxt=n=>+n>0?won(n):'무료';
 const DONE={wait:1,paid:2,approved:3,issued:4};
 function statusView(a){
-  const n=DONE[a.status]||0,off=a.kind==='official',bank=MY.bank;
+  const n=DONE[a.status]||0,off=a.kind==='official',bank=MY.bank,free=!(+a.fee>0);
   const head={
     wait:['입금을 기다리고 있어요','아래 계좌로 회비를 보내 주세요. 입금을 확인하면 운영진이 승인하고 카드를 발급해 드려요.'],
-    paid:['입금을 확인했어요',off?'구단 공식 멤버십 명단과 맞춰 본 뒤 승인해 드려요. 구단 명단은 매주 금요일 업데이트돼서 1주일 정도 걸려요.':'운영진이 곧 승인해 드려요.'],
-    approved:['승인됐어요','카드를 만들고 있어요. 입금 확인 후 3일 안에 카드 발급이 진행돼요.'],
+    paid:free?['신청을 받았어요',(off?'이번 시즌 BLACK은 회비가 없어요. 구단 공식 멤버십 명단과 맞춰 본 뒤 승인해 드려요. 구단 명단은 매주 금요일 업데이트돼서 1주일 정도 걸려요.':'운영진이 곧 승인해 드려요.')]:['입금을 확인했어요',off?'구단 공식 멤버십 명단과 맞춰 본 뒤 승인해 드려요. 구단 명단은 매주 금요일 업데이트돼서 1주일 정도 걸려요.':'운영진이 곧 승인해 드려요.'],
+    approved:['승인됐어요',free?'카드를 만들고 있어요. 다 되면 알려 드려요.':'카드를 만들고 있어요. 입금 확인 후 3일 안에 카드 발급이 진행돼요.'],
     issued:['카드가 발급됐어요',a.receive==='post'?'카드를 우편으로 보냈어요. 회원 앱 UNITED에서 모바일 카드도 볼 수 있어요.':'받는 날은 따로 안내해 드려요. 회원 앱 UNITED에서 모바일 카드도 볼 수 있어요.']
   }[a.status]||['신청서를 확인하고 있어요',''];
   app.innerHTML=`<div class="jwrap"><div class="jst">
-    <ol class="jtrack" aria-label="진행 단계">${STEPS.map((s,i)=>`<li class="${i<n?'done':i===n?'on':''}"${i===n-1?' aria-current="step"':''}>${s}</li>`).join('')}</ol>
+    <ol class="jtrack" aria-label="진행 단계">${(free?STEPS_FREE:STEPS).map((s,i)=>`<li class="${i<n?'done':i===n?'on':''}"${i===n-1?' aria-current="step"':''}>${s}</li>`).join('')}</ol>
     <div><h2 style="font-size:clamp(26px,3.4vw,36px);font-weight:800;letter-spacing:-.03em">${head[0]}</h2><p class="sub" style="margin-top:8px;font-size:16px;line-height:1.7">${head[1]}</p></div>
     ${a.message?`<p class="cmsg ok">운영진: ${esc(a.message)}</p>`:''}
     ${a.status==='wait'&&bank?`<div class="jbank">
@@ -83,7 +84,7 @@ function statusView(a){
       <dt>이름</dt><dd>${esc(a.name_ko)} · ${esc(a.name_en)}</dd>
       <dt>응원하는 선수</dt><dd>${esc(a.player)}</dd>
       <dt>카드 받기</dt><dd>${a.receive==='post'?'우편':'대면 수령'}</dd>
-      <dt>회비</dt><dd>${won(a.fee)}</dd>
+      <dt>회비</dt><dd>${feeTxt(a.fee)}</dd>
       <dt>신청한 때</dt><dd>${full(a.created_at)}</dd>
     </dl>
     <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap">
@@ -94,8 +95,8 @@ function statusView(a){
   </div>
   <aside class="jside">
     <div class="jwho"><span>${who()}</span><button type="button" id="lo">로그아웃</button></div>
-    <div class="jsum"><h3>${esc(a.season)} 시즌 멤버십</h3><dl><dt>${off?'BLACK':'RED'} 회비${a.receive==='post'?' + 우편':''}</dt><dd>${won(a.fee)}</dd></dl>
-      <p style="color:#a1a1a6;font-size:13px;line-height:1.6">입금 확인 후 3일 안에 카드 발급이 진행되고, 그 뒤에는 환불이 어려워요. 입금 전이라면 직접 취소할 수 있어요.</p></div>
+    <div class="jsum"><h3>${esc(a.season)} 시즌 멤버십</h3><dl><dt>${off?'BLACK':'RED'} 회비${a.receive==='post'?' + 우편':''}</dt><dd>${feeTxt(a.fee)}</dd></dl>
+      <p style="color:#a1a1a6;font-size:13px;line-height:1.6">${free?'회비가 없는 신청이에요. 취소하려면 문의로 알려 주세요.':'입금 확인 후 3일 안에 카드 발급이 진행되고, 그 뒤에는 환불이 어려워요. 입금 전이라면 직접 취소할 수 있어요.'}</p></div>
     ${pastList(a.id)}
   </aside></div>`;
   app.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy(b.dataset.copy,b.dataset.what)));
@@ -188,8 +189,9 @@ function form(){
   const sum=()=>{const off=f.elements.kind.value==='official',post=f.elements.receive.value==='post';
     const base=+(off?INFO.fee_black:INFO.fee_red)||0,pf=post?+INFO.post_fee||0:0;
     $('#offBox').hidden=!off;$('#addrBox').hidden=!post;
-    $('#jsum').innerHTML=`<h3>${esc(INFO.season||'')} 시즌 멤버십</h3><dl><dt>${off?'BLACK':'RED'} 회비</dt><dd>${won(base)}</dd>${pf?`<dt>우편 배송비</dt><dd>${won(pf)}</dd>`:''}<dt class="tot">합계</dt><dd class="tot">${won(base+pf)}</dd></dl>
-      <p style="color:#a1a1a6;font-size:13px;line-height:1.6">신청을 마치면 입금 계좌가 바로 보여요.${off?' BLACK은 구단 명단 확인까지 1주일 정도 걸려요.':''}</p>`};
+    $('#jsum').innerHTML=`<h3>${esc(INFO.season||'')} 시즌 멤버십</h3><dl><dt>${off?'BLACK':'RED'} 회비</dt><dd>${feeTxt(base)}</dd>${pf?`<dt>우편 배송비</dt><dd>${won(pf)}</dd>`:''}<dt class="tot">합계</dt><dd class="tot">${feeTxt(base+pf)}</dd></dl>
+      <p style="color:#a1a1a6;font-size:13px;line-height:1.6">${base+pf>0?'신청을 마치면 입금 계좌가 바로 보여요.':'입금할 금액이 없어요. 신청만 하면 돼요.'}${off?' BLACK은 구단 명단 확인까지 1주일 정도 걸려요.':''}</p>`;
+    $('#jsub').textContent=base+pf>0?'신청하고 입금 계좌 보기':'신청하기'};
   if(+INFO.post_fee>0)$('#postFeeTxt').textContent=`배송비 ${won(INFO.post_fee)}이 더해져요.`;
   f.addEventListener('change',e=>{if(['kind','receive'].includes(e.target.name))sum();m.hidden=true});sum();
   f.elements.phone.addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=d.length<4?d:d.length<8?`${d.slice(0,3)}-${d.slice(3)}`:`${d.slice(0,3)}-${d.slice(3,d.length-4)}-${d.slice(-4)}`});
@@ -225,11 +227,11 @@ function form(){
         if(up.error){path=null;throw up.error}
       }
       b.textContent='신청서 보내는 중…';
-      const {error}=await sb.rpc('membership_apply',{p:{kind:el.kind.value,official_no:off?el.official_no.value:'',proof:path||'',
+      const {data:res,error}=await sb.rpc('membership_apply',{p:{kind:el.kind.value,official_no:off?el.official_no.value:'',proof:path||'',
         name_ko:el.name_ko.value,name_en:el.name_en.value,birth:el.birth.value,phone:el.phone.value,player:el.player.value,
         receive:el.receive.value,zip:post?el.zip.value:'',address:post?el.address.value:'',agree:'true'}});
       if(error)throw error;
-      toast('신청서를 받았어요. 아래 계좌로 입금해 주세요.');await boot();scrollTo({top:0,behavior:'smooth'});
+      toast(res&&+res.fee>0?'신청서를 받았어요. 아래 계좌로 입금해 주세요.':'신청서를 받았어요. 확인한 뒤 승인해 드려요.');await boot();scrollTo({top:0,behavior:'smooth'});
     }catch(er){console.error(er);say(errText(er))}
     finally{const bb=$('#jsub');if(bb)busy(bb,false)}
   });
