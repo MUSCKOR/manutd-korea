@@ -779,3 +779,33 @@ footer{background:var(--tile);color:var(--mute);font-size:14px;padding:56px var(
 .mtier:hover .tc::after,.mtier:focus-within .tc::after{background-position:10% 0}
 @media(prefers-reduced-motion:reduce){.mtier .tc::after{transition:none;background-position:50% 0}}
 @media(max-width:640px){.vbtn{top:76px;bottom:auto;width:36px;height:36px}}
+
+/* ---- v9: covers framed on the page colour (white or black with the device setting), so a small video or photo is never stretched ---- */
+.cover{padding:clamp(28px,4vw,56px) var(--pad) clamp(56px,7vw,96px)}
+.cover .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(32px,5vw,80px)}
+.cover h1{font-size:clamp(46px,6.4vw,100px);font-weight:800;line-height:1;letter-spacing:-.055em}
+.cover .lead{margin-top:22px;font-size:clamp(17px,1.6vw,20px);color:var(--mute);max-width:28em}
+.cover .acts{margin-top:32px;display:flex;gap:10px;flex-wrap:wrap}
+.cover figure{position:relative;margin:0;border-radius:var(--r3);overflow:hidden;background:var(--tile);width:min(44vw,calc(100svh - 160px),640px);aspect-ratio:1}
+.cover figure.pt{aspect-ratio:900/1033;width:min(40vw,calc((100svh - 160px) * .87),540px)}
+.cover figure video,.cover figure img{display:block;width:100%;height:100%;object-fit:cover}
+.cover .vbtn{top:auto;right:14px;bottom:14px;background:rgba(0,0,0,.38)}
+.cover .vbtn:hover{background:rgba(0,0,0,.55)}
+.tiers.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mcimg.front{background:none;max-width:440px;width:100%;justify-self:center;border-radius:clamp(18px,2.4vw,28px)}
+@media(max-width:1000px){.tiers.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.cover .wrap{grid-template-columns:minmax(0,1fr);gap:28px}.cover figure{order:-1;width:100%;max-width:560px}.cover figure.pt{width:100%;max-width:420px}.mcimg.front{max-width:320px}}
+.tiers.two .mtier{grid-template-columns:minmax(0,240px) minmax(0,1fr);column-gap:28px;align-items:start}
+.tiers.two .mtier .tc{grid-row:span 4;margin:0}
+@media(max-width:640px){.tiers.two .mtier{grid-template-columns:minmax(0,1fr)}.tiers.two .mtier .tc{grid-row:auto;margin-bottom:6px}}
+
+/* ---- v9: Red Connection, the interview series on a dark band at the top of the news page ---- */
+.rc{background:#0b0b0c;color:#f5f5f7;scroll-margin-top:60px}
+.rc .eyebrow{color:#ff5a55}
+.rc .sh p{color:#a1a1a6}
+.rc .iv .ph{background:#1d1d1f;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+.rc .iv .ep{color:#ff5a55}
+.rc .iv h3{font-size:clamp(24px,2.4vw,30px);letter-spacing:-.03em}
+.rc .iv p,.rc .iv .meta{color:#a1a1a6}
+.rc .iv .meta .more{color:#f5f5f7}
+#all-news{scroll-margin-top:60px}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>소식 · 대한민국 맨체스터 유나이티드 공식 서포터즈</title>
-<meta name="description" content="대한민국 맨체스터 유나이티드 공식 서포터즈의 공지와 현장 소식.">
+<meta name="description" content="대한민국 맨체스터 유나이티드 공식 서포터즈의 공지와 현장 소식, 그리고 레드 커넥션 인터뷰.">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
@@ -14,12 +14,12 @@
 <meta property="og:url" content="https://musc.kr/news">
 <meta property="og:site_name" content="대한민국 맨체스터 유나이티드 공식 서포터즈">
 <meta property="og:title" content="소식 · 대한민국 맨체스터 유나이티드 공식 서포터즈">
-<meta property="og:description" content="대한민국 맨체스터 유나이티드 공식 서포터즈의 공지와 현장 소식.">
+<meta property="og:description" content="대한민국 맨체스터 유나이티드 공식 서포터즈의 공지와 현장 소식, 그리고 레드 커넥션 인터뷰.">
 <meta property="og:image" content="https://musc.kr/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="News page: every Instagram post of the club in a grid with category filters and counts; each opens a detail dialog.">
+<meta name="claude:search" content="News page: 'Red Connection' interview series on a dark band at the top (portrait card per guest, linking to the Instagram reel), then every post of the club in a grid with category filters and counts; each opens a detail dialog.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -30,7 +30,7 @@
 <body data-page="news">
 <header class="nav">
   <a class="brand" href="/" aria-label="대한민국 맨체스터 유나이티드 공식 서포터즈 홈"><img src="assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>대한민국 맨체스터 유나이티드</b><small>공식 서포터즈</small></span></a>
-  <nav id="menu" aria-label="주요 메뉴"><a href="/matches">경기</a><a href="/news" aria-current=page>소식</a><a href="/interviews">인터뷰</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a></nav>
+  <nav id="menu" aria-label="주요 메뉴"><a href="/matches">경기</a><a href="/news" aria-current=page>소식</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a></nav>
   <div class="nr">
     <a class="btn sm utd" data-portal="" href="#" target="_blank" rel="noopener" hidden>UNITED ↗</a>
     <a class="ig" href="https://www.instagram.com/manutd.kor/" target="_blank" rel="noopener" aria-label="인스타그램 @manutd.kor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></a>
@@ -38,13 +38,19 @@
   </div>
 </header>
 <main>
-<header class="phd"><div class="wrap"><div><span class="eyebrow">News</span><h1>소식</h1><p>공지와 현장, 인스타그램 @manutd.kor의 이야기를 모두 모았어요.</p></div><a class="btn sec2" href="https://www.instagram.com/manutd.kor/" target="_blank" rel="noopener">인스타그램 팔로우</a></div></header>
-<section class="sec tight"><div class="wrap"><div class="chips" id="chips" role="group" aria-label="분류"></div><div class="grid3" id="all"></div></div></section>
+<header class="phd"><div class="wrap"><div><span class="eyebrow">News</span><h1>소식</h1><p>공지와 현장 소식, 맨유를 사랑하는 사람들의 인터뷰까지 모두 모았어요.</p></div><a class="btn sec2" href="https://www.instagram.com/manutd.kor/" target="_blank" rel="noopener">인스타그램 팔로우</a></div></header>
+<section class="sec rc" id="red" aria-labelledby="rch">
+  <div class="wrap">
+    <div class="sh"><div><span class="eyebrow">Red Connection</span><h2 id="rch">레드 커넥션</h2><p>맨유를 사랑하는 사람들을 만나 직접 이야기를 들어요.</p></div></div>
+    <div class="ivs" id="ivs"></div>
+  </div>
+</section>
+<section class="sec tight" id="all-news"><div class="wrap"><div class="sh"><div><h2>전체 소식</h2></div></div><div class="chips" id="chips" role="group" aria-label="분류"></div><div class="grid3" id="all"></div></div></section>
 </main>
 <footer>
   <div class="ft">
     <a class="brand" href="/"><img src="assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>대한민국 맨체스터 유나이티드</b><small>공식 서포터즈</small></span></a>
-    <nav aria-label="사이트 메뉴"><a href="/matches">경기</a><a href="/news">소식</a><a href="/interviews">인터뷰</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a><a class="fadm" href="/admin" rel="nofollow">관리</a></nav>
+    <nav aria-label="사이트 메뉴"><a href="/matches">경기</a><a href="/news">소식</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a><a class="fadm" href="/admin" rel="nofollow">관리</a></nav>
   </div>
   <div class="ft" style="margin-top:28px">
     <p>문의 <a href="mailto:contact@musc.kr" style="color:var(--ink);font-weight:600">contact@musc.kr</a><br>스폰서십 · 행사 협업 · 제휴 · 미디어 문의는 모두 이 주소로 보내 주세요.</p>
