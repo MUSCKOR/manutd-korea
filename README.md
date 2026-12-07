@@ -34,6 +34,16 @@
    `{"id": "ID", "img": "1210공지.jpg", "type": "p", "date": "2026-12-10", "category": "공지", "title": "제목", "text": "본문"},`
    (릴스면 `"type": "reel"`, 분류는 `단체관람` / `공지` / `콘텐츠`)
 
+**인스타 자동 연동**
+- 4시간마다 로봇이 @manutd.kor의 새 게시물을 사진과 함께 `data/club.json` 맨 위에 추가해요. 사이트에는 최신 12개가 보여요.
+- 제목은 글 첫 줄, 분류는 글 내용(단체관람/공지/인터뷰/콘텐츠)으로 자동으로 정해져요. 마음에 안 들면 `club.json`에서 고치면 돼요. 로봇은 이미 있는 게시물을 다시 건드리지 않아요.
+- 사이트에서 빼고 싶은 게시물은 ID를 `"hiddenPosts": ["ID"]`에 넣으세요. 다시 추가되지 않아요.
+- 팔로워 숫자도 자동으로 바뀌어요.
+
+**인스타 토큰 다시 받기 (Actions에 "토큰이 만료" 경고가 뜰 때)**
+1. developers.facebook.com → 내 앱 → Instagram → API 설정 → 토큰 생성
+2. 이 저장소 Settings → Secrets and variables → Actions → `IG_TOKEN` 연필 → 새 토큰 붙여넣기 → Update
+
 **다음 단체관람 공지하기**
 `data/club.json`의 `"viewing"` 부분에서 `"status": "upcoming"`으로 바꾸고 제목·일시·장소·포스터 ID·버튼 주소를 고쳐요.
 경기 카드의 버튼도 자동으로 "단체관람 안내 보기"로 바뀌어요.

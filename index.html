@@ -370,7 +370,7 @@ const md=s=>esc(s).replace(/~([^~]+)~/g,'<s>$1</s>');
 const hl=$('#hl'),dlg=$('#dlg');
 const drawClub=()=>{
   if(Array.isArray(C.facts)&&C.facts.length)$('#facts').innerHTML=C.facts.map(f=>`<div><b>${esc(f.big)}</b><span>${esc(f.small)}</span></div>`).join('');
-  posts=(C.posts||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  posts=(C.posts||[]).filter(p=>!(C.hiddenPosts||[]).includes(p.id)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12);
   hl.innerHTML=posts.map((p,i)=>`<button class="post" data-i="${i}" aria-label="${esc(p.title)} 자세히 보기"><div class="ph"><img src="${pic(p.img||p.id)}" alt="" loading="lazy"></div><div><span class="kick${p.category==='단체관람'?' hot':''}">${esc(p.category)}</span><h3>${esc(p.title)}</h3><time datetime="${esc(p.date)}">${fdate(p.date)}</time></div></button>`).join('');
   if(posts.length)dots(hl,$('#hdots'));
   const iv=C.interviews||[];

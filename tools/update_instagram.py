@@ -1,0 +1,188 @@
+"""Add new @manutd.kor Instagram posts to data/club.json and save their photos.
+
+It only ADDS posts newer than the newest one already on the site, and never changes
+what you wrote by hand. To keep a post off the site, put its ID in "hiddenPosts".
+
+Needs the IG_TOKEN secret (a long-lived token from "Instagram API with Instagram Login").
+Without it the script does nothing and the site keeps working as before.
+
+    IG_TOKEN=... python tools/update_instagram.py
+"""
+import json, os, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CLUB = ROOT / "data" / "club.json"
+IMG = ROOT / "assets" / "ig"
+API = "https://graph.instagram.com"
+KST = timezone(timedelta(hours=9))
+TOKEN = os.environ.get("IG_TOKEN", "").strip()
+
+
+def warn(msg):
+    print(f"::warning::{msg}")
+
+
+def get(path, **q):
+    q["access_token"] = TOKEN
+    url = f"{API}/{path}?{urllib.parse.urlencode(q)}"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        raise SystemExit(f"Instagram API 오류 {e.code}: {body[:300]}\n"
+                         "토큰이 만료됐을 수 있어요. README의 '인스타 토큰 다시 받기'를 따라 IG_TOKEN을 새로 넣어 주세요.")
+
+
+def shortcode(m):
+    found = re.search(r"/(?:p|reel|tv)/([^/?#]+)", m.get("permalink", ""))
+    return found.group(1) if found else m["id"]
+
+
+def category(cap):
+    low = cap.lower()
+    if "red devil connection" in low or "인터뷰" in cap:
+        return "인터뷰"
+    if "단체관람" in cap or "단관" in cap:
+        return "단체관람"
+    if any(k in cap for k in ("공지", "안내", "모집", "신청", "출범", "오픈")):
+        return "공지"
+    return "콘텐츠"
+
+
+def split_caption(cap):
+    lines = []
+    tag = r"(?<!\w)[#@][\w가-힣._]+"
+    for raw in cap.splitlines():
+        if raw.strip() and not re.sub(tag, "", raw).strip():
+            continue  # a line made only of hashtags/mentions
+        line = re.sub(r"(?<!\w)#([\w가-힣_]+)", r"\1", raw)  # keep the word, drop the '#'
+        line = re.sub(r"\s{2,}", " ", line).strip()
+        if line or (lines and lines[-1]):
+            lines.append(line)
+    while lines and not lines[-1]:
+        lines.pop()
+    if not lines:
+        return "새 게시물", ""
+    title = lines[0]
+    if len(title) > 40:
+        title = title[:39].rstrip() + "…"
+    text = "\n".join(lines[1:]).strip()
+    if len(text) > 500:
+        text = text[:499].rstrip() + "…"
+    return title, text
+
+
+def save_photo(url, code):
+    """Save as webp (smaller) when Pillow is there, else keep the original jpg."""
+    with urllib.request.urlopen(url, timeout=60) as r:
+        data = r.read()
+    IMG.mkdir(parents=True, exist_ok=True)
+    try:
+        from io import BytesIO
+        from PIL import Image
+        im = Image.open(BytesIO(data)).convert("RGB")
+        im.thumbnail((900, 1400))
+        im.save(IMG / f"{code}.webp", "WEBP", quality=82, method=6)
+        return None
+    except ImportError:
+        (IMG / f"{code}.jpg").write_bytes(data)
+        return f"{code}.jpg"
+
+
+def dump(d):
+    """Keep club.json easy to edit by hand: one post per line."""
+    out, items = ["{"], list(d.items())
+    for i, (k, v) in enumerate(items):
+        end = "," if i < len(items) - 1 else ""
+        key = json.dumps(k, ensure_ascii=False)
+        if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+            out.append(f" {key}: [")
+            out += [f"  {json.dumps(x, ensure_ascii=False)}{',' if j < len(v) - 1 else ''}" for j, x in enumerate(v)]
+            out.append(f" ]{end}")
+        else:
+            out.append(f" {key}: {json.dumps(v, ensure_ascii=False, indent=1).replace(chr(10), chr(10) + ' ')}{end}")
+        if end:
+            out.append("")
+    return "\n".join(out + ["}", ""])
+
+
+def refresh_token():
+    """Once a week, extend the token's 60-day life. If Instagram hands back a different
+    token and a GH_PAT secret exists, store it as the new IG_TOKEN."""
+    now = datetime.now(timezone.utc)
+    if os.environ.get("IG_REFRESH") != "1" and not (now.weekday() == 0 and now.hour < 4):
+        return
+    new = get("refresh_access_token", grant_type="ig_refresh_token").get("access_token", "")
+    days = "약 60일"
+    if new and new != TOKEN:
+        pat, repo = os.environ.get("GH_PAT", ""), os.environ.get("GITHUB_REPOSITORY", "")
+        if pat and repo:
+            subprocess.run(["gh", "secret", "set", "IG_TOKEN", "--body", new, "--repo", repo],
+                           check=True, env={**os.environ, "GH_TOKEN": pat})
+            print(f"인스타 토큰을 새로 받아 저장했어요 ({days} 유효).")
+        else:
+            warn("인스타가 새 토큰을 줬지만 GH_PAT이 없어 저장하지 못했어요. 60일 안에 IG_TOKEN을 새로 넣어 주세요.")
+    else:
+        print(f"인스타 토큰 유효기간을 연장했어요 ({days}).")
+
+
+def main():
+    if not TOKEN:
+        print("IG_TOKEN이 없어서 인스타 연동은 건너뛰어요.")
+        return
+    club = json.loads(CLUB.read_text(encoding="utf-8"))
+    posts = club.setdefault("posts", [])
+    club.setdefault("hiddenPosts", [])
+    interviews = club.get("interviews", [])
+    known = {p["id"] for p in posts} | {r["id"] for r in interviews} | set(club["hiddenPosts"])
+    since = max([p["date"] for p in posts + interviews] or ["2000-01-01"])
+
+    changed = False
+    me = get("me", fields="username,followers_count,media_count")
+    if "followers_count" in me:
+        for f in club.get("facts", []):
+            if "팔로워" in f.get("small", ""):
+                big = f"{me['followers_count']:,}"
+                if f.get("big") != big:
+                    f["big"], changed = big, True
+
+    media = get("me/media", fields="id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp",
+                limit=25).get("data", [])
+    added = []
+    for m in sorted(media, key=lambda m: m["timestamp"]):
+        code = shortcode(m)
+        date = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(KST).strftime("%Y-%m-%d")
+        if code in known or date < since:
+            continue
+        url = m.get("thumbnail_url") if m.get("media_type") == "VIDEO" else m.get("media_url")
+        if not url:
+            continue
+        cap = m.get("caption") or ""
+        title, text = split_caption(cap)
+        post = {"id": code}
+        img = save_photo(url, code)
+        if img:
+            post["img"] = img
+        reel = m.get("media_type") == "VIDEO" or m.get("media_product_type") == "REELS"
+        post.update({"type": "reel" if reel else "p", "date": date, "category": category(cap), "title": title, "text": text})
+        posts.insert(0, post)
+        known.add(code)
+        added.append(f"{date} {title}")
+        changed = True
+
+    if changed:
+        CLUB.write_text(dump(club), encoding="utf-8")
+    print(f"@{me.get('username', '?')} 팔로워 {me.get('followers_count', '?')}, 새 게시물 {len(added)}개")
+    for a in added:
+        print("  +", a)
+    try:
+        refresh_token()
+    except SystemExit as e:  # a token younger than 24 hours cannot be refreshed yet
+        warn(f"토큰 연장은 다음에 다시 시도해요: {str(e)[:120]}")
+
+
+if __name__ == "__main__":
+    main()
