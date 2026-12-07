@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07T19:00+00:00",
+ "updated": "2026-12-07T19:48+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -748,6 +748,21 @@
    "oppAbbr": "NEW",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "gf": null,
+   "ga": null,
+   "res": null,
+   "done": false
+  },
+  {
+   "id": "401938986",
+   "date": "2027-01-09T15:00Z",
+   "home": false,
+   "opp": "Chelsea",
+   "oppId": "363",
+   "oppKo": "첼시",
+   "oppAbbr": "CHE",
+   "venue": "",
+   "comp": "FA컵",
    "gf": null,
    "ga": null,
    "res": null,
