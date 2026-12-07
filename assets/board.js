@@ -35,8 +35,7 @@ const nick=(n,b)=>{const k=b?String(b).toLowerCase():'';return `<span class="nk$
 const autolink=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>{const m=u.match(/^(.*?)([).,!?]*)$/);const h=m[1];return `<a href="${h}" target="_blank" rel="noopener nofollow ugc">${h}</a>${m[2]}`});
 const I={
   lock:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-  photo:'<svg class="ic" viewBox="0 0 24 24" aria-label="사진"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-  bell:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  photo:'<svg class="ic" viewBox="0 0 24 24" aria-label="사진"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   heart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z" fill="currentColor"/></svg>',
   kakao:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.48 3 2 6.58 2 11c0 2.84 1.86 5.33 4.66 6.75-.2.73-.74 2.67-.85 3.08-.13.51.19.5.39.37.16-.11 2.55-1.73 3.58-2.43.72.1 1.46.16 2.22.16 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>',
   google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>'
@@ -150,28 +149,8 @@ async function loadMe(){
   const {data,error}=await sb.from('board_me').select('*').maybeSingle();
   if(error)throw error;ME=data;drawUser();
 }
-function drawUser(){
-  if(!ME||!ME.nickname){userBox.hidden=true;return}
-  userBox.hidden=false;
-  userBox.innerHTML=`<a class="bme" href="#/me" aria-label="내 정보">${nick(ME.nickname,ME.badge)}</a>
-    <button class="bbell" type="button" aria-label="알림 ${ME.unread||0}개" aria-expanded="false">${I.bell}${ME.unread?`<span>${ME.unread>99?'99+':ME.unread}</span>`:''}</button>
-    <div class="bnoti" id="bnoti" hidden></div>`;
-  userBox.querySelector('.bbell').addEventListener('click',toggleNoti);
-}
-async function toggleNoti(e){
-  const p=$('#bnoti'),b=e.currentTarget;if(!p.hidden){p.hidden=true;b.setAttribute('aria-expanded','false');return}
-  p.hidden=false;b.setAttribute('aria-expanded','true');p.innerHTML='<p class="sub">불러오는 중…</p>';
-  const {data,error}=await sb.from('board_notifications').select('*').order('id',{ascending:false}).limit(30);
-  if(error){p.innerHTML=`<p class="sub">${esc(errText(error))}</p>`;return}
-  p.innerHTML=`<div class="bnh"><b>알림</b>${data.some(n=>!n.read)?'<button type="button" data-all>모두 읽음</button>':''}</div>`+
-    (data.map(n=>`<a class="bni${n.read?'':' new'}" href="${n.post_id?`#/p/${n.post_id}`:'#/me'}" data-id="${n.id}"><span>${esc(n.text)}</span><time>${esc(when(n.created_at))}</time></a>`).join('')||'<p class="sub" style="padding:16px">아직 알림이 없어요.</p>');
-  p.onclick=async ev=>{
-    if(ev.target.closest('[data-all]')){await sb.rpc('board_read',{p_ids:null});ME.unread=0;drawUser();return}
-    const a=ev.target.closest('.bni');if(!a)return;p.hidden=true;
-    if(a.classList.contains('new')){sb.rpc('board_read',{p_ids:[+a.dataset.id]}).then(()=>{ME.unread=Math.max(0,(ME.unread||0)-1);drawUser()})}
-  };
-}
-document.addEventListener('click',e=>{const p=$('#bnoti');if(p&&!p.hidden&&!e.target.closest('#buser'))p.hidden=true});
+/* my name, tier and alerts live in the account button at the top of every page (site.js); it only needs to hear about changes */
+function drawUser(){userBox.hidden=true;dispatchEvent(new CustomEvent('musc:me',{detail:{me:ME}}))}
 
 /* banners for banned / expired members */
 function banners(){
@@ -225,7 +204,7 @@ async function list(tab,params){
       </div>
     </div>${banners()}<div id="blive"></div>
     <div class="blist" id="blist" aria-busy="true"><div class="bskel"></div><div class="bskel"></div><div class="bskel"></div></div><nav class="pager" id="bpager" aria-label="페이지" hidden></nav></div></div>`;
-  const nb=app.querySelector('[data-noti]');nb&&nb.addEventListener('click',e=>{e.stopPropagation();const bell=userBox.querySelector('.bbell');bell&&bell.click();scrollTo({top:0})});
+  const nb=app.querySelector('[data-noti]');nb&&nb.addEventListener('click',e=>{e.stopPropagation();dispatchEvent(new Event('musc:acct-open'))});
   app.querySelector('.btabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t==='all'?'#/':`#/b/${b.dataset.t}`)});
   app.querySelector('.bsearch').addEventListener('submit',e=>{e.preventDefault();const v=e.target.q.value.trim();go(`#/${tab==='all'?'':`b/${tab}`}${v?`?q=${encodeURIComponent(v)}`:''}`)});
 

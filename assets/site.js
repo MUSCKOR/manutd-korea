@@ -277,18 +277,79 @@ const draw={
   }
 };
 
-/* admins (logged in on /admin with Google) get their own buttons on the public pages */
+/* the Supabase login saved by board / join / admin (same browser storage).
+   board and join run supabase-js, which renews the login itself: renewing it here too could sign members out, so there we only read it. */
 const SESSION_KEY='sb-eaauksaeshuuvdocxgpq-auth-token';
-const adminTools=async()=>{
-  /* board and join run their own login (supabase-js); renewing the same login here too could sign members out */
-  if(page==='board'||page==='join')return;
+const OWN_LOGIN=page==='board'||page==='join';
+let renewing=null;
+const session=async()=>{
   let s;try{s=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(er){}
-  if(!s||!s.access_token)return;
-  if((s.expires_at||0)*1000<Date.now()+60000){  /* login lasts an hour; renew it quietly like the admin page does */
-    if(!s.refresh_token)return;
-    const r=await fetch(`${SUPA.url}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})}).catch(()=>null);
-    if(!r||!r.ok)return;s=await r.json();localStorage.setItem(SESSION_KEY,JSON.stringify(s));
-  }
+  if(!s||!s.access_token)return null;
+  if((s.expires_at||0)*1000>Date.now()+60000)return s;
+  if(OWN_LOGIN||!s.refresh_token)return null;   /* login lasts an hour; renew it quietly like the admin page does */
+  renewing=renewing||fetch(`${SUPA.url}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})})
+    .then(r=>r.ok?r.json():null).then(n=>{if(n&&n.access_token){localStorage.setItem(SESSION_KEY,JSON.stringify(n));return n}return null}).catch(()=>null);
+  return renewing;
+};
+const authed=(s,path,opt={})=>supa(path,{...opt,headers:{Authorization:`Bearer ${s.access_token}`,...(opt.headers||{})}});
+
+/* account button beside Instagram on every page: 로그인, or my name, nickname, tier, my posts and comment alerts */
+const ACCT_T={RED:'RED',BLACK:'BLACK',GOLD:'GOLD',STAFF:'운영진',EXPIRED:'기간 끝남'};
+const acct={box:null,s:null,me:null,open:false,
+  mount(){const nr=$('.nav .nr');if(!nr)return;this.box=document.createElement('div');this.box.className='acct';
+    const ig=nr.querySelector('.ig');ig?ig.after(this.box):nr.prepend(this.box);
+    document.addEventListener('click',e=>{if(this.open&&!e.target.closest('.acct'))this.toggle(false)});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&this.open){this.toggle(false);this.box.querySelector('.acct-b')?.focus()}});
+    /* board / join say when their login or my numbers change */
+    addEventListener('musc:me',e=>{const d=e.detail||{};if('me' in d)this.me=d.me;this.load('me' in d)});
+    addEventListener('musc:acct-open',()=>{scrollTo({top:0});this.toggle(true)});
+    this.load()},
+  async load(haveMe){
+    const s=await session();this.s=s;
+    if(!s){this.me=null;return this.paint()}
+    if(!haveMe){const r=await authed(s,'board_me?select=*').then(r=>r.ok?r.json():[]).catch(()=>[]);this.me=r[0]||null}
+    this.paint()},
+  name(){const m=(this.s&&this.s.user&&this.s.user.user_metadata)||{};return m.full_name||m.name||m.nickname||m.preferred_username||((this.s&&this.s.user&&this.s.user.email)||'').split('@')[0]||'회원'},
+  paint(){
+    if(!this.box)return;
+    if(!this.s){this.box.innerHTML=`<a class="acct-in" href="/board">로그인</a>`;return}
+    const me=this.me||{},k=me.badge?String(me.badge).toLowerCase():'',un=me.unread||0;
+    const label=me.nickname||this.name();
+    this.box.innerHTML=`<button class="acct-b${k?' t-'+k:''}" type="button" aria-haspopup="true" aria-expanded="${this.open}" aria-label="내 정보${un?` · 새 알림 ${un}개`:''}"><span class="bav" aria-hidden="true">${esc([...label][0]||'?')}</span>${un?`<i class="dot">${un>99?'99+':un}</i>`:''}</button><div class="acct-p" role="dialog" aria-label="내 정보" ${this.open?'':'hidden'}></div>`;
+    this.box.querySelector('.acct-b').addEventListener('click',()=>this.toggle());
+    if(this.open)this.panel()},
+  toggle(on=!this.open){this.open=on;const b=this.box&&this.box.querySelector('.acct-b');if(!b)return;b.setAttribute('aria-expanded',String(on));
+    const p=this.box.querySelector('.acct-p');p.hidden=!on;if(on)this.panel()},
+  panel(){
+    const p=this.box.querySelector('.acct-p'),me=this.me,k=me&&me.badge?String(me.badge).toLowerCase():'';
+    const tier=!me?'':me.badge==='STAFF'?'운영진':me.tier?`${ACCT_T[me.tier]||esc(me.tier)}${me.badge==='EXPIRED'?' · 기간 끝남':me.tier_until?` · ${String(me.tier_until).replaceAll('-','.')}까지`:''}`:'회원 확인 전';
+    const next=!me||!me.nickname?'<a class="btn sm" href="/board">게시판 시작하기</a>':!me.reader?'<a class="btn sm" href="/board">멤버십 확인하기</a>':'';
+    p.innerHTML=`<div class="acct-h${k?' t-'+k:''}"><span class="bav" aria-hidden="true">${esc([...(me&&me.nickname||this.name())][0]||'?')}</span><div>${me&&me.nickname?`<span class="nk${k?' t-'+k:''}">${esc(me.nickname)}${me.badge?`<i class="bdg b-${k}">${ACCT_T[me.badge]||esc(me.badge)}</i>`:''}</span>`:`<b>${esc(this.name())}</b>`}<small>${esc(this.s.user&&this.s.user.email||'')}</small></div></div>
+      <dl class="acct-i"><div><dt>이름</dt><dd>${esc(this.name())}</dd></div><div><dt>별명</dt><dd>${me&&me.nickname?esc(me.nickname):'아직 없어요'}</dd></div><div><dt>등급</dt><dd>${tier}</dd></div></dl>
+      ${next}
+      ${me&&me.reader?`<nav class="acct-l"><a href="/board#/me">내가 쓴 글</a><a href="/board">게시판</a>${me.writer?'<a href="/board#/write">글쓰기</a>':''}</nav>
+      <section class="acct-n" aria-label="알림"><div class="acct-nh"><b>알림</b>${me.unread?'<button type="button" data-all>모두 읽음</button>':''}</div><div class="acct-nl"><p class="sub">불러오는 중…</p></div></section>`:''}
+      <button class="acct-out" type="button">로그아웃</button>`;
+    p.querySelector('.acct-out').addEventListener('click',()=>this.logout());
+    const all=p.querySelector('[data-all]');all&&all.addEventListener('click',()=>this.read(null));
+    if(me&&me.reader)this.notes(p.querySelector('.acct-nl'))},
+  async notes(el){
+    const r=await authed(this.s,'board_notifications?select=id,kind,post_id,text,read,created_at&order=id.desc&limit=8').then(r=>r.ok?r.json():null).catch(()=>null);
+    if(!r){el.innerHTML='<p class="sub">알림을 불러오지 못했어요.</p>';return}
+    el.innerHTML=r.map(n=>`<a class="acct-ni${n.read?'':' new'}" href="/board#${n.post_id?`/p/${n.post_id}`:'/me'}" data-id="${n.id}"><span>${esc(n.text)}</span><time>${esc(String(n.created_at).slice(5,10).replace('-','.'))}</time></a>`).join('')||'<p class="sub">내 글에 댓글이 달리면 여기에 알려 드려요.</p>';
+    el.onclick=e=>{const a=e.target.closest('.acct-ni');if(a&&a.classList.contains('new'))this.read([+a.dataset.id]);this.toggle(false)}},
+  read(ids){if(!this.s)return;
+    authed(this.s,'rpc/board_read',{method:'POST',keepalive:true,body:JSON.stringify({p_ids:ids})}).catch(()=>{});
+    if(this.me){this.me.unread=ids?Math.max(0,(this.me.unread||0)-ids.length):0}this.paint()},
+  async logout(){const s=this.s;if(s)await fetch(`${SUPA.url}/auth/v1/logout`,{method:'POST',headers:{apikey:SUPA.key,Authorization:`Bearer ${s.access_token}`}}).catch(()=>{});
+    localStorage.removeItem(SESSION_KEY);location.reload()}
+};
+acct.mount();
+
+/* admins (logged in on /admin with Google) get their own buttons on the public pages */
+const adminTools=async()=>{
+  if(OWN_LOGIN)return;
+  const s=await session();if(!s)return;
   const auth={Authorization:`Bearer ${s.access_token}`};
   const ok=await supa('rpc/is_admin',{method:'POST',headers:auth,body:'{}'}).then(r=>r.ok&&r.json()).catch(()=>false);if(ok!==true)return;
   document.body.classList.add('is-admin');

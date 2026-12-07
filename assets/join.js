@@ -265,6 +265,7 @@ async function boot(){
   const [{data:{session}},info]=await Promise.all([sb.auth.getSession(),sb.rpc('membership_info')]);
   INFO=info.data||{};USER=session&&session.user;
   if(info.error)console.warn(info.error);
+  dispatchEvent(new CustomEvent('musc:me',{detail:{}}));   /* the account button at the top reads the fresh login */
   if(!USER)return gateLogin();
   const {data,error}=await sb.rpc('membership_my');
   if(error){app.innerHTML=`<p class="empty">${esc(errText(error))}</p>`;return}
