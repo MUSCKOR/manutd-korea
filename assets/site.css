@@ -364,3 +364,11 @@ footer{background:var(--tile);color:var(--mute);font-size:14px;padding:56px var(
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}.nav .btn.utd{min-height:36px;padding:0 14px}}
 @media(max-width:640px){.mgrid{grid-template-columns:minmax(0,1fr)}.hero .poster{object-position:center 70%}.cform .two{grid-template-columns:minmax(0,1fr)}.mem-ph{aspect-ratio:4/3}.crest{width:64px;height:64px}.fix b{font-size:30px}}
+
+/* v5 */
+.tag.joint{background:#034694;color:#fff;border-color:#034694}
+.vhead h2{font-size:clamp(28px,3.4vw,40px);margin:10px 0 14px;letter-spacing:-.02em}
+.vhead p{color:var(--sub);line-height:1.7;max-width:34em}
+#voc .cform{background:var(--bg,#fff)}
+#voc .cgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start}
+@media(max-width:900px){#voc .cgrid{grid-template-columns:minmax(0,1fr)}}

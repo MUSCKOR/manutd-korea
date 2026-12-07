@@ -14,7 +14,7 @@ const WD='일월화수목금토';
 const fdate=s=>{const t=ymd(s);return `${t.getFullYear()}년 ${t.getMonth()+1}월 ${t.getDate()}일`};
 const IG='https://www.instagram.com/manutd.kor/';
 const MAIL='contact@musc.kr';
-const pic=x=>{x=String(x||'');return x.startsWith('assets/')?esc(x):`assets/ig/${esc(x.includes('.')?x:x+'.webp')}`};
+const VOC_FORM='https://forms.gle/Pq76ZCbuCasZ5rjf7';   /* used only until the contact script is connected */const pic=x=>{x=String(x||'');return x.startsWith('assets/')?esc(x):`assets/ig/${esc(x.includes('.')?x:x+'.webp')}`};
 const md=s=>esc(s).replace(/~([^~]+)~/g,'<s>$1</s>');
 const igLink=p=>`${IG}${p.type==='reel'?'reel':'p'}/${encodeURIComponent(p.id)}/`;
 /* club crests from ESPN; if one fails to load, the slot quietly disappears */
@@ -124,6 +124,8 @@ const draw={
     const all=C.events||[],evs=[...all.filter(e=>e.status==='upcoming').sort((a,b)=>a.date.localeCompare(b.date)),...all.filter(e=>e.status!=='upcoming').sort((a,b)=>b.date.localeCompare(a.date))];
     $('#stats').innerHTML=(C.stats||[]).map(s=>`<div><b>${esc(s.big)}</b><span>${esc(s.small)}</span></div>`).join('');
     const byId=Object.fromEntries((C.posts||[]).map(p=>[p.id,p]));const media=[];
+    /* "2번째 단체관람": count each kind of event in date order */
+    const nth={};for(const e of [...all].filter(e=>e.status!=='upcoming').sort((a,b)=>a.date.localeCompare(b.date))){const t=e.type||'행사';nth[t]=(nth[t]||0)+1;e._n=nth[t]}
     $('#tl').innerHTML=evs.map(e=>{const d=ymd(e.date),up=e.status==='upcoming',m=up?null:matchFor(e);
       const g=[],cells=[];
       if(e.youtube)g.push(ytCard(e.youtube));
@@ -133,11 +135,11 @@ const draw={
       const btns=[...(up&&e.apply?[{text:'신청하기',url:e.apply,main:1}]:[]),...(e.buttons||[])];
       const meta=[e.time,e.place,...(e.guests||[]).map(x=>`게스트 ${x}`)].filter(Boolean);
       return `<article class="ev" id="e${esc(e.date)}"><div class="when"><small>${d.getFullYear()}</small><b>${p2(d.getMonth()+1)}.${p2(d.getDate())}</b><span>${WD[d.getDay()]}요일</span></div><div>
-        <div class="k">${up?'<span class="tag up">다음 행사</span>':''}<span class="tag">${esc(e.type||'행사')}</span>${e.no?`<span class="tag">${esc(e.no)}</span>`:''}</div>
+        <div class="k">${up?'<span class="tag up">다음 행사</span>':''}<span class="tag">${e._n?`${e._n===1?'첫':e._n}번째 `:''}${esc(e.type||'행사')}</span>${e.joint?'<span class="tag joint">합동</span>':''}</div>
         <h2>${esc(e.title)}</h2>${meta.length?`<p class="meta">${meta.map(esc).join('<i>·</i>')}</p>`:''}${e.desc?`<p class="desc">${esc(e.desc)}</p>`:''}
         ${m?`<div class="vs-line">${crest(m.oppId)}<b>${m.gf}–${m.ga}</b><span>${esc(m.oppKo)} ${m.home?'홈':'원정'} · ${esc(short(m.comp))}${e.note?`<br>${esc(e.note)}`:''}</span></div>`:''}
         ${g.length?`<div class="gal one">${g.join('')}</div>`:''}
-        ${cells.length?`<div class="gal" style="--n:${Math.min(4,cells.length)}">${cells.join('')}</div>`:''}
+        ${cells.length?`<div class="gal" style="--n:${Math.min(4,Math.max(3,cells.length))}">${cells.join('')}</div>`:''}
         ${(e.with||[]).length?`<div class="with"><span>함께한 곳</span>${e.with.map(w=>w.url?`<a class="p" href="${url(w.url)}" target="_blank" rel="noopener">${w.logo?`<img src="${pic(w.logo)}" alt="">`:''}${esc(w.name)}</a>`:`<span class="p">${w.logo?`<img src="${pic(w.logo)}" alt="">`:''}${esc(w.name)}</span>`).join('')}</div>`:''}
         ${btns.length?`<div class="acts">${btns.map((b,i)=>`<a class="btn${b.main||(!up&&!i)?'':' sec2'}" href="${url(b.url)}" target="_blank" rel="noopener">${esc(b.text)}</a>`).join('')}</div>`:''}
       </div></article>`}).join('')||'<p class="empty">첫 행사를 준비하고 있어요.</p>';
@@ -171,9 +173,25 @@ const draw={
       if(!ep){location.href=`mailto:${MAIL}?subject=${encodeURIComponent(`[${kind}] ${d.title}`)}&body=${encodeURIComponent(`${d.body}\n\n${d.name?d.name+' · ':''}${d.email}`)}`;msg('메일 앱이 열렸어요. 보내기를 누르면 접수돼요.',1);return}
       const btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='보내는 중…';
       try{const r=await fetch(ep,{method:'POST',body:new URLSearchParams(d)});const j=await r.json();if(!j.ok)throw new Error(j.error||'fail');
-        f.reset();count.textContent='0 / 3000';msg('문의가 접수됐어요. 남겨 주신 이메일로 답장드릴게요.',1)}
-      catch(er){msg(`보내지 못했어요. 잠시 후 다시 시도하거나 ${MAIL}로 직접 메일 주세요.`,0)}
+        f.reset();count.textContent='0 / 3000';msg(`문의가 접수됐어요${j.no?` (접수 번호 ${j.no})`:''}. 확인 메일을 보내 드렸고, 2~3일 안에 답장드릴게요.`,1)}
+      catch(er){msg(er.message==='wait'?'방금 문의를 보내셨어요. 1분 뒤에 다시 보내 주세요.':`보내지 못했어요. 잠시 후 다시 시도하거나 ${MAIL}로 직접 메일 주세요.`,0)}
       finally{btn.disabled=false;btn.textContent='문의 보내기'}});
+    /* VOC: anonymous, one box, optional topic */
+    const v=$('#vf');if(!v)return;
+    const topics=['단체관람','멤버십','굿즈','운영','기타'],tc=$('#vtopics');let topic='';
+    const tpaint=()=>tc.innerHTML=topics.map(k=>`<button type="button" aria-pressed="${k===topic}" data-k="${k}">${k}</button>`).join('');
+    tc.addEventListener('click',e=>{const b=e.target.closest('button');if(b){topic=topic===b.dataset.k?'':b.dataset.k;tpaint()}});tpaint();
+    const vb=$('#vbody'),vc=$('#vcount');vb.addEventListener('input',()=>vc.textContent=`${vb.value.length} / 2000`);
+    const vmsg=(t,ok)=>{const m=$('#vmsg');m.textContent=t;m.className='cmsg '+(ok?'ok':'err');m.hidden=false};
+    v.addEventListener('submit',async e=>{e.preventDefault();
+      if(vb.value.trim().length<5){vmsg('조금만 더 자세히 들려주세요. (5자 이상)',0);vb.focus();return}
+      const ep=(C.contact||{}).endpoint;
+      if(!ep){window.open(VOC_FORM,'_blank','noopener');vmsg('의견 양식이 새 창으로 열렸어요.',1);return}
+      const btn=v.querySelector('[type=submit]');btn.disabled=true;btn.textContent='보내는 중…';
+      try{const r=await fetch(ep,{method:'POST',body:new URLSearchParams({form:'voc',topic:topic||'기타',body:vb.value,website:v.website.value})});const j=await r.json();if(!j.ok)throw new Error(j.error||'fail');
+        v.reset();topic='';tpaint();vc.textContent='0 / 2000';vmsg('소중한 의견 고마워요. 운영진이 모두 읽고 다음 활동에 반영할게요.',1)}
+      catch(er){vmsg('보내지 못했어요. 잠시 후 다시 시도해 주세요.',0)}
+      finally{btn.disabled=false;btn.textContent='의견 보내기'}});
   }
 };
 
