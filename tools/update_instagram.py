@@ -177,7 +177,6 @@ def main():
     club.setdefault("hiddenPosts", [])
     interviews = club.get("interviews", [])
     known = {p["id"] for p in posts} | {r["id"] for r in interviews} | set(club["hiddenPosts"])
-    since = max([p["date"] for p in posts + interviews] or ["2000-01-01"])
 
     changed = False
     me = pick_api()
@@ -188,13 +187,25 @@ def main():
                 if f.get("big") != big:
                     f["big"], changed = big, True
 
-    media = get(f"{ME}/media", fields="id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp",
-                limit=25).get("data", [])
+    # every post on the account, page by page (the admin page decides what shows on the site)
+    page = get(f"{ME}/media", fields="id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp", limit=50)
+    media = list(page.get("data", []))
+    for _ in range(40):
+        nxt = (page.get("paging") or {}).get("next")
+        if not nxt or len(media) >= 2000:
+            break
+        try:  # the next-page link carries the token, so never print it
+            with urllib.request.urlopen(nxt, timeout=60) as r:
+                page = json.loads(r.read().decode("utf-8"))
+        except Exception:
+            warn("지난 게시물을 다 받지 못했어요. 다음 실행 때 이어서 받아요.")
+            break
+        media += page.get("data", [])
     added = []
     for m in sorted(media, key=lambda m: m["timestamp"]):
         code = shortcode(m)
         date = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(KST).strftime("%Y-%m-%d")
-        if code in known or date < since:
+        if code in known:
             continue
         url = m.get("thumbnail_url") if m.get("media_type") == "VIDEO" else m.get("media_url")
         if not url:

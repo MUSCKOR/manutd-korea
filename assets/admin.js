@@ -46,7 +46,7 @@ async function start(){
   if(ok!==true){gate(`${session.user.email} 계정은 관리자로 등록되어 있지 않아요.`,{other:true});return}
   me=session.user;$('#gate').hidden=true;$('#tabs').hidden=$('#who').hidden=false;$('#whoMail').textContent=me.email;
   drawLinks();
-  await Promise.all([loadNews(),loadVoc()]);
+  await Promise.all([loadNews(),loadVoc(),loadRequests(),loadReports()]);
   route();
 }
 addEventListener('hashchange',()=>me&&route());
@@ -55,10 +55,12 @@ addEventListener('hashchange',()=>me&&route());
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   let tab=h.split('=')[0]||'news';if(tab==='new'||tab==='edit')tab='news';
-  if(!['news','voc','log','links'].includes(tab))tab='news';
+  if(!['news','voc','members','board','log','links'].includes(tab))tab='news';
   for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v-'+tab;
   for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.dataset.tab===tab);
   if(tab==='log')loadLog();
+  if(tab==='members'){loadRequests();loadMembers()}
+  if(tab==='board'){loadReports();loadWords()}
   if(h==='new'){history.replaceState(null,'','#news');openEditor()}
   else if(h.startsWith('edit=')){const n=NEWS.find(x=>x.id===h.slice(5));history.replaceState(null,'','#news');n?openEditor(n):toast('그 소식을 찾지 못했어요.',1)}
 }
@@ -125,6 +127,14 @@ grid.addEventListener('drop',async e=>{const c=e.target.closest('.nc');if(!dragI
   const n=NEWS.find(x=>x.id===dragId),t=NEWS.find(x=>x.id===c.dataset.id),after=c.classList.contains('after');
   const l=shownNews().filter(x=>x!==n);const to=l.indexOf(t)+(after?1:0);await moveTo(n,to)});
 
+/* Instagram → news: the database pulls musc.kr/data/club.json every hour; this button does it now */
+$('#syncIg').addEventListener('click',async e=>{
+  const b=e.currentTarget;b.disabled=true;const t=b.textContent;b.textContent='가져오는 중…';
+  const {data,error}=await sb.rpc('news_sync_ig');b.disabled=false;b.textContent=t;
+  if(error){fail('가져오지 못했어요.',error);return}
+  if(data>0){await loadNews();toast(`인스타 새 게시물 ${data}개를 소식에 넣었어요.`)}
+  else toast('새로 가져올 게시물이 없어요. 인스타에 막 올렸다면 홈페이지 자동 업데이트(최대 1시간)를 기다려 주세요.');
+});
 $('#resetOrder').addEventListener('click',async()=>{
   if(!confirm('끌어서 바꾼 순서를 모두 지우고 날짜순으로 되돌릴까요? 고정은 그대로 남아요.'))return;
   const {error}=await sb.from('news').update({sort:null}).not('id','is',null);
@@ -268,6 +278,111 @@ $('#vlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
   if(!confirm('이 의견을 지울까요? 되돌릴 수 없어요.'))return;
   const {error}=await sb.from('voc').delete().eq('id',v.id);if(error){fail('지우지 못했어요.',error);return}
   log('VOC 삭제','voc#'+v.id,{topic:v.topic});VOC=VOC.filter(x=>x!==v);drawVoc();toast('지웠어요.')});
+
+/* ---------- members (board) ---------- */
+const badge=b=>b?`<i class="bdg b-${String(b).toLowerCase()}">${b==='EXPIRED'?'만료':esc(b)}</i>`:'<span class="sub">-</span>';
+const SEASON_END='2027-06-30';
+const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infinity$/i.test(m.banned_until)||new Date(m.banned_until).getFullYear()>9000?'영구 정지':`${ftime(m.banned_until)}까지 정지`;
+let REQ=[],MEM=[],REP=[],WORDS=[];
+async function loadRequests(){
+  const {data,error}=await sb.from('board_requests').select('*').eq('status','pending').order('created_at');
+  if(error){console.warn(error);$('#rlist').innerHTML=`<p class="empty">신청을 불러오지 못했어요. 게시판 SQL(002)을 실행했는지 확인해 주세요.</p>`;return}
+  REQ=data;$('#memN').hidden=!REQ.length;$('#memN').textContent=REQ.length;$('#reqCount').textContent=REQ.length?REQ.length+'건':'';
+  $('#rlist').innerHTML=REQ.map(r=>`<article class="rq" data-id="${r.id}">
+    <header><b>${esc(r.nickname||'(별명 없음)')}</b><span class="sub">${esc(r.provider==='kakao'?'카카오':r.provider==='google'?'구글':r.provider||'')}${r.email?' · '+esc(r.email):''}</span><time class="sub">${ftime(r.created_at)} 신청</time></header>
+    <dl><dt>이름</dt><dd>${esc(r.name)}</dd><dt>멤버십 번호</dt><dd>${esc(r.member_no)}</dd><dt>생년월일</dt><dd>${esc(r.birth?fdate(r.birth):'-')}</dd></dl>
+    <div class="rqa"><label>등급<select data-k="tier"><option>RED</option><option>BLACK</option><option>GOLD</option></select></label><label>유효 기간<input type="date" data-k="until" value="${SEASON_END}"></label>
+      <span class="sp"></span><button type="button" class="btn sec2 sm" data-op="no">반려</button><button type="button" class="btn sm" data-op="ok">승인</button></div>
+  </article>`).join('')||'<p class="empty">기다리는 신청이 없어요.</p>';
+}
+$('#rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-op]');if(!b)return;const card=b.closest('.rq'),id=+card.dataset.id;
+  let args;
+  if(b.dataset.op==='ok'){const tier=card.querySelector('[data-k=tier]').value,until=card.querySelector('[data-k=until]').value;
+    if(!until){toast('유효 기간을 골라 주세요.',1);return}args={p_id:id,p_ok:true,p_tier:tier,p_until:until,p_note:null}}
+  else{const note=prompt('반려 사유를 적어 주세요. 신청한 회원에게 알림으로 가요.\n예) 멤버십 번호와 이름이 명단과 달라요');if(note===null)return;args={p_id:id,p_ok:false,p_tier:null,p_until:null,p_note:note.trim()||null}}
+  b.disabled=true;const {error}=await sb.rpc('board_review',args);b.disabled=false;
+  if(error){fail('처리하지 못했어요.',error);return}
+  toast(args.p_ok?'승인했어요. 회원에게 알림이 갔어요.':'반려했어요.');loadRequests();loadMembers();
+});
+
+async function loadMembers(){
+  const {data,error}=await sb.from('board_members').select('*').order('created_at',{ascending:false});
+  if(error){console.warn(error);$('#mbody').innerHTML='<tr><td colspan="8" class="empty">회원 목록을 불러오지 못했어요.</td></tr>';return}
+  MEM=data;drawMembers();
+}
+function drawMembers(){
+  const q=($('#msearch').value||'').trim().toLowerCase();
+  const list=MEM.filter(m=>!q||[m.nickname,m.email,m.member_no].some(v=>String(v||'').toLowerCase().includes(q)));
+  $('#mbody').innerHTML=list.map(m=>`<tr data-id="${m.id}"><td><b>${esc(m.nickname||'(별명 없음)')}</b></td><td>${badge(m.badge)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td>${esc(m.member_no||'-')}</td>
+    <td><span class="sub">${esc(m.provider==='kakao'?'카카오':m.provider==='google'?'구글':m.provider||'-')}</span>${m.email?`<br><small class="sub">${esc(m.email)}</small>`:''}</td>
+    <td>${m.posts} · ${m.comments}</td><td>${m.warnings?`경고 ${m.warnings}`:''}${m.warnings&&banText(m)?'<br>':''}${banText(m)?`<b class="redt">${esc(banText(m))}</b>`:''}${!m.warnings&&!banText(m)?'<span class="sub">-</span>':''}</td>
+    <td><button type="button" class="mbtn" data-op="open" aria-expanded="false">관리</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">해당하는 회원이 없어요.</td></tr>';
+}
+$('#msearch').addEventListener('input',drawMembers);
+$('#mbody').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-op]');if(!b)return;const tr=b.closest('tr[data-id]')||b.closest('tr.mx').previousElementSibling;const m=MEM.find(x=>x.id===tr.dataset.id);if(!m)return;
+  const op=b.dataset.op;
+  if(op==='open'){const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('mx')){nx.remove();b.setAttribute('aria-expanded','false');return}
+    b.setAttribute('aria-expanded','true');
+    tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="8"><div class="mxg">
+      <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${['RED','BLACK','GOLD'].map(t=>`<option ${m.tier===t?'selected':''}>${t}</option>`).join('')}</select></label>
+        <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF</label><button type="button" class="btn sm" data-op="save">저장</button></div>
+        <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
+        ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}</div>
+      <div><h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
+    const [h,s]=await Promise.all([sb.from('board_nick_history').select('*').eq('user_id',m.id).order('at',{ascending:false}),sb.from('board_sanctions').select('*').eq('user_id',m.id).order('at',{ascending:false})]);
+    const box=tr.nextElementSibling.querySelector('[data-k=hist]');
+    const items=[...(h.data||[]).map(x=>({at:x.at,t:x.old_nick?`별명 ${esc(x.old_nick)} → ${esc(x.new_nick)}`:`별명 ${esc(x.new_nick)}으로 시작`})),
+      ...(s.data||[]).map(x=>({at:x.at,t:`${x.kind==='warn'?'경고':x.kind==='ban'?(x.days?x.days+'일 정지':'영구 정지'):'정지 해제'}${x.reason?' · '+esc(x.reason):''} <span class="sub">(${esc(x.actor)})</span>`}))].sort((a,b)=>String(b.at).localeCompare(a.at));
+    box.innerHTML=items.map(i=>`<p><time class="sub">${ftime(i.at)}</time> ${i.t}</p>`).join('')||'<p class="sub">아직 기록이 없어요.</p>';
+    return}
+  const row=b.closest('tr.mx');const v=k=>row.querySelector(`[data-k=${k}]`);
+  let error,msg;
+  if(op==='save'){const tier=v('tier').value||null;({error}=await sb.rpc('board_set_member',{p_user:m.id,p_tier:tier,p_until:tier?v('until').value:null,p_staff:v('staff').checked}));msg='저장했어요.'}
+  if(op==='warn'){const r=prompt(`${m.nickname||'회원'}님에게 보낼 경고 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'warn',p_days:null,p_reason:r.trim()}));msg='경고를 보냈어요.'}
+  if(op==='ban'){const d=+v('days').value;const r=prompt(`${m.nickname||'회원'}님 ${d?d+'일':'영구'} 정지 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'ban',p_days:d,p_reason:r.trim()}));msg='정지했어요.'}
+  if(op==='unban'){if(!confirm('정지를 풀까요?'))return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'unban',p_days:null,p_reason:null}));msg='정지를 풀었어요.'}
+  if(error){fail('처리하지 못했어요.',error);return}
+  toast(msg);await loadMembers();
+});
+
+/* ---------- board: reports + banned words ---------- */
+async function loadReports(){
+  const {data,error}=await sb.from('board_reports').select('*').order('last_at',{ascending:false});
+  if(error){console.warn(error);$('#replist').innerHTML='<p class="empty">신고함을 불러오지 못했어요.</p>';return}
+  REP=data;$('#repN').hidden=!REP.length;$('#repN').textContent=REP.length;$('#repCount').textContent=REP.length?REP.length+'건':'';
+  $('#replist').innerHTML=REP.map(r=>`<article class="rq rp" data-kind="${r.kind}" data-target="${r.target}">
+    <header><span class="tag">${r.kind==='post'?'글':'댓글'}</span><b class="redt">신고 ${r.n}건</b>${r.hidden?'<span class="tag">가려짐</span>':''}<span class="sub">${esc(r.nickname||'')} · ${ftime(r.last_at)}</span>${r.post_id?`<a class="more" href="/board#/p/${r.post_id}" target="_blank" rel="noopener">게시판에서 보기 ↗</a>`:''}</header>
+    <p class="pv2">${esc(String(r.preview||'(내용 없음)').slice(0,200))}</p>
+    <p class="sub">사유: ${(r.reasons||[]).map(esc).join(' / ')}</p>
+    <div class="rqa"><button type="button" class="btn sec2 sm" data-op="dismiss">문제없음</button>${r.hidden?'':'<button type="button" class="btn sec2 sm" data-op="hide">가리기</button>'}${r.author?'<button type="button" class="btn sec2 sm" data-op="warn">글쓴이 경고</button>':''}<span class="sp"></span><button type="button" class="btn sm danger" data-op="del">삭제</button></div>
+  </article>`).join('')||'<p class="empty">새 신고가 없어요.</p>';
+}
+$('#replist').addEventListener('click',async e=>{const b=e.target.closest('[data-op]');if(!b)return;const c=b.closest('.rp'),kind=c.dataset.kind,target=+c.dataset.target,r=REP.find(x=>x.kind===kind&&x.target===target);
+  let error,msg;const op=b.dataset.op;
+  if(op==='dismiss'){({error}=await sb.rpc('board_dismiss',{p_kind:kind,p_target:target}));msg='문제없음으로 넘겼어요. 가려졌다면 다시 보여요.'}
+  if(op==='hide'){if(kind==='post'){const why=prompt('가리는 사유 (글쓴이에게 알림으로 가요)','운영 원칙에 맞지 않아 가렸어요');if(why===null)return;({error}=await sb.rpc('board_mod_post',{p_id:target,p_action:'hide',p_arg:why}))}
+    else ({error}=await sb.rpc('board_mod_comment',{p_id:target,p_action:'hide'}));msg='가렸어요.'}
+  if(op==='del'){const why=prompt('삭제 사유 (글쓴이에게 알림으로 가요)');if(!why||!why.trim())return;
+    ({error}=await sb.rpc(kind==='post'?'board_remove_post':'board_remove_comment',{p_id:target,p_reason:why.trim()}));msg='지웠어요.'}
+  if(op==='warn'){const why=prompt(`${r&&r.nickname||'회원'}님에게 보낼 경고 사유`);if(!why||!why.trim())return;({error}=await sb.rpc('board_sanction',{p_user:r.author,p_kind:'warn',p_days:null,p_reason:why.trim()}));msg='경고를 보냈어요.'}
+  if(error){fail('처리하지 못했어요.',error);return}
+  toast(msg);loadReports();
+});
+async function loadWords(){
+  const {data,error}=await sb.from('banned_words').select('word').order('word');
+  if(error){console.warn(error);$('#words').innerHTML='<p class="sub">금지어를 불러오지 못했어요.</p>';return}
+  WORDS=data.map(x=>x.word);
+  $('#words').innerHTML=WORDS.map(w=>`<span class="wd">${esc(w)}<button type="button" data-w="${esc(w)}" aria-label="${esc(w)} 빼기">×</button></span>`).join('')||'<p class="sub">금지어가 없어요.</p>';
+}
+$('#wadd').addEventListener('submit',async e=>{e.preventDefault();const w=e.target.w.value.trim();if(!w)return;
+  if(WORDS.includes(w)){toast('이미 있는 말이에요.',1);return}
+  const {error}=await sb.from('banned_words').insert({word:w});if(error){fail('더하지 못했어요.',error);return}
+  e.target.reset();log('금지어 추가',w);loadWords()});
+$('#words').addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;
+  if(!confirm(`‘${w}’를 금지어에서 뺄까요?`))return;
+  const {error}=await sb.from('banned_words').delete().eq('word',w);if(error){fail('빼지 못했어요.',error);return}
+  log('금지어 삭제',w);loadWords()});
 
 /* ---------- log ---------- */
 async function loadLog(){
