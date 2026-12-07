@@ -1,4 +1,4 @@
-/* musc.kr admin: Google login → news, VOC, admin log, links.
+/* musc.kr admin: Google login → news, inquiries, VOC, admin log, links.
    Who counts as an admin is decided by the database (is_admin(): Google login + an email in the admins table),
    so this page only shows or hides screens; every write is checked again on the server. */
 (()=>{
@@ -19,7 +19,7 @@ const LINKS=[
   [['인스타그램','@manutd.kor','https://www.instagram.com/manutd.kor/','새 게시물은 매일 자동으로 소식에 들어와요'],
    ['VOC 구글 폼','예비 의견 양식','https://forms.gle/Pq76ZCbuCasZ5rjf7','사이트 저장이 안 될 때만 쓰여요']],
   [['GitHub Actions','홈페이지 자동 업데이트','https://github.com/MUSCKOR/manutd-korea/actions','초록 체크면 정상이에요'],
-   ['Supabase','소식 · VOC 데이터베이스','https://supabase.com/dashboard/project/eaauksaeshuuvdocxgpq','표를 직접 볼 때만 써요']]
+   ['Supabase','소식 · 문의 · VOC 데이터베이스','https://supabase.com/dashboard/project/eaauksaeshuuvdocxgpq','표를 직접 볼 때만 써요']]
 ];
 const pic=x=>{x=String(x||'');return /^https:\/\//.test(x)?x:'/'+x.replace(/^\//,'')};
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date());
@@ -28,8 +28,9 @@ const ftime=s=>{const o={};for(const p of new Intl.DateTimeFormat('ko-KR',{timeZ
 let tt;const toast=(msg,bad)=>{const t=$('#toast');t.textContent=msg;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,bad?5000:2600)};
 const fail=(msg,er)=>{console.error(er);toast(msg+(er&&/JWT|expired|401|permission/i.test(er.message||'')?' 다시 로그인해 주세요.':''),1)};
 const log=(action,target,detail)=>sb.from('admin_log').insert({action,target:target||null,detail:detail||null}).then(({error})=>error&&console.warn(error));
-let NEWS=[],VOC=[],LOG=[],me=null;
-let nf='전체',vf='새 의견';
+let NEWS=[],VOC=[],INQ=[],LOG=[],me=null;
+let nf='전체',vf='새 의견',inf='새 문의';
+const KINDS=['일반','멤버십','행사','파트너십','미디어'];
 
 /* ---------- login ---------- */
 const gate=(msg,{login=false,other=false}={})=>{$('#gate').hidden=false;$('#gmsg').textContent=msg;$('#login').hidden=!login;$('#relogin').hidden=!other;
@@ -48,19 +49,20 @@ async function start(){
   if(ok!==true){gate(`${session.user.email} 계정은 관리자로 등록되어 있지 않아요.`,{other:true});return}
   me=session.user;$('#gate').hidden=true;$('#tabs').hidden=$('#who').hidden=false;$('#whoMail').textContent=me.email;
   drawLinks();
-  await Promise.all([loadNews(),loadVoc(),loadRequests(),loadReports(),loadApps()]);
+  await Promise.all([loadNews(),loadInq(),loadVoc(),loadRequests(),loadReports(),loadApps()]);
   route();
 }
 addEventListener('hashchange',()=>me&&route());
 
 /* ---------- tabs ---------- */
 function route(){
-  const h=decodeURIComponent(location.hash.slice(1));
+  let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(er){}
   let tab=h.split('=')[0]||'news';if(tab==='new'||tab==='edit')tab='news';
-  if(!['news','voc','apps','members','board','log','links'].includes(tab))tab='news';
+  if(!['news','inq','voc','apps','members','board','log','links'].includes(tab))tab='news';
   for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v-'+tab;
   for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.dataset.tab===tab);
   if(tab==='log')loadLog();
+  if(tab==='inq')loadInq();
   if(tab==='members'){loadRequests();loadMembers()}
   if(tab==='apps')loadApps();
   if(tab==='board'){loadReports();loadWords()}
@@ -283,6 +285,42 @@ $('#edel').addEventListener('click',async()=>{
   log('소식 삭제',cur.id,{title:cur.title});dirty=false;ed.close();await loadNews();toast('지웠어요.');
 });
 
+/* ---------- 문의 (contact form) ---------- */
+async function loadInq(){
+  const {data,error}=await sb.from('inquiry').select('*').order('created_at',{ascending:false}).limit(1000);
+  if(error){if(/inquiry/.test(error.message||'')&&/exist|schema cache/.test(error.message||'')){$('#ilist').innerHTML='<p class="empty">문의 저장소가 아직 없어요. Supabase에서 005_inquiry.sql을 먼저 실행해 주세요.</p>';return}fail('문의를 불러오지 못했어요.',error);return}
+  INQ=data;drawInq();
+}
+/* reply in the mail app from contact@musc.kr, quoting the question */
+const replyHref=v=>`mailto:${encodeURIComponent(v.email)}?subject=${encodeURIComponent(`Re: [${v.kind}] ${v.title}`)}&body=${encodeURIComponent(`${v.name?v.name+'님, ':''}안녕하세요.\n대한민국 맨체스터 유나이티드 공식 서포터즈입니다.\n\n\n\n---- 보내 주신 문의 (${ftime(v.created_at)}, 접수 번호 ${v.id}) ----\n${v.body}`)}`;
+function drawInq(){
+  const open=INQ.filter(v=>!v.done).length;$('#inqN').hidden=!open;$('#inqN').textContent=open;
+  const f=['새 문의','처리 완료','전체',...KINDS],cnt=k=>k==='전체'?INQ.length:k==='새 문의'?open:k==='처리 완료'?INQ.length-open:INQ.filter(v=>v.kind===k).length;
+  $('#ifilter').innerHTML=f.map((k,i)=>`${i===3?'<i class="sep"></i>':''}<button type="button" aria-pressed="${k===inf}" data-f="${k}">${k}<span>${cnt(k)}</span></button>`).join('');
+  const list=INQ.filter(v=>inf==='전체'||(inf==='새 문의'?!v.done:inf==='처리 완료'?v.done:v.kind===inf));
+  $('#ilist').innerHTML=list.map(v=>`<article class="vc iq${v.done?' done':''}" data-id="${v.id}">
+    <header><span class="tag">${esc(v.kind)}</span><span class="no">#${v.id}</span><time>${ftime(v.created_at)}</time><label class="chk"><input type="checkbox" data-op="done" ${v.done?'checked':''}> 처리 완료</label></header>
+    <h3>${esc(v.title)}</h3>
+    <p class="from">${v.name?`<b>${esc(v.name)}</b> · `:''}<a href="mailto:${esc(encodeURIComponent(v.email))}">${esc(v.email)}</a></p>
+    <p>${esc(v.body)}</p>
+    <div class="vm"><textarea data-op="memo" rows="1" maxlength="1000" placeholder="운영진 메모 (문의한 분에게는 보이지 않아요)">${esc(v.memo||'')}</textarea><a class="btn sm" href="${esc(replyHref(v))}" data-op="reply">메일로 답장</a><button type="button" class="del" data-op="del">삭제</button></div>
+  </article>`).join('')||`<p class="empty">${inf==='새 문의'?'새로 들어온 문의가 없어요. 모두 확인했어요.':'해당하는 문의가 없어요.'}</p>`;
+}
+$('#ifilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){inf=b.dataset.f;drawInq()}});
+$('#ilist').addEventListener('change',async e=>{
+  const el=e.target,v=INQ.find(x=>String(x.id)===el.closest('.vc').dataset.id);if(!v)return;
+  if(el.dataset.op==='done'){const {error}=await sb.from('inquiry').update({done:el.checked}).eq('id',v.id);if(error){el.checked=!el.checked;fail('저장하지 못했어요.',error);return}
+    v.done=el.checked;log(v.done?'문의 처리 완료':'문의 다시 열기','inquiry#'+v.id);setTimeout(drawInq,350)}
+  if(el.dataset.op==='memo'){const memo=el.value.trim()||null;if(memo===(v.memo||null))return;const {error}=await sb.from('inquiry').update({memo}).eq('id',v.id);if(error){fail('메모를 저장하지 못했어요.',error);return}
+    v.memo=memo;log('문의 메모','inquiry#'+v.id);toast('메모를 저장했어요.')}
+});
+$('#ilist').addEventListener('click',async e=>{
+  const r=e.target.closest('[data-op=reply]');if(r){const v=INQ.find(x=>String(x.id)===r.closest('.vc').dataset.id);if(v&&!v.done)toast('답장을 보낸 뒤 처리 완료에 체크해 주세요.');return}
+  const b=e.target.closest('[data-op=del]');if(!b)return;const v=INQ.find(x=>String(x.id)===b.closest('.vc').dataset.id);
+  if(!confirm('이 문의를 지울까요? 되돌릴 수 없어요.'))return;
+  const {error}=await sb.from('inquiry').delete().eq('id',v.id);if(error){fail('지우지 못했어요.',error);return}
+  log('문의 삭제','inquiry#'+v.id,{kind:v.kind});INQ=INQ.filter(x=>x!==v);drawInq();toast('지웠어요.')});
+
 /* ---------- VOC ---------- */
 async function loadVoc(){
   const {data,error}=await sb.from('voc').select('*').order('created_at',{ascending:false}).limit(1000);
@@ -394,7 +432,7 @@ async function loadReports(){
   const {data,error}=await sb.from('board_reports').select('*').order('last_at',{ascending:false});
   if(error){console.warn(error);$('#replist').innerHTML='<p class="empty">신고함을 불러오지 못했어요.</p>';return}
   REP=data;$('#repN').hidden=!REP.length;$('#repN').textContent=REP.length;$('#repCount').textContent=REP.length?REP.length+'건':'';
-  $('#replist').innerHTML=REP.map(r=>`<article class="rq rp" data-kind="${r.kind}" data-target="${r.target}">
+  $('#replist').innerHTML=REP.map(r=>`<article class="rq rp" data-kind="${esc(r.kind)}" data-target="${esc(r.target)}">
     <header><span class="tag">${r.kind==='post'?'글':'댓글'}</span><b class="redt">신고 ${r.n}건</b>${r.hidden?'<span class="tag">가려짐</span>':''}<span class="sub">${esc(r.nickname||'')} · ${ftime(r.last_at)}</span>${r.post_id?`<a class="more" href="/board#/p/${r.post_id}" target="_blank" rel="noopener">게시판에서 보기 ↗</a>`:''}</header>
     <p class="pv2">${esc(String(r.preview||'(내용 없음)').slice(0,200))}</p>
     <p class="sub">사유: ${(r.reasons||[]).map(esc).join(' / ')}</p>
@@ -477,7 +515,7 @@ $('#afilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');
 $('#asearch').addEventListener('input',drawApps);
 $('#alist').addEventListener('click',async e=>{const b=e.target.closest('[data-op]');if(!b)return;const card=b.closest('.ap'),x=APPS.find(a=>String(a.id)===card.dataset.id);if(!x)return;
   const op=b.dataset.op;
-  if(op==='proof'){const w=window.open('','_blank');const {data,error}=await sb.storage.from('proof').createSignedUrl(x.proof,300);
+  if(op==='proof'){const w=window.open('','_blank');if(w)w.opener=null;const {data,error}=await sb.storage.from('proof').createSignedUrl(x.proof,300);
     if(error||!data){w&&w.close();fail('증빙 파일을 열지 못했어요.',error);return}w.location=data.signedUrl;return}
   let msg=null,no=null;
   if(op==='rejected'){msg=prompt('반려 사유를 적어 주세요. 신청한 분 화면에 그대로 보여요.\n예) 구단 공식 멤버십 명단에서 확인되지 않아요');if(msg===null)return;msg=msg.trim();if(!msg){toast('반려 사유를 적어 주세요.',1);return}}

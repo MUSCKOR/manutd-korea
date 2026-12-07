@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin
+Disallow: /board
+Disallow: /join
+Disallow: /app
+
+Sitemap: https://musc.kr/sitemap.xml

@@ -261,12 +261,12 @@ async function viewPost(id){
   const locked=p.title===null;
   const canVote=ME.writer&&!p.mine;
   app.innerHTML=`${banners()}<article class="bpost">
-    <a class="bback" href="#/${p.board?`b/${p.board}`:''}">← ${esc(BOARDS[p.board]||'목록')}</a>
+    <a class="bback" href="#/${BOARDS[p.board]?`b/${p.board}`:''}">← ${esc(BOARDS[p.board]||'목록')}</a>
     <div class="bflags"><span class="bb2">${esc(BOARDS[p.board]||'')}</span>${p.live?'<span class="lv">LIVE</span>':''}${p.pinned?'<span class="fl">고정</span>':''}${p.must_read?'<span class="fl red">필독</span>':''}${p.best?'<span class="fl gold">개념글</span>':''}${p.secret?`<span class="fl">${I.lock}비밀글</span>`:''}${p.locked?'<span class="fl">댓글 잠금</span>':''}</div>
     <h2>${locked?'비밀글이에요':esc(p.title)}</h2>
     <div class="bmeta">${av(p.avatar,p.nickname,'sm')}${nick(p.nickname,p.badge)}<span>${esc(full(p.created_at))}${p.edited_at?' · 수정됨':''}</span><span>조회 ${p.views}</span></div>
     ${p.hidden?`<div class="bban grey"><b>가려진 글이에요.</b> ${esc(p.hidden_reason||'')} 글쓴이와 운영진에게만 보여요.</div>`:''}
-    ${locked?'<p class="bbody sub">글쓴이와 운영진만 볼 수 있는 글이에요.</p>':`<div class="bbody">${autolink(p.body)}</div>${p.image?`<a class="bimg" href="${esc(p.image)}" target="_blank" rel="noopener"><img src="${esc(p.image)}" alt="첨부 사진" loading="lazy"></a>`:''}`}
+    ${locked?'<p class="bbody sub">글쓴이와 운영진만 볼 수 있는 글이에요.</p>':`<div class="bbody">${autolink(p.body)}</div>${p.image&&p.image.startsWith(IMG_PREFIX)?`<a class="bimg" href="${esc(p.image)}" target="_blank" rel="noopener"><img src="${esc(p.image)}" alt="첨부 사진" loading="lazy"></a>`:''}`}
     ${locked?'':`<div class="bacts">
       <button class="bvote${p.voted?' on':''}" type="button" id="bvote" ${canVote?'':'disabled'} aria-pressed="${!!p.voted}" title="${p.mine?'내 글은 추천할 수 없어요':!ME.writer?'지금은 추천할 수 없어요':'추천'}">${I.heart}<span>추천</span><b>${p.up}</b></button>
       <span class="sp"></span>

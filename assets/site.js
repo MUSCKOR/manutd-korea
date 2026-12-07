@@ -8,6 +8,13 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const page=document.body.dataset.page;
 /* short addresses: musc.kr/matches.html shows as musc.kr/matches */
 if(/\.html$/.test(location.pathname))history.replaceState(null,'',location.pathname.replace(/(index)?\.html$/,'')+location.search+location.hash);
+/* lazy photos fade in once loaded instead of popping in over the grey box (css: img[loading=lazy]).
+   Every img is handled when it enters the page, so none can stay hidden. */
+(()=>{const done=i=>i.classList.add('ld');
+  const watch=i=>{if(i.loading!=='lazy'||i.classList.contains('ld'))return;if(i.complete)done(i);else{i.addEventListener('load',()=>done(i),{once:true});i.addEventListener('error',()=>done(i),{once:true})}};
+  const scan=n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')watch(n);else n.querySelectorAll('img[loading=lazy]').forEach(watch)};
+  scan(document.body);new MutationObserver(ms=>{for(const m of ms){for(const n of m.addedNodes)scan(n);if(m.type==='attributes')watch(m.target)}})
+    .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['loading']})})();
 const parts=(iso,tz)=>{const o={};for(const p of new Intl.DateTimeFormat('ko-KR',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso)))o[p.type]=p.value;return o};
 const kst=iso=>parts(iso,'Asia/Seoul');
 const p2=n=>String(n).padStart(2,'0');
@@ -41,7 +48,11 @@ if(STANDALONE){
 document.querySelectorAll('video.bgv').forEach(v=>{const b=v.parentElement.querySelector('[data-vtoggle]');
   const set=p=>{if(b){b.setAttribute('aria-pressed',String(p));b.setAttribute('aria-label',p?'배경 영상 재생':'배경 영상 멈춤')}};
   if(reduce){v.removeAttribute('autoplay');v.pause();set(true)}else v.play().catch(()=>set(true));
-  b&&b.addEventListener('click',()=>{if(v.paused){v.play();set(false)}else{v.pause();set(true)}})});
+  b&&b.addEventListener('click',()=>{if(v.paused){v.play();set(false)}else{v.pause();set(true)}});
+  /* sound: starts muted (browsers only autoplay silent video); one tap turns it on, and plays if paused */
+  const s=v.parentElement.querySelector('[data-vsound]');
+  s&&s.addEventListener('click',()=>{v.muted=!v.muted;s.setAttribute('aria-pressed',String(!v.muted));s.setAttribute('aria-label',v.muted?'소리 켜기':'소리 끄기');
+    if(!v.muted&&v.paused){v.play().then(()=>set(false)).catch(()=>{})}})});
 /* short clips that play once when they come into view (design story) */
 document.querySelectorAll('video[data-once]').forEach(v=>{const fig=v.closest('figure'),again=fig&&fig.querySelector('[data-again]');
   const go=()=>{v.currentTime=0;v.play().catch(()=>{})};
@@ -80,7 +91,7 @@ const openPost=p=>{
   /* a pasted link shows as a card; its picture only when the post has photos of its own (otherwise it is already the main picture) */
   const dl=$('#dlink');dl.hidden=!p.link;
   if(p.link){const m=lm||{},own=p.images&&p.images.length,h=(()=>{try{return new URL(p.link).hostname.replace(/^www\./,'')}catch(er){return ''}})();
-    dl.href=p.link;dl.className='lcard'+(own&&m.image?'':' noimg');
+    dl.href=/^https?:\/\//i.test(p.link)?p.link:'#';dl.className='lcard'+(own&&m.image?'':' noimg');
     dl.innerHTML=`${own&&m.image?`<span class="li"><img src="${pic(m.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>`:''}<span class="lt"><small>${esc(m.site||h)}</small><b>${esc(m.title||p.link)}</b>${m.desc?`<em>${esc(m.desc)}</em>`:''}</span><span class="lgo" aria-hidden="true">↗</span>`}
   const site=p.source==='site';$('#dgo').hidden=site;if(!site)$('#dgo').href=igLink(p);
   Object.assign($('#dshare').dataset,{id:p.id,title:p.title||''});$('#dshare').hidden=!site;
@@ -218,7 +229,7 @@ const draw={
     tabs.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===kind)return;kind=b.dataset.k;pg=1;paint(true)});
     pager.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;pg=+b.dataset.p;paint(true)});
     /* links like /events#e2026-11-22 (from the partners page) open the page that holds that event */
-    const h=decodeURIComponent(location.hash);const hit=h.startsWith('#e')&&evs.findIndex(e=>'#e'+e.date===h);
+    let h='';try{h=decodeURIComponent(location.hash)}catch(er){}const hit=h.startsWith('#e')&&evs.findIndex(e=>'#e'+e.date===h);
     if(hit>=0&&hit!==false){if(!listOf(kind).some(e=>'#e'+e.date===h))kind='전체';pg=Math.floor(listOf(kind).findIndex(e=>'#e'+e.date===h)/PER)+1}
     paint(false);
     if(hit>=0&&hit!==false)requestAnimationFrame(()=>document.getElementById(h.slice(1))?.scrollIntoView());
@@ -250,7 +261,7 @@ const draw={
       $('#creditList').innerHTML=[...cr.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`<article class="pcr">${c.url?`<a class="ph" href="${url(c.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">`:'<div class="ph">'}${c.logo?`<img src="${pic(c.logo)}" alt="${esc(c.name)}" loading="lazy"${c.fit==='contain'?' class="ct"':''} onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(c.name)}</b>`}${c.url?'</a>':'</div>'}
         <div class="in"><h3>${esc(c.name)}</h3>${c.url?`<a class="more" href="${url(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))} ↗</a>`:''}</div></article>`).join('')}
   },
-  /* contact: goes straight to contact@musc.kr through a small Google Apps Script; without it, opens the mail app */
+  /* contact: saved in Supabase (admin › 문의), answered by mail from contact@musc.kr */
   contact(){
     const f=$('#cf'),kinds=['일반','멤버십','행사','파트너십','미디어'],ch=$('#kinds');
     let kind=new URLSearchParams(location.search).get('kind');if(!kinds.includes(kind))kind='일반';
@@ -260,13 +271,18 @@ const draw={
     const msg=(t,ok)=>{const m=$('#cmsg');m.textContent=t;m.className='cmsg '+(ok?'ok':'err');m.hidden=false};
     f.addEventListener('submit',async e=>{e.preventDefault();
       if(!f.reportValidity())return;
+      if(f.website.value)return;  /* robots fill the hidden box */
       const d=Object.fromEntries(new FormData(f));d.kind=kind;
-      const ep=(C.contact||{}).endpoint;
-      if(!ep){location.href=`mailto:${MAIL}?subject=${encodeURIComponent(`[${kind}] ${d.title}`)}&body=${encodeURIComponent(`${d.body}\n\n${d.name?d.name+' · ':''}${d.email}`)}`;msg('메일 앱이 열렸어요. 보내기를 누르면 접수돼요.',1);return}
+      for(const k of ['name','email','title','body'])d[k]=String(d[k]||'').trim();
+      if(!d.title||!d.body){msg('제목과 내용을 적어 주세요.',0);return}
       const btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='보내는 중…';
-      try{const r=await fetch(ep,{method:'POST',body:new URLSearchParams(d)});const j=await r.json();if(!j.ok)throw new Error(j.error||'fail');
-        f.reset();count.textContent='0 / 3000';msg(`문의가 접수됐어요${j.no?` (접수 번호 ${j.no})`:''}. 확인 메일을 보내 드렸고, 2~3일 안에 답장드릴게요.`,1)}
-      catch(er){msg(er.message==='wait'?'방금 문의를 보내셨어요. 1분 뒤에 다시 보내 주세요.':`보내지 못했어요. 잠시 후 다시 시도하거나 ${MAIL}로 직접 메일 주세요.`,0)}
+      /* kept in Supabase (admin page › 문의); a mail copy too once the contact script is connected */
+      try{const r=await supa('rpc/send_inquiry',{method:'POST',body:JSON.stringify({p_kind:kind,p_name:d.name,p_email:d.email,p_title:d.title,p_body:d.body})});
+        if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(/wait|busy/.test(j.message||'')?j.message:String(r.status))}
+        const no=await r.json();
+        const ep=(C.contact||{}).endpoint;if(ep)fetch(ep,{method:'POST',body:new URLSearchParams({...d,no})}).catch(()=>{});
+        f.reset();paint();count.textContent='0 / 3000';msg(`문의가 접수됐어요 (접수 번호 ${no}). 보통 2~3일 안에 ${d.email}로 답장드려요.`,1)}
+      catch(er){msg(er.message==='wait'?'방금 문의를 보내셨어요. 1분 뒤에 다시 보내 주세요.':er.message==='busy'?'지금 문의가 많이 몰렸어요. 10분 뒤에 다시 보내 주세요.':`보내지 못했어요. 잠시 후 다시 시도하거나 ${MAIL}로 직접 메일 주세요.`,0)}
       finally{btn.disabled=false;btn.textContent='문의 보내기'}});
     /* VOC: anonymous, one box, optional topic */
     const v=$('#vf');if(!v)return;
@@ -383,7 +399,7 @@ const adminTools=async()=>{
 const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const needsEspn=['home','matches','events'].includes(page);
 const needsNews=['home','news','events'].includes(page);
-const newsRows=()=>supa('news?select=*&visible=is.true&order=pinned.desc,sort.desc,date.desc').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const newsRows=()=>supa('news?select=id,source,type,date,category,title,body,images,pinned,link,link_meta&visible=is.true&order=pinned.desc,sort.desc,date.desc').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 Promise.allSettled([get('data/club.json'),needsEspn?get('data/espn.json'):Promise.reject(),needsNews?newsRows():Promise.reject()]).then(([c,e,n])=>{
   if(c.status==='fulfilled')C=c.value;
   /* news order and visibility come from the admin page; club.json is the fallback */

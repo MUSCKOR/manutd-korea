@@ -928,3 +928,36 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 .pcr .ph img.ct{box-sizing:border-box;padding:6% 10%;background:#fff}
 .pcr .ph{position:relative}.pcr .ph img{position:absolute;inset:0}
 .pcr .in{gap:6px;padding:16px 20px 18px}.pcr .more{margin-top:0}
+
+/* v11: lazy photos fade in, with a soft sweep on the empty box while they load */
+img[loading=lazy]{opacity:0;transition:opacity .5s ease}
+img[loading=lazy].ld{opacity:1}
+:is(.ph,.m,figure,.pl,.lg):has(> img[loading=lazy]:not(.ld)){background-image:linear-gradient(100deg,transparent 30%,light-dark(rgba(255,255,255,.55),rgba(255,255,255,.06)) 50%,transparent 70%);background-size:220% 100%;animation:sweep 1.4s ease-in-out infinite}
+@keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+@media(prefers-reduced-motion:reduce){img[loading=lazy]{transition:none}:is(.ph,.m,figure,.pl,.lg):has(> img[loading=lazy]:not(.ld)){animation:none}}
+
+/* v11: 404 */
+.nf{min-height:calc(100svh - 260px);display:grid;place-items:center;text-align:center;padding:clamp(72px,12vw,140px) 0}
+.nf .wrap{display:grid;justify-items:center;gap:16px}
+.nf .nfn{font:800 clamp(120px,22vw,220px)/.85 'Barlow Condensed',var(--tx);letter-spacing:-.02em;color:var(--red);margin:0}
+.nf h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;margin:8px 0 0}
+.nf p{color:var(--mute);font-size:17px;line-height:1.6;margin:0;max-width:30em}
+.nf .acts{justify-content:center;margin-top:12px}
+.nf .sub{font-size:14px;margin-top:8px}
+.nf .sub a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+
+/* v11: cover video sound button sits left of pause */
+.vbtn .i-on,.vbtn[aria-pressed=true] .i-off{display:none}.vbtn[aria-pressed=true] .i-on{display:block}
+.cover .vbtn.snd{right:62px}
+@media(max-width:640px){.cover .vbtn.snd{right:58px}}
+
+/* v11: three tier cards (RED · BLACK · GOLD) read like the real card front; fees line up at the bottom */
+.mtier .tc em{position:absolute;top:16px;left:18px;font:700 10px/1.3 var(--cd);letter-spacing:.12em;text-transform:uppercase;font-style:normal;opacity:.8}
+.mtier .tc{box-shadow:inset 0 0 0 1px rgba(0,0,0,.06),0 1px 0 rgba(0,0,0,.04),0 12px 28px -16px rgba(0,0,0,.35);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.mtier:hover .tc{transform:translateY(-3px) rotate(-.6deg)}
+.mtier.t-black .tc{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 12px 28px -16px rgba(0,0,0,.5)}
+.mtier.t-gold .tc{background:linear-gradient(135deg,#f8efd6 0%,#e6cf92 48%,#f3e3b6 100%);color:#7a5a12}
+.mtier.t-gold .sym .p,.mtier.t-gold .sym .c{background:#b8902f}.mtier.t-gold .sym .h{background:#4a3a12}
+.mtier h3 span{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:var(--bg);font-size:13px}
+@media(min-width:1001px){.tiers .mtier{display:flex;flex-direction:column;gap:10px}.tiers .mtier .fee,.tiers .mtier .note:last-child{margin-top:auto}}
+@media(prefers-reduced-motion:reduce){.mtier:hover .tc{transform:none}}

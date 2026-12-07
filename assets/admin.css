@@ -219,3 +219,12 @@
   .pv .post{max-width:none}
   .plist{gap:8px}.pt{width:84px;height:104px}
 }
+
+/* v11: 문의 cards */
+.vc.iq h3{font-size:18px;font-weight:700;line-height:1.4;margin:0}
+.vc .no{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.vc p.from{font-size:14px;color:var(--mute);line-height:1.5}
+.vc p.from b{color:var(--ink);font-weight:600}
+.vc p.from a{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+.vc .vm .btn.sm{white-space:nowrap;align-self:start}
+@media (max-width:640px){.vc{padding:18px}.vm{flex-wrap:wrap}.vm textarea{flex:1 1 100%}.vc .vm .btn.sm{flex:1;text-align:center;justify-content:center}}
