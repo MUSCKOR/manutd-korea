@@ -13,6 +13,7 @@ const BOARDS={notice:'공지',free:'자유',review:'단관 후기',away:'직관�
 const TABS=[['all','전체'],['notice','공지'],['free','자유'],['review','단관 후기'],['away','직관·원정'],['qna','질문'],['best','개념글']];
 const PER=20,MAX_SIDE=1600;
 const IMG_PREFIX=`${SUPA_URL}/storage/v1/object/public/board/`;
+const AV_PREFIX=`${SUPA_URL}/storage/v1/object/public/avatar/`;
 let ME=null,liveTimer=null,dirty=false,lastHash=location.hash,mustShown=false;
 
 /* ---------- small helpers ---------- */
@@ -30,12 +31,14 @@ let tt;const toast=(m,bad)=>{let t=$('#btoast');if(!t){document.body.insertAdjac
 const fail=er=>{console.error(er);toast(errText(er),1)};
 /* nickname with tier colour and a small badge */
 const BADGE={RED:'RED',BLACK:'BLACK',GOLD:'GOLD',STAFF:'STAFF',EXPIRED:'만료'};
+/* round profile photo, or the first letter of the nickname when there is none */
+const av=(path,name,cls='')=>`<span class="bav${cls?' '+cls:''}" aria-hidden="true">${path?`<img src="${esc(AV_PREFIX+path)}" alt="" loading="lazy" decoding="async">`:esc([...(name||'?')][0])}</span>`;
 const nick=(n,b)=>{const k=b?String(b).toLowerCase():'';return `<span class="nk${k?' t-'+k:''}">${esc(n||'알 수 없음')}${b?`<i class="bdg b-${k}">${BADGE[b]||esc(b)}</i>`:''}</span>`};
 /* links in text: escape first, then turn bare https links into safe anchors */
 const autolink=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>{const m=u.match(/^(.*?)([).,!?]*)$/);const h=m[1];return `<a href="${h}" target="_blank" rel="noopener nofollow ugc">${h}</a>${m[2]}`});
 const I={
   lock:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
-  photo:'<svg class="ic" viewBox="0 0 24 24" aria-label="사진"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  photo:'<svg class="ic" viewBox="0 0 24 24" aria-label="사진"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   heart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5c-2.2 4.6-9.2 9-9.2 9z" fill="currentColor"/></svg>',
   kakao:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.48 3 2 6.58 2 11c0 2.84 1.86 5.33 4.66 6.75-.2.73-.74 2.67-.85 3.08-.13.51.19.5.39.37.16-.11 2.55-1.73 3.58-2.43.72.1 1.46.16 2.22.16 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>',
   google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>'
@@ -187,7 +190,7 @@ function meCard(tab){
   const tierTxt=ME.badge==='STAFF'?'운영진':ME.tier?`${ME.tier}${ME.badge==='EXPIRED'?' · 만료':''}`:'';
   const until=ME.tier_until?String(ME.tier_until).replaceAll('-','.')+'까지':'';
   return `<div class="bmc${k?' t-'+k:''}">
-    <a class="bmc-who" href="#/me" aria-label="내 정보 보기"><span class="bav" aria-hidden="true">${esc([...(ME.nickname||'?')][0])}</span>
+    <a class="bmc-who" href="#/me" aria-label="내 정보 보기">${av(ME.avatar,ME.nickname)}
       <span class="bmc-t">${nick(ME.nickname,ME.badge)}<small>${esc([tierTxt,until].filter(Boolean).join(' · ')||'멤버')}</small></span></a>
     ${ME.writer?`<a class="btn sm bwrite" href="#/write${BOARDS[tab]?`?b=${tab}`:''}">글쓰기</a>`:`<span class="sub bmc-no">${ME.badge==='EXPIRED'?'읽기만 할 수 있어요':'지금은 글을 쓸 수 없어요'}</span>`}
     <nav class="bmc-l"><a href="#/me">내 정보</a><a href="#/me">내가 쓴 글</a>${ME.unread?`<button type="button" data-noti>알림 ${ME.unread>99?'99+':ME.unread}</button>`:''}</nav>
@@ -261,7 +264,7 @@ async function viewPost(id){
     <a class="bback" href="#/${p.board?`b/${p.board}`:''}">← ${esc(BOARDS[p.board]||'목록')}</a>
     <div class="bflags"><span class="bb2">${esc(BOARDS[p.board]||'')}</span>${p.live?'<span class="lv">LIVE</span>':''}${p.pinned?'<span class="fl">고정</span>':''}${p.must_read?'<span class="fl red">필독</span>':''}${p.best?'<span class="fl gold">개념글</span>':''}${p.secret?`<span class="fl">${I.lock}비밀글</span>`:''}${p.locked?'<span class="fl">댓글 잠금</span>':''}</div>
     <h2>${locked?'비밀글이에요':esc(p.title)}</h2>
-    <div class="bmeta">${nick(p.nickname,p.badge)}<span>${esc(full(p.created_at))}${p.edited_at?' · 수정됨':''}</span><span>조회 ${p.views}</span></div>
+    <div class="bmeta">${av(p.avatar,p.nickname,'sm')}${nick(p.nickname,p.badge)}<span>${esc(full(p.created_at))}${p.edited_at?' · 수정됨':''}</span><span>조회 ${p.views}</span></div>
     ${p.hidden?`<div class="bban grey"><b>가려진 글이에요.</b> ${esc(p.hidden_reason||'')} 글쓴이와 운영진에게만 보여요.</div>`:''}
     ${locked?'<p class="bbody sub">글쓴이와 운영진만 볼 수 있는 글이에요.</p>':`<div class="bbody">${autolink(p.body)}</div>${p.image?`<a class="bimg" href="${esc(p.image)}" target="_blank" rel="noopener"><img src="${esc(p.image)}" alt="첨부 사진" loading="lazy"></a>`:''}`}
     ${locked?'':`<div class="bacts">
@@ -326,7 +329,7 @@ function drawComments(p,res){
   if(res.error){L.innerHTML=`<p class="sub">${esc(errText(res.error))}</p>`;return}
   const all=res.data||[],top=all.filter(c=>!c.parent_id),kids=pid=>all.filter(c=>c.parent_id===pid);
   const one=(c,re)=>`<div class="cm${re?' re':''}${c.hidden?' chid':''}" data-id="${c.id}">
-    <div class="cmh">${c.deleted?'<span class="nk gone">삭제됨</span>':nick(c.nickname,c.badge)}${!c.deleted&&c.nickname===p.nickname&&p.nickname?'<i class="op">글쓴이</i>':''}<time>${esc(when(c.created_at))}</time></div>
+    <div class="cmh">${c.deleted?'<span class="nk gone">삭제됨</span>':av(c.avatar,c.nickname,'xs')+nick(c.nickname,c.badge)}${!c.deleted&&c.nickname===p.nickname&&p.nickname?'<i class="op">글쓴이</i>':''}<time>${esc(when(c.created_at))}</time></div>
     <p>${c.deleted?'<em>삭제된 댓글이에요</em>':c.body===null?'<em>가려진 댓글이에요</em>':autolink(c.body)}</p>
     ${c.hidden&&c.body!==null?'<small class="sub">가려진 댓글이에요. 글쓴이와 운영진에게만 보여요.</small>':''}
     ${c.deleted?'':`<div class="cma">${!re&&ME.writer&&(!p.locked||ME.staff)?'<button type="button" data-c="reply">답글</button>':''}${c.mine?'<button type="button" data-c="del">삭제</button>':'<button type="button" data-c="report">신고</button>'}${ME.staff&&!c.mine?`<button type="button" data-c="${c.hidden?'unhide':'hide'}">${c.hidden?'가림 풀기':'가리기'}</button><button type="button" data-c="sdel">삭제</button>${c.author?'<button type="button" data-c="ban">정지</button>':''}`:''}</div>`}
@@ -381,10 +384,12 @@ async function sanction(user,name,kind){
 }
 
 /* ---------- write / edit ---------- */
+const decode=async file=>{
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch(er){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('decode'));i.src=URL.createObjectURL(file)})}
+};
 async function shrink(file){
-  let src;
-  try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}
-  catch(er){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('decode'));i.src=URL.createObjectURL(file)})}
+  const src=await decode(file);
   const s=Math.min(1,MAX_SIDE/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);
   let b=await new Promise(r=>c.toBlob(r,'image/webp',.85));
@@ -402,7 +407,7 @@ async function editor(id,board){
   if(!p&&!choices.some(([k])=>k===board))board='free';
   let photo=p&&p.image?{url:p.image}:null;
   app.innerHTML=`<form class="cform bed" id="bed" novalidate>
-    <div class="bed-h"><a class="bback" href="${p?`#/p/${p.id}`:'#/'}">← ${p?'글로 돌아가기':'목록'}</a><h2>${p?'글 고치기':'새 글 쓰기'}</h2><p class="bwho"><span class="bav sm" aria-hidden="true">${esc([...(ME.nickname||'?')][0])}</span>${nick(ME.nickname,ME.badge)}<span class="sub">이름으로 올라가요</span></p></div>
+    <div class="bed-h"><a class="bback" href="${p?`#/p/${p.id}`:'#/'}">← ${p?'글로 돌아가기':'목록'}</a><h2>${p?'글 고치기':'새 글 쓰기'}</h2><p class="bwho">${av(ME.avatar,ME.nickname,'sm')}${nick(ME.nickname,ME.badge)}<span class="sub">이름으로 올라가요</span></p></div>
     <label>게시판<select name="bd" ${p?'disabled':''}>${choices.map(([k,l])=>`<option value="${k}" ${(p?p.board:board)===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <label><span class="row2">제목<small id="etc">0 / 60</small></span><input name="t" maxlength="60" required autocomplete="off" value="${esc(p?p.title:'')}"></label>
     <label><span class="row2">내용<small id="ebc">0 / 10000</small></span><textarea name="b" maxlength="10000" required placeholder="휴대폰 번호는 자동으로 가려져요. 서로 존중하는 글을 부탁드려요.">${esc(p?p.body:'')}</textarea></label>
@@ -461,8 +466,12 @@ async function mePage(){
   app.innerHTML=`${banners()}<div class="bme-g">
     <section class="card bmecard">
       <a class="bback" href="#/">← 게시판</a>
-      <div class="bmen">${nick(ME.nickname,ME.badge)}</div>
-      <dl class="bdl"><dt>등급</dt><dd>${esc(tier)}</dd><dt>유효 기간</dt><dd>${ME.tier_until?esc(String(ME.tier_until).replaceAll('-','.'))+'까지':'-'}</dd><dt>멤버십 번호</dt><dd>${esc(ME.member_no||'-')}</dd>${ME.warnings?`<dt>경고</dt><dd>${ME.warnings}회</dd>`:''}</dl>
+      <div class="bphoto">${av(ME.avatar,ME.nickname,'xl')}<div>
+        <div class="bmen">${nick(ME.nickname,ME.badge)}</div>
+        ${ME.writer?`<div class="row2"><label class="btn sec2 sm" for="avf">${ME.avatar?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="avf" accept="image/jpeg,image/png,image/webp,image/heic" hidden>${ME.avatar?'<button class="btn sec2 sm" type="button" id="avx">사진 지우기</button>':''}</div>
+        <p class="sub" id="avm">정사각형으로 맞춰 올려요 · 하루 3번까지${ME.avatar_today?` (오늘 ${ME.avatar_today}번 바꿈)`:''}</p>`:'<p class="sub">멤버십이 유효한 회원은 프로필 사진을 올릴 수 있어요.</p>'}
+      </div></div>
+      <dl class="bdl">${ME.member_name?`<dt>이름</dt><dd>${esc(ME.member_name)}</dd>`:''}<dt>등급</dt><dd>${esc(tier)}</dd><dt>유효 기간</dt><dd>${ME.tier_until?esc(String(ME.tier_until).replaceAll('-','.'))+'까지':'-'}</dd><dt>멤버십 번호</dt><dd>${esc(ME.member_no||'-')}</dd>${ME.warnings?`<dt>경고</dt><dd>${ME.warnings}회</dd>`:''}</dl>
       <form class="cform bform" id="nf2" novalidate>
         <label><span class="row2">별명 바꾸기<small id="nc2">${ME.nickname.length} / 8</small></span><input name="n" maxlength="8" value="${esc(ME.nickname)}" autocomplete="off" ${canNick?'':'disabled'}></label>
         <p class="sub">${canNick?'4~8자 · 한글, 영문, 숫자 · 바꾸면 30일 동안 다시 바꿀 수 없어요.':`${day(next)}부터 다시 바꿀 수 있어요.`}</p>
@@ -474,6 +483,7 @@ async function mePage(){
     <section class="bmine"><h3>내가 쓴 글</h3><div class="blist" id="mylist"><div class="bskel"></div></div></section>
   </div>`;
   $('#lo').addEventListener('click',logout);
+  bindAvatar();
   const f=$('#nf2');
   f.n.addEventListener('input',()=>{$('#nc2').textContent=`${f.n.value.length} / 8`;$('#nm2').hidden=true});
   f.addEventListener('submit',async e=>{e.preventDefault();const n=f.n.value.trim();if(n===ME.nickname)return;
@@ -483,6 +493,45 @@ async function mePage(){
     await loadMe();toast('별명을 바꿨어요.');mePage()});
   const {data,error}=await sb.from('board_posts').select('id,board,title,secret,pinned,must_read,locked,live,hidden,views,up,comments,best,created_at,image,nickname,badge,mine').eq('mine',true).order('id',{ascending:false}).limit(30);
   $('#mylist').innerHTML=error?`<p class="empty">${esc(errText(error))}</p>`:(data||[]).map(row).join('')||'<p class="empty bempty">아직 쓴 글이 없어요.</p>';
+}
+
+/* profile photo: one 256px square per member (about 20KB), up to 3 changes a day; older files are cleared */
+async function avatarBlob(file){
+  const src=await decode(file),s=Math.min(src.width,src.height),c=document.createElement('canvas');c.width=c.height=256;
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,(src.width-s)/2,(src.height-s)/2,s,s,0,0,256,256);
+  let b=await new Promise(r=>c.toBlob(r,'image/webp',.86));
+  if(!b||b.type!=='image/webp')b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+  if(!b)throw new Error('encode');return b;
+}
+async function clearOldAvatars(keep){
+  const {data}=await sb.storage.from('avatar').list(ME.id,{limit:20});
+  const old=(data||[]).map(o=>`${ME.id}/${o.name}`).filter(n=>n!==keep);
+  if(old.length)await sb.storage.from('avatar').remove(old);
+}
+function bindAvatar(){
+  const inp=$('#avf'),x=$('#avx'),m=$('#avm');if(!inp)return;
+  const say=(t,bad)=>{m.textContent=t;m.classList.toggle('err',!!bad)};
+  const done=async t=>{await loadMe();toast(t);mePage()};
+  inp.addEventListener('change',async()=>{
+    const file=inp.files[0];inp.value='';if(!file)return;
+    if(file.size>25*1024*1024){say('25MB보다 작은 사진을 골라 주세요.',1);return}
+    if((ME.avatar_today||0)>=3){say('사진은 하루에 3번까지 바꿀 수 있어요. 내일 다시 시도해 주세요.',1);return}
+    say('사진 올리는 중…');let name=null;
+    try{
+      let b;try{b=await avatarBlob(file)}catch(er){throw new Error('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요.')}
+      name=`${ME.id}/${Date.now()}.${b.type==='image/webp'?'webp':'jpg'}`;
+      const up=await sb.storage.from('avatar').upload(name,b,{contentType:b.type,cacheControl:'31536000',upsert:false});
+      if(up.error){name=null;throw up.error}
+      const {error}=await sb.rpc('board_set_avatar',{p_name:name});if(error)throw error;
+      await clearOldAvatars(name).catch(()=>{});
+      await done('프로필 사진을 바꿨어요.');
+    }catch(er){if(name)sb.storage.from('avatar').remove([name]);say(errText(er),1)}
+  });
+  x&&x.addEventListener('click',async()=>{
+    if(!await ask({title:'프로필 사진을 지울까요?',text:'별명 첫 글자로 돌아가요.',ok:'지우기',danger:true}))return;
+    const {error}=await sb.rpc('board_set_avatar',{p_name:null});if(error){fail(error);return}
+    await clearOldAvatars(null).catch(()=>{});await done('사진을 지웠어요.');
+  });
 }
 
 /* ---------- start ---------- */

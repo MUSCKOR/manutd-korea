@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=8">
-<link rel="stylesheet" href="/assets/admin.css?v=8">
+<link rel="stylesheet" href="/assets/site.css?v=10">
+<link rel="stylesheet" href="/assets/admin.css?v=10">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
@@ -101,6 +101,10 @@
         <label><span class="lb row2">제목<small id="tcount">0 / 80</small></span><input name="title" maxlength="80" required autocomplete="off"></label>
         <label><span class="lb">날짜</span><input name="date" type="date" required></label>
         <label><span class="lb row2">내용<small id="bcount">0 / 5000</small></span><textarea name="body" maxlength="5000" rows="9" placeholder="줄바꿈은 그대로 보여요."></textarea></label>
+        <div class="elink">
+          <label><span class="lb row2">링크<small>인스타 · 유튜브 · 기사 주소를 붙여 넣으면 미리보기가 떠요</small></span><input name="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/…"></label>
+          <div class="lpv" id="lpv" hidden></div>
+        </div>
         <div class="photos">
           <p class="lb row2">사진<small id="pnote">최대 10장 · 첫 장이 대표 사진이에요</small></p>
           <div class="plist" id="plist"></div>
@@ -150,6 +154,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
-<script src="/assets/admin.js?v=8"></script>
+<script src="/assets/admin.js?v=10"></script>
 </body>
 </html>

@@ -67,16 +67,21 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open
 let dlg=null;
 /* site posts (written in the admin page) open here with all their photos and a share link; Instagram posts link out */
 const openPost=p=>{
-  if(!dlg){document.body.insertAdjacentHTML('beforeend',`<dialog id="dlg" aria-labelledby="dtitle"><button class="dc" type="button" aria-label="닫기">×</button><div class="dg"><div class="dmedia"><img id="dimg" alt=""><div class="dthumbs" id="dthumbs"></div></div><div class="dbody"><span class="k" id="dcat"></span><h3 id="dtitle"></h3><time class="sub" id="ddate"></time><p id="dsub"></p><div class="acts" style="margin-top:auto"><a class="btn" id="dgo" href="#" target="_blank" rel="noopener">인스타그램에서 보기</a><button class="btn sec2" type="button" id="dshare">링크 복사</button></div></div></div></dialog>`);
+  if(!dlg){document.body.insertAdjacentHTML('beforeend',`<dialog id="dlg" aria-labelledby="dtitle"><button class="dc" type="button" aria-label="닫기">×</button><div class="dg"><div class="dmedia"><img id="dimg" alt=""><div class="dthumbs" id="dthumbs"></div></div><div class="dbody"><span class="k" id="dcat"></span><h3 id="dtitle"></h3><time class="sub" id="ddate"></time><p id="dsub"></p><a class="lcard" id="dlink" target="_blank" rel="noopener" hidden></a><div class="acts" style="margin-top:auto"><a class="btn" id="dgo" href="#" target="_blank" rel="noopener">인스타그램에서 보기</a><button class="btn sec2" type="button" id="dshare">링크 복사</button></div></div></div></dialog>`);
     dlg=$('#dlg');dlg.querySelector('.dc').addEventListener('click',()=>dlg.close());dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
     dlg.addEventListener('close',()=>{if(new URLSearchParams(location.search).has('p'))history.replaceState(null,'',location.pathname)});
     $('#dthumbs').addEventListener('click',e=>{const t=e.target.closest('img');if(!t)return;$('#dimg').src=t.src;$('#dthumbs').querySelectorAll('img').forEach(i=>i.classList.toggle('on',i===t))});
     $('#dshare').addEventListener('click',async()=>{const b=$('#dshare'),link=`${location.origin}/news?p=${encodeURIComponent(b.dataset.id)}`;
       try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:b.dataset.title,url:link});else{await navigator.clipboard.writeText(link);b.textContent='복사했어요';setTimeout(()=>b.textContent='링크 복사',1600)}}catch(er){}})}
-  const imgs=(p.images&&p.images.length?p.images:p.source==='site'?[]:[p.img||p.id]).map(x=>pic(x).replace(/&amp;/g,'&'));
+  const lm=p.lm||null,imgs=(p.images&&p.images.length?p.images:p.source==='site'?(lm&&lm.image?[lm.image]:[]):[p.img||p.id]).map(x=>pic(x).replace(/&amp;/g,'&'));
   $('#dimg').hidden=!imgs.length;if(imgs.length)$('#dimg').src=imgs[0];$('#dimg').alt=p.title||'';dlg.querySelector('.dg').classList.toggle('noimg',!imgs.length);
   $('#dthumbs').innerHTML=imgs.length>1?imgs.map((s,i)=>`<img src="${esc(s)}" alt="${i+1}번째 사진" class="${i?'':'on'}">`).join(''):'';
   $('#dcat').textContent=p.category||'';$('#dtitle').textContent=p.title||'';$('#ddate').textContent=p.date?fdate(p.date):'';$('#dsub').textContent=p.text||'';
+  /* a pasted link shows as a card; its picture only when the post has photos of its own (otherwise it is already the main picture) */
+  const dl=$('#dlink');dl.hidden=!p.link;
+  if(p.link){const m=lm||{},own=p.images&&p.images.length,h=(()=>{try{return new URL(p.link).hostname.replace(/^www\./,'')}catch(er){return ''}})();
+    dl.href=p.link;dl.className='lcard'+(own&&m.image?'':' noimg');
+    dl.innerHTML=`${own&&m.image?`<span class="li"><img src="${pic(m.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>`:''}<span class="lt"><small>${esc(m.site||h)}</small><b>${esc(m.title||p.link)}</b>${m.desc?`<em>${esc(m.desc)}</em>`:''}</span><span class="lgo" aria-hidden="true">↗</span>`}
   const site=p.source==='site';$('#dgo').hidden=site;if(!site)$('#dgo').href=igLink(p);
   Object.assign($('#dshare').dataset,{id:p.id,title:p.title||''});$('#dshare').hidden=!site;
   if(site&&page==='news')history.replaceState(null,'',`?p=${encodeURIComponent(p.id)}`);
@@ -84,7 +89,7 @@ const openPost=p=>{
 };
 const postCard=(p,i)=>`<button class="post" type="button" data-i="${i}" data-id="${esc(p.id)}" aria-label="${esc(p.title)} 자세히 보기"><div class="ph">${p.source==='site'&&!p.img?`<span class="noimg">${esc(p.category)}</span>`:`<img src="${pic(p.img||p.id)}" alt="" loading="lazy">`}${p.type==='reel'?'<span class="badge-r">릴스</span>':''}${p.pinned?'<span class="badge-r pin">고정</span>':''}${p.images&&p.images.length>1?`<span class="badge-n">${p.images.length}</span>`:''}</div><div><span class="k">${esc(p.category)}</span><h3 class="clamp2">${esc(p.title)}</h3><time datetime="${esc(p.date)}">${fdate(p.date)}</time></div></button>`;
 /* news rows from Supabase → the same shape as club.json posts */
-const fromRow=r=>({id:r.id,source:r.source,type:r.type==='post'?'p':r.type,date:r.date,category:r.category,title:r.title,text:r.body,images:r.images||[],img:(r.images||[])[0]||(r.source==='site'?'':r.id),pinned:r.pinned});
+const fromRow=r=>({id:r.id,source:r.source,type:r.type==='post'?'p':r.type,date:r.date,category:r.category,title:r.title,text:r.body,images:r.images||[],img:(r.images||[])[0]||(r.source==='site'?((r.link_meta||{}).image||''):r.id),pinned:r.pinned,link:r.link||null,lm:r.link_meta||null});
 const bindPosts=(el,list)=>el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openPost(list[+b.dataset.i])});
 
 /* UNITED: buttons appear once club.json has its address */
@@ -155,7 +160,7 @@ const draw={
     const iv=[...(C.interviews||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(iv)$('#tIv').innerHTML=`<div class="ph"><img src="${pic(iv.img||iv.id)}" alt="" loading="lazy"></div><div class="in"><span class="eyebrow">Red Connection</span><h3>${esc(iv.guest)}</h3><p class="clamp2">${esc(iv.text)}</p><span class="go">레드 커넥션 보기 →</span></div>`;
     const ps=partners();
-    if(ps.length){$('#pstrip').hidden=false;$('#plogos').innerHTML=ps.map(p=>`<a href="${url(p.url)}" target="_blank" rel="noopener" title="${esc(p.name)}">${logo(p)}</a>`).join('')}
+    if(ps.length){$('#pstrip').hidden=false;$('#plogos').innerHTML=ps.map(p=>`<a href="${url(p.url)}" target="_blank" rel="noopener" title="${esc(p.name)}">${logo(p)}<span>${esc(p.name)}</span></a>`).join('')+`<a class="more" href="/partners">파트너 모두 보기 →</a>`}
   },
   news(){
     const cats=['전체',...new Set(POSTS.map(p=>p.category))];let cur='전체';
@@ -231,12 +236,19 @@ const draw={
   },
   partners(){
     const ps=partners();
-    const ABOUT={main:'시즌 전체를 함께하는 대표 파트너. 홈 화면과 모든 행사에 가장 크게 보여요.',official:'단체관람·행사를 함께 만들고 회원 혜택을 제공하는 브랜드.',supplier:'장소, 음식, 굿즈, 제작처럼 행사를 함께 꾸리는 업체.'};
-    if(!ps.length)$('#tiers').innerHTML=`<div class="perks">${TIERS.map(([k,l])=>`<div class="perk"><h3>${l}</h3><p>${ABOUT[k]}</p><a class="more" style="margin-top:12px" href="/contact?kind=${encodeURIComponent('파트너십')}">${l} 제안하기 →</a></div>`).join('')}</div>`;
-    else $('#tiers').innerHTML=TIERS.map(([k,l])=>{const list=ps.filter(p=>(p.tier||'supplier')===k);
-      return `<div class="tier ${k}"><h3>${l}</h3><div class="logos">${list.map(p=>`<a class="lg" href="${url(p.url)}" target="_blank" rel="noopener" title="${esc(p.name)}">${logo(p)}</a>`).join('')}<a class="lg open" href="/contact?kind=${encodeURIComponent('파트너십')}">${list.length?'함께할 자리가 남아 있어요':'첫 '+l+'를<br>기다리고 있어요'}</a></div></div>`}).join('');
-    const credits=[];for(const e of C.events||[])for(const w of e.with||[])credits.push(`<a class="lg" href="/events#e${esc(e.date)}" title="${esc(e.title)}"><b>${esc(w.name)}</b></a>`);
-    if(credits.length){$('#credits').hidden=false;$('#creditList').innerHTML=credits.join('')}
+    /* this season's sponsors: same-size logo tiles, each linking to the brand, then a drawn "next partner" tile */
+    const where=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':'홈페이지'}catch(er){return ''}};
+    const label=Object.fromEntries(TIERS);
+    const NEXT=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="6" width="108" height="108" rx="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 7" opacity=".45"/><circle cx="60" cy="60" r="27" fill="#da291c"/><path d="M60 47v26M47 60h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="96" cy="26" r="4" fill="#da291c" opacity=".7"/><circle cx="24" cy="94" r="3" fill="currentColor" opacity=".35"/><path d="M27 25l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f2b705"/><path d="M93 86l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor" opacity=".4"/></svg>`;
+    $('#tiers').innerHTML=`<div class="ptiles">${ps.map(p=>`<a class="ptile" href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b><small>${esc(label[p.tier||'official']||'공식 파트너')}</small></span><span class="more">${esc(where(p.url))} ↗</span></a>`).join('')}
+      <a class="ptile next" href="/contact?kind=${encodeURIComponent('파트너십')}"><span class="pl">${NEXT}</span><span class="pn"><b>다음 파트너를 모셔요</b><small>스폰서십 · 행사 협업 · 회원 혜택</small></span><span class="more">함께하기 →</span></a></div>`;
+    /* everyone who has made an event with us: picture, their link, and the events (one card per name) */
+    const cr=new Map();for(const e of [...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date)))for(const w of e.with||[]){if(!w||!w.name)continue;
+      const c=cr.get(w.name)||{...w,evs:[]};c.logo=c.logo||w.logo;c.url=c.url||w.url;c.evs.push(e);cr.set(w.name,c)}
+    const host=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':/primevideo\.com$/.test(h)?'프라임 비디오':h.replace(/^www\./,'')}catch(er){return ''}};
+    if(cr.size){$('#credits').hidden=false;$('#creditList').className='pcrs';
+      $('#creditList').innerHTML=[...cr.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`<article class="pcr">${c.url?`<a class="ph" href="${url(c.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">`:'<div class="ph">'}${c.logo?`<img src="${pic(c.logo)}" alt="${esc(c.name)}" loading="lazy"${c.fit==='contain'?' class="ct"':''} onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(c.name)}</b>`}${c.url?'</a>':'</div>'}
+        <div class="in"><h3>${esc(c.name)}</h3>${c.url?`<a class="more" href="${url(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))} ↗</a>`:''}</div></article>`).join('')}
   },
   /* contact: goes straight to contact@musc.kr through a small Google Apps Script; without it, opens the mail app */
   contact(){
@@ -309,13 +321,14 @@ const acct={box:null,s:null,me:null,open:false,
     if(!s){this.me=null;return this.paint()}
     if(!haveMe){const r=await authed(s,'board_me?select=*').then(r=>r.ok?r.json():[]).catch(()=>[]);this.me=r[0]||null}
     this.paint()},
+  av(path,label){return `<span class="bav" aria-hidden="true">${path?`<img src="${esc(`${SUPA.url}/storage/v1/object/public/avatar/${path}`)}" alt="" decoding="async">`:esc([...(label||'?')][0]||'?')}</span>`},
   name(){const m=(this.s&&this.s.user&&this.s.user.user_metadata)||{};return m.full_name||m.name||m.nickname||m.preferred_username||((this.s&&this.s.user&&this.s.user.email)||'').split('@')[0]||'회원'},
   paint(){
     if(!this.box)return;
     if(!this.s){this.box.innerHTML=`<a class="acct-in" href="/board">로그인</a>`;return}
     const me=this.me||{},k=me.badge?String(me.badge).toLowerCase():'',un=me.unread||0;
     const label=me.nickname||this.name();
-    this.box.innerHTML=`<button class="acct-b${k?' t-'+k:''}" type="button" aria-haspopup="true" aria-expanded="${this.open}" aria-label="내 정보${un?` · 새 알림 ${un}개`:''}"><span class="bav" aria-hidden="true">${esc([...label][0]||'?')}</span>${un?`<i class="dot">${un>99?'99+':un}</i>`:''}</button><div class="acct-p" role="dialog" aria-label="내 정보" ${this.open?'':'hidden'}></div>`;
+    this.box.innerHTML=`<button class="acct-b${k?' t-'+k:''}" type="button" aria-haspopup="true" aria-expanded="${this.open}" aria-label="내 정보${un?` · 새 알림 ${un}개`:''}">${this.av(me.avatar,label)}${un?`<i class="dot">${un>99?'99+':un}</i>`:''}</button><div class="acct-p" role="dialog" aria-label="내 정보" ${this.open?'':'hidden'}></div>`;
     this.box.querySelector('.acct-b').addEventListener('click',()=>this.toggle());
     if(this.open)this.panel()},
   toggle(on=!this.open){this.open=on;const b=this.box&&this.box.querySelector('.acct-b');if(!b)return;b.setAttribute('aria-expanded',String(on));
@@ -324,8 +337,9 @@ const acct={box:null,s:null,me:null,open:false,
     const p=this.box.querySelector('.acct-p'),me=this.me,k=me&&me.badge?String(me.badge).toLowerCase():'';
     const tier=!me?'':me.badge==='STAFF'?'운영진':me.tier?`${ACCT_T[me.tier]||esc(me.tier)}${me.badge==='EXPIRED'?' · 기간 끝남':me.tier_until?` · ${String(me.tier_until).replaceAll('-','.')}까지`:''}`:'회원 확인 전';
     const next=!me||!me.nickname?'<a class="btn sm" href="/board">게시판 시작하기</a>':!me.reader?'<a class="btn sm" href="/board">멤버십 확인하기</a>':'';
-    p.innerHTML=`<div class="acct-h${k?' t-'+k:''}"><span class="bav" aria-hidden="true">${esc([...(me&&me.nickname||this.name())][0]||'?')}</span><div>${me&&me.nickname?`<span class="nk${k?' t-'+k:''}">${esc(me.nickname)}${me.badge?`<i class="bdg b-${k}">${ACCT_T[me.badge]||esc(me.badge)}</i>`:''}</span>`:`<b>${esc(this.name())}</b>`}<small>${esc(this.s.user&&this.s.user.email||'')}</small></div></div>
-      <dl class="acct-i"><div><dt>이름</dt><dd>${esc(this.name())}</dd></div><div><dt>별명</dt><dd>${me&&me.nickname?esc(me.nickname):'아직 없어요'}</dd></div><div><dt>등급</dt><dd>${tier}</dd></div></dl>
+    const real=me&&me.member_name;
+    p.innerHTML=`<div class="acct-h${k?' t-'+k:''}">${me&&me.writer?`<a class="acct-ph" href="/board#/me" title="프로필 사진 바꾸기">${this.av(me.avatar,me.nickname||this.name())}<i aria-hidden="true">✎</i></a>`:this.av(me&&me.avatar,me&&me.nickname||this.name())}<div>${me&&me.nickname?`<span class="nk${k?' t-'+k:''}">${esc(me.nickname)}${me.badge?`<i class="bdg b-${k}">${ACCT_T[me.badge]||esc(me.badge)}</i>`:''}</span>`:`<b>${esc(this.name())}</b>`}<small>${esc(this.s.user&&this.s.user.email||'')}</small></div></div>
+      <dl class="acct-i"><div><dt>이름</dt><dd>${esc(real||this.name())}${real?'':'<small>로그인 이름</small>'}</dd></div><div><dt>별명</dt><dd>${me&&me.nickname?esc(me.nickname):'아직 없어요'}</dd></div><div><dt>등급</dt><dd>${tier}</dd></div></dl>
       ${next}
       ${me&&me.reader?`<nav class="acct-l"><a href="/board#/me">내가 쓴 글</a><a href="/board">게시판</a>${me.writer?'<a href="/board#/write">글쓰기</a>':''}</nav>
       <section class="acct-n" aria-label="알림"><div class="acct-nh"><b>알림</b>${me.unread?'<button type="button" data-all>모두 읽음</button>':''}</div><div class="acct-nl"><p class="sub">불러오는 중…</p></div></section>`:''}
@@ -369,7 +383,7 @@ const adminTools=async()=>{
 const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const needsEspn=['home','matches','events'].includes(page);
 const needsNews=['home','news','events'].includes(page);
-const newsRows=()=>supa('news?select=id,source,type,date,category,title,body,images,pinned&visible=is.true&order=pinned.desc,sort.desc,date.desc').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const newsRows=()=>supa('news?select=*&visible=is.true&order=pinned.desc,sort.desc,date.desc').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 Promise.allSettled([get('data/club.json'),needsEspn?get('data/espn.json'):Promise.reject(),needsNews?newsRows():Promise.reject()]).then(([c,e,n])=>{
   if(c.status==='fulfilled')C=c.value;
   /* news order and visibility come from the admin page; club.json is the fallback */

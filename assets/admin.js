@@ -147,7 +147,7 @@ $('#resetOrder').addEventListener('click',async()=>{
 
 /* ---------- editor ---------- */
 const ed=$('#ed'),ef=$('#ef');
-let cur=null,cat='공지',photos=[],dirty=false,busy=false;
+let cur=null,cat='공지',photos=[],dirty=false,busy=false,lmeta=null,ltimer=null,lseq=0;
 $('#ecats').innerHTML=CATS.map(c=>`<button type="button" role="radio" data-c="${c}">${c}</button>`).join('');
 const paintCats=()=>$('#ecats').querySelectorAll('button').forEach(b=>{const on=b.dataset.c===cat;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});
 $('#ecats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;paintCats();dirty=true;preview()});
@@ -157,6 +157,7 @@ function openEditor(n){
   $('#etitle').textContent=!cur?'새 소식':ig?'인스타그램 소식 고치기':'소식 고치기';
   cat=cur?cur.category:'공지';paintCats();
   ef.elements.title.value=cur?cur.title:'';ef.elements.date.value=cur?cur.date:today();ef.elements.body.value=cur?cur.body||'':'';
+  ef.elements.link.value=cur&&cur.link||'';lmeta=cur&&cur.link_meta?{...cur.link_meta,src:cur.link}:null;drawLink();
   ef.elements.visible.checked=cur?cur.visible:true;ef.elements.pinned.checked=cur?cur.pinned:false;
   photos=(cur?cur.images||[]:[]).map(u=>({url:u,src:pic(u)}));
   $('#padd').hidden=ig;$('#pnote').textContent=ig?'인스타그램 사진은 바꿀 수 없어요':'최대 10장 · 첫 장이 대표 사진이에요';
@@ -169,7 +170,32 @@ ed.addEventListener('cancel',e=>{e.preventDefault();close()});
 ed.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close()});
 addEventListener('beforeunload',e=>{if(ed.open&&dirty){e.preventDefault();e.returnValue=''}});
 const counts=()=>{$('#tcount').textContent=`${ef.elements.title.value.length} / 80`;$('#bcount').textContent=`${ef.elements.body.value.length} / 5000`};
-ef.addEventListener('input',()=>{dirty=true;counts();preview()});
+ef.addEventListener('input',e=>{dirty=true;counts();if(e.target.name==='link'){clearTimeout(ltimer);ltimer=setTimeout(fetchLink,e.inputType==='insertFromPaste'?0:700)}preview()});
+
+/* link: paste an Instagram / YouTube / article address and the title and picture come in by themselves */
+const linkOk=u=>/^https?:\/\/[^\s/?#]+\.[^\s]+$/i.test(u);
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(er){return ''}};
+async function fetchLink(){
+  const u=ef.elements.link.value.trim(),my=++lseq;
+  if(!u){lmeta=null;drawLink();preview();return}
+  if(!linkOk(u)){lmeta=null;drawLink('주소는 https:// 로 시작해야 해요.');preview();return}
+  if(lmeta&&lmeta.src===u)return;
+  drawLink('미리보기를 불러오는 중…');
+  const {data,error}=await sb.rpc('news_link_preview',{p_url:u});
+  if(my!==lseq)return;
+  if(error){lmeta={src:u,url:u,site:host(u)};drawLink(/확인해|열 수 없는/.test(error.message)?error.message:'미리보기를 못 가져왔어요. 링크는 그대로 올라가요.');preview();return}
+  lmeta={...data,src:u};
+  if(!ef.elements.title.value.trim()&&lmeta.title&&lmeta.title!=='인스타그램 게시물'){ef.elements.title.value=lmeta.title.slice(0,80);counts()}
+  drawLink(data.ok===false&&!data.title?'제목과 사진은 못 가져왔어요. 링크는 그대로 올라가요.':'');preview();
+}
+const linkCard=(m,big)=>m?`<span class="lcard${big?' big':''}${m.image?'':' noimg'}">${m.image?`<span class="li"><img src="${esc(pic(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>`:''}<span class="lt"><small>${esc(m.site||host(m.url||''))}</small><b>${esc(m.title||m.url||'')}</b>${m.desc?`<em>${esc(m.desc)}</em>`:''}</span></span>`:'';
+function drawLink(note){
+  const el=$('#lpv');const m=lmeta;
+  if(!m&&!note){el.hidden=true;el.innerHTML='';return}
+  el.hidden=false;
+  el.innerHTML=`${m?linkCard(m):''}${note?`<p class="sub">${esc(note)}</p>`:''}${m?'<button type="button" class="lx" aria-label="링크 빼기">×</button>':''}`;
+}
+$('#lpv').addEventListener('click',e=>{if(e.target.closest('.lx')){ef.elements.link.value='';lmeta=null;lseq++;dirty=true;drawLink();preview()}});
 
 function drawPhotos(){
   const ig=cur&&cur.source==='ig';
@@ -193,10 +219,11 @@ $('#pfile').addEventListener('change',e=>{
 
 /* the same card and text the site will show */
 function preview(){
-  const img=photos[0];const title=ef.elements.title.value.trim()||'제목을 적어 주세요';
+  const img=photos[0]||(lmeta&&lmeta.image?{src:pic(lmeta.image)}:null);const title=ef.elements.title.value.trim()||'제목을 적어 주세요';
   $('#pvcard').innerHTML=`<div class="post"><div class="ph">${img?`<img src="${esc(img.src)}" alt="">`:`<span class="noimg">${esc(cat)}</span>`}${ef.elements.pinned.checked?'<span class="badge-r pin">고정</span>':''}${photos.length>1?`<span class="badge-n">${photos.length}</span>`:''}</div><div><span class="k">${esc(cat)}</span><h3 class="clamp2">${esc(title)}</h3><time>${esc(ef.elements.date.value?ef.elements.date.value.replace(/^(\d+)-0?(\d+)-0?(\d+)$/,'$1년 $2월 $3일'):'')}</time></div></div>`;
-  $('#pvbody').textContent=ef.elements.body.value||'';
-  $('#pvbody').hidden=!ef.elements.body.value.trim();
+  const pb=$('#pvbody'),bt=ef.elements.body.value.trim();
+  pb.innerHTML=`${bt?`<span class="pvt">${esc(ef.elements.body.value)}</span>`:''}${lmeta?linkCard(lmeta,true):''}`;
+  pb.hidden=!bt&&!lmeta;
 }
 
 /* photos are shrunk to 1600px and re-encoded in the browser: smaller files, and the location data inside the photo is dropped */
@@ -232,7 +259,11 @@ ef.addEventListener('submit',async e=>{
       images.push(sb.storage.from('news').getPublicUrl(path).data.publicUrl);
     }
     $('#estat').textContent='저장하는 중…';
-    const row={category:cat,title,date,body:ef.elements.body.value.replace(/\r/g,'').trim(),visible:ef.elements.visible.checked,pinned:ef.elements.pinned.checked};
+    const link=ef.elements.link.value.trim();
+    if(link&&!linkOk(link))throw new Error('링크 주소를 확인해 주세요. https:// 로 시작해야 해요.');
+    if(link&&(!lmeta||lmeta.src!==link)){$('#estat').textContent='링크 미리보기 불러오는 중…';await fetchLink()}
+    const row={category:cat,title,date,body:ef.elements.body.value.replace(/\r/g,'').trim(),visible:ef.elements.visible.checked,pinned:ef.elements.pinned.checked,
+      link:link||null,link_meta:link&&lmeta?{kind:lmeta.kind||'web',url:lmeta.url||link,title:lmeta.title||null,desc:lmeta.desc||null,image:lmeta.image||null,site:lmeta.site||host(link),post:lmeta.post||null}:null};
     if(!(cur&&cur.source==='ig'))row.images=images;
     const {error}=cur?await sb.from('news').update(row).eq('id',id):await sb.from('news').insert({id,source:'site',type:'post',...row});
     if(error)throw error;
@@ -240,7 +271,7 @@ ef.addEventListener('submit',async e=>{
     log(cur?'소식 수정':'소식 올림',id,{title});
     for(const p of photos)p.file&&URL.revokeObjectURL(p.src);
     dirty=false;busy=false;ed.close();await loadNews();toast(cur?'저장했어요.':'소식을 올렸어요. 사이트에 바로 보여요.');
-  }catch(er){fail(er.message&&/사진/.test(er.message)?er.message:'저장하지 못했어요.',er)}
+  }catch(er){fail(er.message&&/사진|링크/.test(er.message)?er.message:/link/.test(er.message||'')?'링크 칸이 아직 준비되지 않았어요. Supabase에서 004 SQL을 먼저 실행해 주세요.':'저장하지 못했어요.',er)}
   finally{busy=false;btn.disabled=false;$('#estat').textContent=''}
 });
 $('#edel').addEventListener('click',async()=>{
@@ -320,8 +351,8 @@ async function loadMembers(){
 }
 function drawMembers(){
   const q=($('#msearch').value||'').trim().toLowerCase();
-  const list=MEM.filter(m=>!q||[m.nickname,m.email,m.member_no].some(v=>String(v||'').toLowerCase().includes(q)));
-  $('#mbody').innerHTML=list.map(m=>`<tr data-id="${m.id}"><td><b>${esc(m.nickname||'(별명 없음)')}</b></td><td>${badge(m.badge)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td>${esc(m.member_no||'-')}</td>
+  const list=MEM.filter(m=>!q||[m.nickname,m.member_name,m.email,m.member_no].some(v=>String(v||'').toLowerCase().includes(q)));
+  $('#mbody').innerHTML=list.map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(`${SUPA_URL}/storage/v1/object/public/avatar/${m.avatar}`)}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:''}</span></span></td><td>${badge(m.badge)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td>${esc(m.member_no||'-')}</td>
     <td><span class="sub">${esc(m.provider==='kakao'?'카카오':m.provider==='google'?'구글':m.provider||'-')}</span>${m.email?`<br><small class="sub">${esc(m.email)}</small>`:''}</td>
     <td>${m.posts} · ${m.comments}</td><td>${m.warnings?`경고 ${m.warnings}`:''}${m.warnings&&banText(m)?'<br>':''}${banText(m)?`<b class="redt">${esc(banText(m))}</b>`:''}${!m.warnings&&!banText(m)?'<span class="sub">-</span>':''}</td>
     <td><button type="button" class="mbtn" data-op="open" aria-expanded="false">관리</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">해당하는 회원이 없어요.</td></tr>';
@@ -336,7 +367,8 @@ $('#mbody').addEventListener('click',async e=>{
       <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
         <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF</label><button type="button" class="btn sm" data-op="save">저장</button></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
-        ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}</div>
+        ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}
+        <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div></div>
       <div><h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
     const [h,s]=await Promise.all([sb.from('board_nick_history').select('*').eq('user_id',m.id).order('at',{ascending:false}),sb.from('board_sanctions').select('*').eq('user_id',m.id).order('at',{ascending:false})]);
     const box=tr.nextElementSibling.querySelector('[data-k=hist]');
@@ -349,6 +381,9 @@ $('#mbody').addEventListener('click',async e=>{
   if(op==='save'){const tier=v('tier').value||null;({error}=await sb.rpc('board_set_member',{p_user:m.id,p_tier:tier,p_until:tier?v('until').value:null,p_staff:v('staff').checked}));msg='저장했어요.'}
   if(op==='warn'){const r=prompt(`${m.nickname||'회원'}님에게 보낼 경고 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'warn',p_days:null,p_reason:r.trim()}));msg='경고를 보냈어요.'}
   if(op==='ban'){const d=+v('days').value;const r=prompt(`${m.nickname||'회원'}님 ${d?d+'일':'영구'} 정지 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'ban',p_days:d,p_reason:r.trim()}));msg='정지했어요.'}
+  if(op==='mname'){const nm=v('mname').value.trim();({error}=await sb.rpc('board_set_member_name',{p_user:m.id,p_name:nm||null}));msg=nm?'이름을 저장했어요.':'이름을 비웠어요. 멤버십 신청서 이름이 있으면 그걸 보여 줘요.'}
+  if(op==='unphoto'){if(!confirm(`${m.nickname||'회원'}님의 프로필 사진을 내릴까요? 회원에게 알림이 가요.`))return;({error}=await sb.rpc('board_clear_avatar',{p_user:m.id}));
+    if(!error){const {data:f}=await sb.storage.from('avatar').list(m.id,{limit:20});const ps=(f||[]).map(o=>`${m.id}/${o.name}`);if(ps.length)await sb.storage.from('avatar').remove(ps)}msg='사진을 내렸어요.'}
   if(op==='unban'){if(!confirm('정지를 풀까요?'))return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'unban',p_days:null,p_reason:null}));msg='정지를 풀었어요.'}
   if(error){fail('처리하지 못했어요.',error);return}
   toast(msg);await loadMembers();
