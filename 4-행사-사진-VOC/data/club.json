@@ -1,0 +1,101 @@
+{
+ "_help": "홈페이지 글과 사진 목록이에요. 이 파일만 고치면 사이트 내용이 바뀌어요. 따옴표(\")와 쉼표(,)를 지우지 않게 조심하세요.",
+
+ "portal": {
+  "_help": "회원 앱 UNITED 주소예요. url을 비우면 UNITED 버튼이 사라져요. events/tickets/membership은 뒤에 붙는 주소(예: /?tab=membership).",
+  "name": "UNITED",
+  "url": "https://united.musc.kr",
+  "events": "",
+  "tickets": "",
+  "membership": "/?tab=membership"
+ },
+
+ "facts": [
+  {"big": "2026.07", "small": "공식 서포터즈 클럽 출범"},
+  {"big": "+2.8K", "small": "인스타그램 팔로워"}
+ ],
+
+ "_stats_help": "행사 페이지 맨 위 숫자예요. 단체관람을 하면 숫자를 올려 주세요.",
+
+ "stats": [
+  {"big": "4회", "small": "단체관람"},
+  {"big": "1회", "small": "합동 단체관람"},
+  {"big": "2026.08.22", "small": "첫 단체관람"}
+ ],
+
+ "contact": {
+  "_help": "문의 양식이 메일을 보내는 구글 스크립트 주소(…/exec). 비워 두면 문의 버튼이 메일 앱을 열어요.",
+  "endpoint": ""
+ },
+
+ "_events_help": "행사 기록이에요. 새 행사는 맨 위에 추가하세요. 다가오는 행사는 \"status\": \"upcoming\", 신청 주소는 \"apply\"에 넣으면 '신청하기' 버튼이 생겨요. 끝나면 \"past\"로 바꾸면 기록으로 남아요. 유튜브는 \"youtube\": {\"id\": \"영상ID\", \"start\": 시작초}.",
+
+ "events": [
+  {
+   "date": "2026-11-22",
+   "status": "past",
+   "type": "단체관람",
+   "title": "월요일 새벽, 다 함께 본 노스웨스트 더비",
+   "opponent": "리버풀",
+   "time": "11월 22일 (일) 23:50",
+   "place": "광화문 인근 펍",
+   "guests": ["에이핑크 오하영"],
+   "desc": "말도 안 되는 시간에도 모여 주신 팬분들, 기네스 코리아, 그리고 깜짝 등장한 특급 게스트와 함께한 라이벌전.",
+   "note": "결과는 아쉬웠지만, 새벽을 함께 버틴 밤.",
+   "cover": "DgKYguZE_1G",
+   "youtube": {"id": "q71AW3_HBYE", "start": 179, "title": "리버풀 팬분들 출입을 정중히 사양합니다", "by": "오하빵 Ohhabbang"},
+   "posts": ["DgbrI2-TQd6", "DgKYguZE_1G", "Df00fsUzKeh", "Dfjg7qnH1A-"],
+   "with": [{"name": "기네스 코리아"}, {"name": "아마존 프라임 비디오 ‘All or Nothing’"}],
+   "buttons": [{"text": "현장 영상 보기", "url": "https://www.instagram.com/manutd.kor/reel/DgbrI2-TQd6/"}]
+  },
+  {
+   "date": "2026-10-31",
+   "status": "past",
+   "type": "단체관람",
+   "joint": true,
+   "title": "맨유 × 첼시, 두 서포터즈의 합동 단관",
+   "opponent": "첼시",
+   "time": "10월 31일 (토) 21:30 킥오프",
+   "place": "레코드피자",
+   "guests": ["핫소스 김선응"],
+   "desc": "첼시 공식 서포터즈 클럽과 한자리에서 함께 본 첫 합동 단체관람. 핫소스 김선응 님 덕분에 끝까지 웃음이 끊이지 않았던 밤.",
+   "cover": "DfRn9YwExyl",
+   "posts": ["DfRn9YwExyl"],
+   "with": [{"name": "첼시 공식 서포터즈 클럽 대한민국", "url": "https://www.instagram.com/chelseafckorea/"}]
+  },
+  {"date": "2026-09-13", "status": "past", "type": "단체관람", "title": "맨체스터 더비, 늦은 밤을 함께", "opponent": "맨체스터 시티", "time": "9월 13일 (일) 밤 · 00:30 킥오프", "place": "레코드피자", "desc": "자정을 넘긴 킥오프에도 한자리에 모여 함께 응원한 맨체스터 더비.", "cover": "DdTjsE9k2sb", "posts": ["DdTjsE9k2sb"]},
+  {
+   "date": "2026-08-22",
+   "status": "past",
+   "type": "단체관람",
+   "title": "개막전, 공식 서포터즈의 첫 인사",
+   "opponent": "헐 시티",
+   "desc": "대한민국 공식 서포터즈가 처음으로 인사하고 멤버십을 소개한 프리미어리그 개막전 단체관람.",
+   "cover": "assets/membership/opening.webp",
+   "video": {"src": "assets/membership/anthem.mp4", "poster": "assets/membership/anthem-poster.webp"},
+   "photos": [{"src": "assets/membership/opening-s.webp", "alt": "행사를 여는 서포터즈 운영진"}, {"src": "assets/membership/anthem-s.webp", "alt": "화면을 보며 함께 응원하는 서포터즈"}]
+  }
+ ],
+
+ "_partners_help": "스폰서·파트너·협력 업체예요. tier는 main(메인 스폰서) / official(공식 파트너) / supplier(협력 업체). 로고는 assets/partners 폴더에 넣고 \"logo\": \"assets/partners/파일이름.png\". perk을 쓰면 멤버십 페이지 '회원 혜택'에 나와요. 예: {\"name\": \"회사 이름\", \"tier\": \"official\", \"logo\": \"assets/partners/logo.png\", \"url\": \"https://...\", \"perk\": \"회원 10% 할인\"}",
+
+ "partners": [],
+
+ "posts": [
+  {"id": "DgbrI2-TQd6", "type": "reel", "date": "2026-12-01", "category": "단체관람", "title": "리버풀전 단관 후기", "text": "게스트분들의 유튜브로 먼저 공개됐던 리버풀전 단체관람 현장. 공식 서포터즈가 직접 담은 현장 스케치를 공개합니다.\n늦은 시간까지 함께해 주신 모든 분들께 감사드립니다."},
+  {"id": "DgKYguZE_1G", "type": "p", "date": "2026-11-25", "category": "단체관람", "title": "월요일 새벽의 단체관람 현장", "text": "말도 안 되는 시간에도 모여주신 팬분들, 그리고 깜짝 등장한 특급 게스트.\n맨유 공식 다큐멘터리에 한 컷이라도 더 담기길 바라며 카메라까지 총동원했던 현장입니다."},
+  {"id": "Df00fsUzKeh", "type": "p", "date": "2026-11-16", "category": "단체관람", "title": "노스웨스트 더비 단체관람 안내", "text": "아마존 프라임 비디오 ‘All or Nothing’ 시리즈와 함께하는 노스웨스트 더비 단체관람.\n11월 22일 (일) 23:50, 광화문 인근 펍. 참가비 25,000원, 멤버십 회원 20,000원. 40명."},
+  {"id": "Dfq112GOiva", "type": "p", "date": "2026-11-12", "category": "콘텐츠", "title": "Thank you. 16", "text": "1️⃣6️⃣ ❤️"},
+  {"id": "Dfjg7qnH1A-", "type": "p", "date": "2026-11-10", "category": "공지", "title": "노스웨스트 더비, All or Nothing과 함께", "text": "맨체스터 유나이티드 vs 리버풀. 치열한 라이벌전 단체관람이 아마존 프라임 비디오의 ‘All or Nothing’ 시리즈와 함께합니다."},
+  {"id": "DffAiZGBYAs", "type": "p", "date": "2026-11-08", "category": "콘텐츠", "title": "BACK FOR MORE.", "text": "리그 승리 정조준. 확실한 반등을 위하여."},
+  {"id": "DfRn9YwExyl", "type": "p", "date": "2026-11-03", "category": "단체관람", "title": "첼시전 합동 단관 후기", "text": "아쉬운 패배 속에서도 핫소스 선응님 덕분에 끝까지 웃음을 잃지 않았던 첼시전 단관 현장.\n함께해 주신 모든 분들께 다시 한번 진심으로 감사드립니다. GGMU"},
+  {"id": "DdTjsE9k2sb", "type": "p", "date": "2026-09-15", "category": "단체관람", "title": "맨시티전 단관 후기", "text": "늦은 시간에도 함께해 주신 여러분께 다시 한 번 진심으로 감사드립니다. GGMU!"},
+  {"id": "DazsjtXRqMU", "type": "p", "date": "2026-07-15", "category": "공지", "title": "대한민국 공식 서포터즈 클럽 출범", "text": "‘대한민국 맨체스터 유나이티드 공식 서포터즈’가 Manchester United 구단의 공식 파트너로서 대한민국에 정식 상륙했습니다.\n파편화되어 있던 국내 맨유 팬들을 하나로 모으고, 국내 해외축구 커뮤니티의 활성화를 이끄는 기폭제가 되겠습니다."}
+ ],
+
+ "interviews": [
+  {"id": "DfwcEMgBOsd", "date": "2026-11-15", "guest": "핫소스 김선응", "text": "맨유를 응원하게 된 계기부터 올 시즌 예상 순위, 힘든 시간을 보내는 팬들에게 전하는 응원까지."},
+  {"id": "DgH70A9T0xj", "date": "2026-11-24", "guest": "맹피셜", "text": "포체티노 감독의 첫 경기 분석과 반등의 실마리, 그리고 단체관람 후기까지."},
+  {"id": "DgUc1BmTiLI", "date": "2026-11-29", "guest": "에이핑크 오하영", "text": "맨유 팬들에게 비타민 같은 존재. 같은 마음으로 함께해 주는 오하영님의 이야기."}
+ ]
+}
