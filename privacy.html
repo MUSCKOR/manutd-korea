@@ -21,9 +21,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Privacy policy page: what is collected for contact, VOC and admin login, retention, processors and overseas transfer, user rights and contacts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=7">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css?v=8">
 </head>
 <body data-page="doc">
 <header class="nav">
@@ -48,12 +50,14 @@
 <tr><td>의견 보내기 (VOC)</td><td>의견 분야, 내용 (이름 · 이메일을 받지 않는 익명)</td><td>활동 개선</td><td>받은 날부터 2년</td></tr>
 <tr><td>관리자 로그인</td><td>운영진의 구글 계정 이메일</td><td>관리자 확인</td><td>운영진 활동 기간</td></tr>
 <tr><td>회원 게시판 로그인</td><td>카카오 · 구글 로그인 식별자, 이메일(구글은 필수, 카카오는 동의한 경우만)</td><td>회원 식별, 부정 이용 방지</td><td>탈퇴하거나 멤버십이 끝난 뒤 1년</td></tr>
-<tr><td>멤버 확인</td><td>멤버십 번호, 이름, 생년월일</td><td>멤버십 회원인지 확인하고 등급 표시</td><td>생년월일은 확인이 끝나면 바로 삭제, 번호 · 이름은 위와 같음</td></tr>
+<tr><td>멤버 확인</td><td>멤버십 번호 가운데 4자리, 생년월일</td><td>회원 앱 UNITED 명단과 맞춰 멤버십 회원인지 확인하고 등급 표시, 매일 등급 · 기간 맞추기</td><td>생년월일은 저장하지 않음 (UNITED가 대답하지 못해 운영진이 확인할 때만 확인이 끝날 때까지 보관), 멤버십 번호는 탈퇴하거나 멤버십이 끝난 뒤 1년</td></tr>
+<tr><td>멤버십 신청</td><td>신청 유형, 한글 · 영문 이름, 생년월일, 휴대전화 번호, 응원하는 선수, 카드 받는 방법과 주소(우편 수령 때), 구단 공식 멤버십 번호와 증빙 파일(BLACK 신청 때), 로그인 식별자</td><td>멤버십 가입과 입금 확인, 카드 제작 · 전달, 회원 관리, 행사 · 혜택 안내</td><td>멤버십 기간이 끝난 뒤 1년 (증빙 파일은 멤버십 기간이 끝나면 삭제, 취소 · 반려된 신청은 90일)</td></tr>
 <tr><td>게시판 활동</td><td>별명과 바꾼 기록, 글 · 댓글 · 사진, 추천, 알림</td><td>게시판 운영</td><td>지울 때까지, 또는 탈퇴 뒤 1년</td></tr>
 <tr><td>신고 · 제재</td><td>신고 내용, 경고 · 정지 기록</td><td>건전한 게시판 운영, 분쟁 대응</td><td>처리한 날부터 1년</td></tr>
 </tbody>
 </table>
 <p>문의와 의견 내용에 연락처 같은 개인정보를 적지 않도록 주의해 주세요. 법령에 따로 보관하라는 규정이 있으면 그 기간 동안 보관합니다.</p>
+<p>BLACK 멤버십은 운영진이 맨체스터 유나이티드 구단의 공식 멤버십 명단과 대조해 확인합니다. 구단에 개인정보를 제공해야 하는 경우에는 따로 동의를 받은 뒤 제공합니다.</p>
 
 <h2>2. 자동으로 남는 정보</h2>
 <p>서포터즈는 방문 기록을 분석하는 쿠키나 광고 추적 도구를 쓰지 않습니다. 다만 사이트를 전송하는 서비스(GitHub, Supabase)가 보안과 장애 대응을 위해 접속 IP와 시각 같은 기록을 일정 기간 남길 수 있습니다. 로그인 상태(관리자 · 게시판 회원)는 이용하는 분의 브라우저에만 저장되며, 로그아웃하면 지워집니다. 게시판 사진은 올리기 전에 브라우저에서 크기를 줄이고 사진 속 위치 정보를 지웁니다.</p>
@@ -63,8 +67,8 @@
 <table>
 <thead><tr><th>받는 곳</th><th>하는 일</th><th>보관 위치</th><th>옮기는 정보</th></tr></thead>
 <tbody>
-<tr><td>Google LLC</td><td>문의 메일 전달 (Gmail · Apps Script), 관리자 로그인</td><td>미국 등 Google 데이터센터</td><td>문의 항목, 운영진 이메일</td></tr>
-<tr><td>Supabase, Inc.</td><td>소식 · 의견 · 회원 게시판(글 · 댓글 · 사진) 저장, 로그인 처리</td><td>대한민국 서울 (AWS)</td><td>의견 항목, 게시판 회원 정보와 글, 운영진 이메일</td></tr>
+<tr><td>Google LLC</td><td>문의 메일 전달 (Gmail · Apps Script), 관리자 로그인, 회원 앱 UNITED (Apps Script)</td><td>미국 등 Google 데이터센터</td><td>문의 항목, 운영진 이메일, 멤버 확인 때 멤버십 번호 가운데 4자리 · 생년월일</td></tr>
+<tr><td>Supabase, Inc.</td><td>소식 · 의견 · 회원 게시판(글 · 댓글 · 사진) · 멤버십 신청서와 증빙 파일 저장, 로그인 처리</td><td>대한민국 서울 (AWS)</td><td>의견 항목, 게시판 회원 정보와 글, 멤버십 신청 항목, 운영진 이메일</td></tr>
 <tr><td>주식회사 카카오</td><td>카카오 로그인</td><td>대한민국</td><td>로그인 식별자, 동의한 경우 이메일</td></tr>
 <tr><td>GitHub, Inc.</td><td>사이트 전송</td><td>미국</td><td>접속 기록</td></tr>
 </tbody>
@@ -86,13 +90,13 @@
 
 <h2>8. 바뀌는 경우</h2>
 <p>새 기능이 열려 받는 정보가 달라지면, 시행 7일 전에 이 페이지와 인스타그램으로 알려 드립니다.</p>
-<p class="sub">시행일 2026년 12월 8일</p>
+<p class="sub">시행일 2026년 12월 8일 (멤버십 신청서 · UNITED 자동 확인 내용 추가)</p>
 </div></section>
 </main>
 <footer>
   <div class="ft">
     <a class="brand" href="/"><img src="assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>대한민국 맨체스터 유나이티드</b><small>공식 서포터즈</small></span></a>
-    <nav aria-label="사이트 메뉴"><a href="/matches">경기</a><a href="/news">소식</a><a href="/interviews">인터뷰</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a></nav>
+    <nav aria-label="사이트 메뉴"><a href="/matches">경기</a><a href="/news">소식</a><a href="/interviews">인터뷰</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a><a class="fadm" href="/admin" rel="nofollow">관리</a></nav>
   </div>
   <div class="ft" style="margin-top:28px">
     <p>문의 <a href="mailto:contact@musc.kr" style="color:var(--ink);font-weight:600">contact@musc.kr</a><br>스폰서십 · 행사 협업 · 제휴 · 미디어 문의는 모두 이 주소로 보내 주세요.</p>
@@ -100,6 +104,6 @@
   </div>
   <div class="disc"><span>Manchester United 명칭과 엠블럼은 Manchester United의 상표입니다. 경기 데이터 ESPN.</span><span><a href="/privacy" style="font-weight:700;color:var(--ink)">개인정보처리방침</a> · <a href="/terms">이용약관</a> · © 2026 MUSCKOR</span></div>
 </footer>
-<script src="assets/site.js?v=7"></script>
+<script src="assets/site.js?v=8"></script>
 </body>
 </html>

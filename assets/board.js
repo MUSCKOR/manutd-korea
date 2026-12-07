@@ -105,33 +105,44 @@ function gateMember(){
   const st=ME.request_status;
   if(st==='pending'){
     app.innerHTML=step(1,'운영진이 확인하고 있어요',`
-      <p class="lead2">${esc(ME.nickname)}님, 멤버 확인 신청을 받았어요.<br>${ME.request_at?`${esc(full(ME.request_at))}에 신청했어요. `:''}보통 1~2일 안에 끝나요.</p>
+      <p class="lead2">${esc(ME.nickname)}님, UNITED 연결이 잠깐 어려워서 운영진이 대신 확인하고 있어요.<br>${ME.request_at?`${esc(full(ME.request_at))}에 신청했어요. `:''}보통 하루 안에 끝나요.</p>
       <p class="sub">확인이 끝나면 이 화면이 저절로 게시판으로 바뀌어요. 궁금한 점은 <a href="/contact">문의</a>로 남겨 주세요.</p>
       <div class="row2"><button class="btn" type="button" id="rf">다시 확인하기</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div>`);
     $('#rf').addEventListener('click',async e=>{busy(e.target,true);await loadMe().catch(fail);busy(e.target,false);if(ME.reader)route();else toast('아직 확인 중이에요.')});
     $('#lo').addEventListener('click',logout);return;
   }
   app.innerHTML=step(1,'멤버십 회원인지 확인할게요',`
-    ${st==='rejected'?`<p class="cmsg err">지난 신청은 확인되지 않았어요${ME.request_note?`: ${esc(ME.request_note)}`:''}. 내용을 다시 확인해서 신청해 주세요.</p>`:''}
+    ${st==='rejected'?`<p class="cmsg err">지난 신청은 확인되지 않았어요${ME.request_note?`: ${esc(ME.request_note)}`:''}. 내용을 다시 확인해 주세요.</p>`:''}
     <form class="cform bform" id="mf" novalidate>
-      <label>멤버십 번호<input name="no" maxlength="30" autocomplete="off" placeholder="UNITED 멤버십 카드에 있는 번호" required></label>
-      <div class="two">
-        <label>이름<input name="nm" maxlength="40" autocomplete="name" placeholder="멤버십 가입 때 쓴 이름" required></label>
-        <label>생년월일<input name="bd" type="date" min="1920-01-01" max="${new Date().toISOString().slice(0,10)}" required></label>
-      </div>
-      <p class="sub">이름과 생년월일은 회원 확인에만 써요. 확인이 끝나면 생년월일은 바로 지워요. 별명은 ${esc(ME.nickname)}이에요.</p>
+      <label>멤버십 번호 <small class="sub">카드에 있는 번호의 가운데 4자리</small>
+        <span class="mno"><b aria-hidden="true">XXXX-</b><input name="no" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="0000" aria-label="멤버십 번호 가운데 4자리" required><b aria-hidden="true">-2026</b></span></label>
+      <label>생년월일<input name="bd" type="date" min="1920-01-01" max="${new Date().toISOString().slice(0,10)}" required></label>
+      <p class="sub">UNITED에 등록한 멤버십 정보와 맞춰 보고, 맞으면 바로 등급이 정해져요. 생년월일은 확인에만 쓰고 저장하지 않아요. 별명은 ${esc(ME.nickname)}이에요.</p>
       <p class="cmsg err" id="mm" hidden role="alert"></p>
-      <div class="row2"><button class="btn" type="submit">회원 확인 신청</button><a class="more" href="/membership">멤버십이 아직 없다면 →</a></div>
+      <div class="row2"><button class="btn" type="submit">회원 확인하기</button><a class="more" href="/join">멤버십이 아직 없다면 →</a></div>
     </form>`);
-  const f=$('#mf'),m=$('#mm');
+  const f=$('#mf'),m=$('#mm'),say=(t,good)=>{m.innerHTML=t;m.className='cmsg '+(good?'ok':'err');m.hidden=false};
+  f.no.addEventListener('input',()=>{const v=f.no.value.replace(/\D/g,'').slice(0,4);if(v!==f.no.value)f.no.value=v;m.hidden=true});
+  f.no.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'');if(t.length===12){e.preventDefault();f.no.value=t.slice(4,8)}});
   f.addEventListener('submit',async e=>{e.preventDefault();
-    const no=f.no.value.trim(),nm=f.nm.value.trim(),bd=f.bd.value;
-    if(!no||!nm||!bd){m.textContent='세 칸을 모두 채워 주세요.';m.hidden=false;return}
-    const b=f.querySelector('[type=submit]');busy(b,true);
-    const {error}=await sb.rpc('board_request_member',{p_no:no,p_name:nm,p_birth:bd});busy(b,false);
-    if(error){m.textContent=errText(error);m.hidden=false;return}
-    await loadMe();route();
+    const no=f.no.value.trim(),bd=f.bd.value;
+    if(!/^\d{4}$/.test(no)){say('멤버십 번호 가운데 4자리를 숫자로 넣어 주세요.');f.no.focus();return}
+    if(!bd){say('생년월일을 골라 주세요.');f.bd.focus();return}
+    const b=f.querySelector('[type=submit]');busy(b,true,'UNITED에서 확인하는 중…');
+    const {data,error}=await sb.rpc('board_request_member',{p_no:no,p_name:'',p_birth:bd});busy(b,false);
+    if(error){say(esc(errText(error)));return}
+    const s=data&&data.status;
+    if(s==='approved'){toast(`멤버 확인이 끝났어요. ${data.tier} 회원으로 시작해요!`);await loadMe();route();return}
+    if(s==='pending'){await loadMe();route();return}
+    say({
+      nomatch:'멤버십 번호와 생년월일이 맞지 않아요. 카드의 가운데 4자리와 UNITED에 등록한 생년월일을 다시 확인해 주세요.',
+      register_first:'UNITED에서 멤버십 카드를 먼저 등록해 주세요. <a href="https://united.musc.kr/#membership" target="_blank" rel="noopener">UNITED 열기 ↗</a>',
+      locked:'잠시 후 다시 시도해 주세요. (여러 번 틀려서 10분 동안 확인을 쉬어요)',
+      taken:'이미 다른 계정에서 확인한 멤버십 번호예요. 본인 번호가 맞다면 <a href="/contact">문의</a>로 알려 주세요.',
+      test:'테스트 회원 번호로 UNITED 연결이 잘 되는 걸 확인했어요. 테스트 번호로는 등급이 열리지 않아요.'
+    }[s]||'잠시 후 다시 시도해 주세요.',s==='test');
   });
+  f.no.focus();
 }
 
 /* ---------- header: me + notifications ---------- */
@@ -191,16 +202,30 @@ function route(){
   return list(parts[0]==='b'&&parts[1]?parts[1]:'all',params);
 }
 
+/* my card: beside the list on wide screens, a slim strip above it on phones */
+function meCard(tab){
+  const k=ME.badge?String(ME.badge).toLowerCase():'';
+  const tierTxt=ME.badge==='STAFF'?'운영진':ME.tier?`${ME.tier}${ME.badge==='EXPIRED'?' · 만료':''}`:'';
+  const until=ME.tier_until?String(ME.tier_until).replaceAll('-','.')+'까지':'';
+  return `<div class="bmc${k?' t-'+k:''}">
+    <a class="bmc-who" href="#/me" aria-label="내 정보 보기"><span class="bav" aria-hidden="true">${esc([...(ME.nickname||'?')][0])}</span>
+      <span class="bmc-t">${nick(ME.nickname,ME.badge)}<small>${esc([tierTxt,until].filter(Boolean).join(' · ')||'멤버')}</small></span></a>
+    ${ME.writer?`<a class="btn sm bwrite" href="#/write${BOARDS[tab]?`?b=${tab}`:''}">글쓰기</a>`:`<span class="sub bmc-no">${ME.badge==='EXPIRED'?'읽기만 할 수 있어요':'지금은 글을 쓸 수 없어요'}</span>`}
+    <nav class="bmc-l"><a href="#/me">내 정보</a><a href="#/me">내가 쓴 글</a>${ME.unread?`<button type="button" data-noti>알림 ${ME.unread>99?'99+':ME.unread}</button>`:''}</nav>
+  </div>`;
+}
+
 /* ---------- list ---------- */
 async function list(tab,params){
   if(!TABS.some(t=>t[0]===tab))tab='all';
   const q=(params.get('q')||'').replace(/[%_*,()\\]/g,' ').trim(),page=Math.max(1,parseInt(params.get('page'))||1);
-  app.innerHTML=`<div class="btop">
+  app.innerHTML=`<div class="blay"><aside class="bside" aria-label="내 정보">${meCard(tab)}</aside><div class="bmain"><div class="btop">
       <div class="chips btabs" role="tablist" aria-label="게시판">${TABS.map(([k,l])=>`<button type="button" role="tab" data-t="${k}" aria-pressed="${k===tab}" aria-selected="${k===tab}">${l}</button>`).join('')}</div>
       <div class="bbar"><form class="bsearch" role="search"><input type="search" name="q" value="${esc(q)}" placeholder="제목으로 찾기" aria-label="제목 검색" maxlength="40"><button type="submit" aria-label="검색"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></form>
-      ${ME.writer?`<a class="btn sm bwrite" href="#/write${BOARDS[tab]?`?b=${tab}`:''}">글쓰기</a>`:''}</div>
+      </div>
     </div>${banners()}<div id="blive"></div>
-    <div class="blist" id="blist" aria-busy="true"><div class="bskel"></div><div class="bskel"></div><div class="bskel"></div></div><nav class="pager" id="bpager" aria-label="페이지" hidden></nav>`;
+    <div class="blist" id="blist" aria-busy="true"><div class="bskel"></div><div class="bskel"></div><div class="bskel"></div></div><nav class="pager" id="bpager" aria-label="페이지" hidden></nav></div></div>`;
+  const nb=app.querySelector('[data-noti]');nb&&nb.addEventListener('click',e=>{e.stopPropagation();const bell=userBox.querySelector('.bbell');bell&&bell.click();scrollTo({top:0})});
   app.querySelector('.btabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t==='all'?'#/':`#/b/${b.dataset.t}`)});
   app.querySelector('.bsearch').addEventListener('submit',e=>{e.preventDefault();const v=e.target.q.value.trim();go(`#/${tab==='all'?'':`b/${tab}`}${v?`?q=${encodeURIComponent(v)}`:''}`)});
 
@@ -229,7 +254,7 @@ async function list(tab,params){
 const row=p=>`<a class="brow${p.pinned?' pin':''}${p.hidden?' hid':''}" href="#/p/${p.id}">
   <span class="bb">${p.live?'<span class="lv sm">LIVE</span>':p.pinned?`<b>${p.board==='notice'?'공지':'고정'}</b>`:esc(BOARDS[p.board]||'')}</span>
   <span class="bt">${p.pinned||p.live?`<span class="mtag">${p.live?'LIVE':p.board==='notice'?'공지':'고정'}</span>`:''}<span class="tt">${p.title===null?`${I.lock}<em>비밀글이에요</em>`:`${esc(p.title)}${p.secret?I.lock:''}`}</span>${p.image?I.photo:''}${p.comments?`<b class="bc">${p.comments}</b>`:''}${p.best?'<i class="bbest">개념</i>':''}${p.hidden?'<i class="bhid">가림</i>':''}</span>
-  <span class="bn">${nick(p.nickname,p.badge)}</span><time class="bd" datetime="${esc(p.created_at)}">${when(p.created_at)}</time><span class="bv"><i>조회</i>${p.views}</span><span class="bu"><i>추천</i>${p.up}</span></a>`;
+  <span class="bnk">${nick(p.nickname,p.badge)}</span><time class="bd" datetime="${esc(p.created_at)}">${when(p.created_at)}</time><span class="bv"><i>조회</i>${p.views}</span><span class="bu"><i>추천</i>${p.up}</span></a>`;
 
 /* must-read notices pop up once per notice */
 async function mustRead(){
@@ -244,6 +269,7 @@ async function mustRead(){
 
 /* ---------- one post ---------- */
 async function viewPost(id){
+  clearInterval(liveTimer);liveTimer=null;
   app.innerHTML='<div class="bskel tall"></div>';
   const [pr,cr]=await Promise.all([sb.from('board_posts').select('*').eq('id',id).maybeSingle(),loadComments(id)]);
   if(pr.error){app.innerHTML=`<p class="empty">${esc(errText(pr.error))}</p>`;return}
@@ -397,7 +423,7 @@ async function editor(id,board){
   if(!p&&!choices.some(([k])=>k===board))board='free';
   let photo=p&&p.image?{url:p.image}:null;
   app.innerHTML=`<form class="cform bed" id="bed" novalidate>
-    <div class="bed-h"><a class="bback" href="${p?`#/p/${p.id}`:'#/'}">← ${p?'글로 돌아가기':'목록'}</a><h2>${p?'글 고치기':'새 글 쓰기'}</h2></div>
+    <div class="bed-h"><a class="bback" href="${p?`#/p/${p.id}`:'#/'}">← ${p?'글로 돌아가기':'목록'}</a><h2>${p?'글 고치기':'새 글 쓰기'}</h2><p class="bwho"><span class="bav sm" aria-hidden="true">${esc([...(ME.nickname||'?')][0])}</span>${nick(ME.nickname,ME.badge)}<span class="sub">이름으로 올라가요</span></p></div>
     <label>게시판<select name="bd" ${p?'disabled':''}>${choices.map(([k,l])=>`<option value="${k}" ${(p?p.board:board)===k?'selected':''}>${l}</option>`).join('')}</select></label>
     <label><span class="row2">제목<small id="etc">0 / 60</small></span><input name="t" maxlength="60" required autocomplete="off" value="${esc(p?p.title:'')}"></label>
     <label><span class="row2">내용<small id="ebc">0 / 10000</small></span><textarea name="b" maxlength="10000" required placeholder="휴대폰 번호는 자동으로 가려져요. 서로 존중하는 글을 부탁드려요.">${esc(p?p.body:'')}</textarea></label>

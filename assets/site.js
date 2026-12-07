@@ -19,6 +19,37 @@ const MAIL='contact@musc.kr';
 const VOC_FORM='https://forms.gle/Pq76ZCbuCasZ5rjf7';   /* used only if Supabase cannot be reached */
 /* Supabase: news, VOC and the admin login. The key is the public (publishable) one. */
 const SUPA={url:'https://eaauksaeshuuvdocxgpq.supabase.co',key:'sb_publishable_w5uA06IK2FC5WTh02mLCEw_crOIQSFr'};
+/* opened from the home screen (iPhone "홈 화면에 추가"): there is no browser bar, so
+   - a small back button sits at the bottom left on every page but the home page
+   - UNITED opens inside this app (/app) instead of a separate window that is hard to close */
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(STANDALONE){
+  document.documentElement.classList.add('standalone');
+  if(location.pathname!=='/'){
+    document.body.insertAdjacentHTML('beforeend','<button class="backb" type="button" aria-label="뒤로 가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>');
+    document.querySelector('.backb').addEventListener('click',()=>{
+      const same=document.referrer&&new URL(document.referrer).origin===location.origin;
+      if(history.length>1&&(same||location.hash))history.back();else location.href='/'});
+  }
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://united.musc.kr"]');if(!a||e.defaultPrevented)return;
+    e.preventDefault();const u=new URL(a.href);let q=u.search;
+    const tab=u.pathname.replace(/\/+$/,'').split('/').pop();if(!q&&(tab==='membership'||tab==='matchday'))q='?tab='+tab;
+    if(!q&&/^#membership/.test(u.hash))q='?tab=membership';
+    location.href='/app'+q},true);
+}
+/* background videos: still frame only when the visitor asks for less motion; a pause button for everyone */
+document.querySelectorAll('video.bgv').forEach(v=>{const b=v.parentElement.querySelector('[data-vtoggle]');
+  const set=p=>{if(b){b.setAttribute('aria-pressed',String(p));b.setAttribute('aria-label',p?'배경 영상 재생':'배경 영상 멈춤')}};
+  if(reduce){v.removeAttribute('autoplay');v.pause();set(true)}else v.play().catch(()=>set(true));
+  b&&b.addEventListener('click',()=>{if(v.paused){v.play();set(false)}else{v.pause();set(true)}})});
+/* short clips that play once when they come into view (design story) */
+document.querySelectorAll('video[data-once]').forEach(v=>{const fig=v.closest('figure'),again=fig&&fig.querySelector('[data-again]');
+  const go=()=>{v.currentTime=0;v.play().catch(()=>{})};
+  v.addEventListener('ended',()=>{fig&&fig.classList.add('done')});
+  again&&again.addEventListener('click',()=>{fig.classList.remove('done');go()});
+  if(reduce){v.preload='auto';v.addEventListener('loadeddata',()=>{v.currentTime=v.duration||99},{once:true});fig&&fig.classList.add('done');return}
+  if(!('IntersectionObserver' in window)){go();return}
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();setTimeout(go,250)}},{threshold:.6});io.observe(v)});
 const supa=(path,opt={})=>fetch(`${SUPA.url}/rest/v1/${path}`,{...opt,headers:{apikey:SUPA.key,'Content-Type':'application/json',...(opt.headers||{})}});
 const pic=x=>{x=String(x||'');return /^(assets\/|https:\/\/)/.test(x)?esc(x):`assets/ig/${esc(x.includes('.')?x:x+'.webp')}`};
 const md=s=>esc(s).replace(/~([^~]+)~/g,'<s>$1</s>');
@@ -118,7 +149,6 @@ const logo=p=>p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)}" loading="la
 /* pages */
 const draw={
   home(){
-    if(Array.isArray(C.facts))$('#facts').innerHTML=C.facts.map(f=>`<div><b>${esc(f.big)}</b><span>${esc(f.small)}</span></div>`).join('');
     const latest=POSTS.slice(0,3);$('#latest').innerHTML=latest.map(postCard).join('');bindPosts($('#latest'),latest);
     const ev=[...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(ev)$('#tView').innerHTML=`<div class="ph"><img src="${pic(ev.cover||ev.poster)}" alt="" loading="lazy"></div><div class="in"><span class="eyebrow">Events</span><h3>${esc(ev.title)}</h3><p>${fdate(ev.date)}${ev.opponent?` · vs ${esc(ev.opponent)}`:''}</p><span class="go">지난 행사 모두 보기 →</span></div>`;
@@ -147,7 +177,7 @@ const draw={
     const card=e=>{const d=ymd(e.date),up=e.status==='upcoming',m=up?null:matchFor(e);
       const g=[],cells=[];
       if(e.youtube)g.push(ytCard(e.youtube));
-      if(e.video)g.push(`<div class="m wide"><video muted loop playsinline preload="none" controls poster="${pic(e.video.poster)}"><source src="${pic(e.video.src)}" type="video/mp4"></video></div>`);
+      if(e.video)g.push(`<div class="m wide"><video muted loop playsinline preload="none" controls poster="${pic(e.video.poster)}">${/\.mp4$/.test(e.video.src)?`<source media="(max-width:760px)" src="${pic(e.video.small||e.video.src.replace(/\.mp4$/,'-s.mp4'))}" type="video/mp4">`:''}<source src="${pic(e.video.src)}" type="video/mp4"></video></div>`);  /* phones get the lighter "-s" copy; without one they fall back to the original */
       for(const ph of e.photos||[])cells.push(`<div class="m ph"><img src="${pic(ph.src)}" alt="${esc(ph.alt)}" loading="lazy"></div>`);
       for(const id of e.posts||[]){const p=byId[id];if(!p)continue;media.push(p);cells.push(`<button class="m" type="button" data-i="${media.length-1}" aria-label="${esc(p.title)}"><img src="${pic(p.img||p.id)}" alt="" loading="lazy">${p.type==='reel'?'<span class="badge-r">릴스</span>':''}</button>`)}
       const btns=[...(up&&e.apply?[{text:'신청하기',url:e.apply,main:1}]:[]),...(e.buttons||[])];
@@ -192,6 +222,13 @@ const draw={
   membership(){
     const perks=partners().filter(p=>p.perk);
     if(perks.length){$('#pperks').hidden=false;$('#pperkList').innerHTML=perks.map(p=>`<div class="perk"><div class="ic">${p.logo?`<img src="${pic(p.logo)}" alt="">`:''}</div><h3>${esc(p.perk)}</h3><small>${esc(p.name)}</small></div>`).join('')}
+    /* fees and open/closed come from the admin page (Supabase › site_settings) */
+    supa('rpc/membership_info',{method:'POST',body:'{}'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;
+      const won=n=>(+n||0).toLocaleString('ko-KR')+'원';
+      document.querySelectorAll('[data-fee]').forEach(el=>{const n=+m['fee_'+el.dataset.fee];if(n>0){el.textContent=`${m.season||''} 시즌 ${won(n)}`.trim();el.hidden=false}});
+      if(+m.post_fee>0)document.querySelectorAll('[data-postfee]').forEach(el=>{el.textContent=`우편으로 받으면 배송비 ${won(m.post_fee)}이 더해져요.`;el.hidden=false});
+      if(!m.open)document.querySelectorAll('[data-closed]').forEach(el=>el.hidden=false);
+    }).catch(()=>{});
   },
   partners(){
     const ps=partners();
@@ -244,6 +281,8 @@ const draw={
 /* admins (logged in on /admin with Google) get their own buttons on the public pages */
 const SESSION_KEY='sb-eaauksaeshuuvdocxgpq-auth-token';
 const adminTools=async()=>{
+  /* board and join run their own login (supabase-js); renewing the same login here too could sign members out */
+  if(page==='board'||page==='join')return;
   let s;try{s=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(er){}
   if(!s||!s.access_token)return;
   if((s.expires_at||0)*1000<Date.now()+60000){  /* login lasts an hour; renew it quietly like the admin page does */

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UNITED · 대한민국 맨체스터 유나이티드 공식 서포터즈</title>
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="frame-src https://script.google.com https://*.googleusercontent.com">
+<script>if (window.top !== window.self) window.top.location = location.href;</script>
+<meta name="theme-color" content="#1B1B1F">
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<style>
+  /* 홈 화면에 추가한 musc.kr 안에서 UNITED를 여는 화면. 주소창이 없어서 왼쪽 아래에 뒤로 가기 버튼을 둬요. */
+  html,body{margin:0;height:100%;background:#1B1B1F;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .35s}
+  iframe.on{opacity:1}
+  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:22px;padding:24px;text-align:center;transition:opacity .35s}
+  .splash.off{opacity:0;pointer-events:none}
+  .splash img{width:clamp(132px,36vw,184px);height:auto;aspect-ratio:1;border-radius:50%;margin-bottom:6px;animation:b 1.6s ease-in-out infinite}
+  .splash b{font:800 clamp(30px,8vw,38px)/1 system-ui,sans-serif;letter-spacing:.18em}
+  .splash small{color:#98989d;font-size:15px;margin-top:-6px}
+  .help{margin-top:8px;font-size:14px;color:#98989d;opacity:0;transition:opacity .4s}
+  .help.on{opacity:1}
+  .help a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .backb{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:10;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(29,29,31,.72);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 18px -6px rgba(0,0,0,.45)}
+  .backb svg{width:20px;height:20px}
+  .backb:active{transform:scale(.94)}
+  @keyframes b{50%{transform:scale(.94);opacity:.8}}
+  @media(prefers-reduced-motion:reduce){.splash img{animation:none}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash" role="status">
+  <img src="/assets/logo-red.webp" alt="" width="184" height="184">
+  <b>UNITED</b>
+  <small>공식 서포터즈 회원 앱</small>
+  <p class="help" id="help">화면이 열리지 않나요? <a id="direct" href="https://united.musc.kr">바로 열기</a></p>
+</div>
+<iframe id="app" title="UNITED" allow="clipboard-write; web-share"></iframe>
+<button class="backb" id="back" type="button" aria-label="홈페이지로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<noscript><p style="text-align:center;padding:40px 20px">자바스크립트를 켜 주세요.</p></noscript>
+<script>
+  // united.musc.kr 껍데기와 같은 앱 주소예요. 바뀌면 두 곳 모두 바꿔요.
+  var EXEC = 'https://script.google.com/macros/s/AKfycbz3JVUXkMdY5EzZX6WJ2Spi3DbJwO8EmpYUvwDtk2OZrxqdCjWuDGp3buAinwcyZnE/exec';
+  var q = /^\?tab=(membership|matchday)$/.test(location.search) ? location.search : '';
+  var app = document.getElementById('app'), splash = document.getElementById('splash');
+  document.getElementById('direct').href = 'https://united.musc.kr/' + q;
+  app.addEventListener('load', function () { app.classList.add('on'); splash.classList.add('off'); });
+  setTimeout(function () { document.getElementById('help').classList.add('on'); }, 8000);
+  app.src = EXEC + q;
+  document.getElementById('back').addEventListener('click', function () {
+    var same = document.referrer && document.referrer.indexOf(location.origin) === 0;
+    if (history.length > 1 && same) history.back(); else location.href = '/';
+  });
+</script>
+</body>
+</html>

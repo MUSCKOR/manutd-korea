@@ -11,13 +11,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CATS=['공지','단체관람','콘텐츠','인터뷰'];
 const TOPICS=['단체관람','멤버십','굿즈','운영','기타'];
 const MAX_PHOTOS=10,MAX_SIDE=1600;
+/* one inner array = one row of cards */
 const LINKS=[
-  ['CARRINGTON','운영 도구 (Apps Script)','https://script.google.com/a/macros/musc.kr/s/AKfycbxNwReO29I7MsXtC7rXnYPIU2Xp8qtacyTHdaIINEGHkvG8nLfizp0n_3T0w8B6rczv/exec','musc.kr 계정으로 로그인한 브라우저에서만 열려요. gmail 계정으로는 열리지 않아요.'],
-  ['UNITED','회원 앱','https://united.musc.kr','신청 · 티켓 · 멤버십 카드'],
-  ['인스타그램','@manutd.kor','https://www.instagram.com/manutd.kor/','새 게시물은 매일 자동으로 소식에 들어와요'],
-  ['GitHub Actions','홈페이지 자동 업데이트','https://github.com/MUSCKOR/manutd-korea/actions','초록 체크면 정상이에요'],
-  ['Supabase','소식 · VOC 데이터베이스','https://supabase.com/dashboard/project/eaauksaeshuuvdocxgpq','표를 직접 볼 때만 써요'],
-  ['VOC 구글 폼','예비 의견 양식','https://forms.gle/Pq76ZCbuCasZ5rjf7','사이트 저장이 안 될 때만 쓰여요']
+  [['CARRINGTON','운영 도구 (Apps Script)','/carrington','musc.kr 계정으로 로그인한 브라우저에서만 열려요. gmail 계정으로는 열리지 않아요.'],
+   ['UNITED 운영','단관 · 회원 · 문자 운영 (Apps Script)','/united-ops','musc.kr 계정으로 로그인한 브라우저에서만 열려요. 운영 권한에 등록된 계정만 들어가요.'],
+   ['UNITED','회원 앱','https://united.musc.kr','신청 · 티켓 · 멤버십 카드']],
+  [['인스타그램','@manutd.kor','https://www.instagram.com/manutd.kor/','새 게시물은 매일 자동으로 소식에 들어와요'],
+   ['VOC 구글 폼','예비 의견 양식','https://forms.gle/Pq76ZCbuCasZ5rjf7','사이트 저장이 안 될 때만 쓰여요']],
+  [['GitHub Actions','홈페이지 자동 업데이트','https://github.com/MUSCKOR/manutd-korea/actions','초록 체크면 정상이에요'],
+   ['Supabase','소식 · VOC 데이터베이스','https://supabase.com/dashboard/project/eaauksaeshuuvdocxgpq','표를 직접 볼 때만 써요']]
 ];
 const pic=x=>{x=String(x||'');return /^https:\/\//.test(x)?x:'/'+x.replace(/^\//,'')};
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date());
@@ -46,7 +48,7 @@ async function start(){
   if(ok!==true){gate(`${session.user.email} 계정은 관리자로 등록되어 있지 않아요.`,{other:true});return}
   me=session.user;$('#gate').hidden=true;$('#tabs').hidden=$('#who').hidden=false;$('#whoMail').textContent=me.email;
   drawLinks();
-  await Promise.all([loadNews(),loadVoc(),loadRequests(),loadReports()]);
+  await Promise.all([loadNews(),loadVoc(),loadRequests(),loadReports(),loadApps()]);
   route();
 }
 addEventListener('hashchange',()=>me&&route());
@@ -55,11 +57,12 @@ addEventListener('hashchange',()=>me&&route());
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   let tab=h.split('=')[0]||'news';if(tab==='new'||tab==='edit')tab='news';
-  if(!['news','voc','members','board','log','links'].includes(tab))tab='news';
+  if(!['news','voc','apps','members','board','log','links'].includes(tab))tab='news';
   for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v-'+tab;
   for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.dataset.tab===tab);
   if(tab==='log')loadLog();
   if(tab==='members'){loadRequests();loadMembers()}
+  if(tab==='apps')loadApps();
   if(tab==='board'){loadReports();loadWords()}
   if(h==='new'){history.replaceState(null,'','#news');openEditor()}
   else if(h.startsWith('edit=')){const n=NEWS.find(x=>x.id===h.slice(5));history.replaceState(null,'','#news');n?openEditor(n):toast('그 소식을 찾지 못했어요.',1)}
@@ -281,7 +284,8 @@ $('#vlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
 
 /* ---------- members (board) ---------- */
 const badge=b=>b?`<i class="bdg b-${String(b).toLowerCase()}">${b==='EXPIRED'?'만료':esc(b)}</i>`:'<span class="sub">-</span>';
-const SEASON_END='2027-06-30';
+const SEASON_END='2027-05-31';
+const TIERS=[['RED','RED'],['BLACK','BLACK · 구단 공식 회원'],['GOLD','GOLD · VIP']];
 const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infinity$/i.test(m.banned_until)||new Date(m.banned_until).getFullYear()>9000?'영구 정지':`${ftime(m.banned_until)}까지 정지`;
 let REQ=[],MEM=[],REP=[],WORDS=[];
 async function loadRequests(){
@@ -290,13 +294,17 @@ async function loadRequests(){
   REQ=data;$('#memN').hidden=!REQ.length;$('#memN').textContent=REQ.length;$('#reqCount').textContent=REQ.length?REQ.length+'건':'';
   $('#rlist').innerHTML=REQ.map(r=>`<article class="rq" data-id="${r.id}">
     <header><b>${esc(r.nickname||'(별명 없음)')}</b><span class="sub">${esc(r.provider==='kakao'?'카카오':r.provider==='google'?'구글':r.provider||'')}${r.email?' · '+esc(r.email):''}</span><time class="sub">${ftime(r.created_at)} 신청</time></header>
-    <dl><dt>이름</dt><dd>${esc(r.name)}</dd><dt>멤버십 번호</dt><dd>${esc(r.member_no)}</dd><dt>생년월일</dt><dd>${esc(r.birth?fdate(r.birth):'-')}</dd></dl>
-    <div class="rqa"><label>등급<select data-k="tier"><option>RED</option><option>BLACK</option><option>GOLD</option></select></label><label>유효 기간<input type="date" data-k="until" value="${SEASON_END}"></label>
+    <dl>${r.name&&r.name!=='-'?`<dt>이름</dt><dd>${esc(r.name)}</dd>`:''}<dt>멤버십 번호</dt><dd>${/^\d{4}$/.test(r.member_no)?`XXXX-<b>${esc(r.member_no)}</b>-2026`:esc(r.member_no)}</dd><dt>생년월일</dt><dd>${esc(r.birth?fdate(r.birth):'-')}</dd></dl>${r.note?`<p class="sub">${esc(r.note)}</p>`:''}
+    <div class="rqa"><button type="button" class="btn sec2 sm" data-op="recheck">UNITED로 다시 확인</button><label>등급<select data-k="tier">${TIERS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label><label>유효 기간<input type="date" data-k="until" value="${SEASON_END}"></label>
       <span class="sp"></span><button type="button" class="btn sec2 sm" data-op="no">반려</button><button type="button" class="btn sm" data-op="ok">승인</button></div>
   </article>`).join('')||'<p class="empty">기다리는 신청이 없어요.</p>';
 }
 $('#rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-op]');if(!b)return;const card=b.closest('.rq'),id=+card.dataset.id;
   let args;
+  if(b.dataset.op==='recheck'){b.disabled=true;const {data,error}=await sb.rpc('board_recheck',{p_id:id});b.disabled=false;
+    if(error){fail('확인하지 못했어요.',error);return}
+    const s=data&&data.status;toast({approved:`UNITED에서 확인됐어요. ${data.tier} 회원으로 승인했어요.`,nomatch:'UNITED 명단과 맞지 않아요. 직접 확인해 주세요.',register_first:'아직 UNITED에 카드를 등록하지 않은 회원이에요.',taken:'이미 다른 계정이 쓰는 멤버십 번호예요.',test:'테스트 번호예요. 승인하지 않았어요.',manual:'예전 방식 신청이라 직접 확인해 주세요.',nokey:'Supabase Vault에 UNITED 열쇠가 아직 없어요.'}[s]||'UNITED가 지금 대답하지 않아요. 잠시 뒤 다시 눌러 주세요.',s!=='approved');
+    if(s==='approved'){loadRequests();loadMembers()}return}
   if(b.dataset.op==='ok'){const tier=card.querySelector('[data-k=tier]').value,until=card.querySelector('[data-k=until]').value;
     if(!until){toast('유효 기간을 골라 주세요.',1);return}args={p_id:id,p_ok:true,p_tier:tier,p_until:until,p_note:null}}
   else{const note=prompt('반려 사유를 적어 주세요. 신청한 회원에게 알림으로 가요.\n예) 멤버십 번호와 이름이 명단과 달라요');if(note===null)return;args={p_id:id,p_ok:false,p_tier:null,p_until:null,p_note:note.trim()||null}}
@@ -325,7 +333,7 @@ $('#mbody').addEventListener('click',async e=>{
   if(op==='open'){const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('mx')){nx.remove();b.setAttribute('aria-expanded','false');return}
     b.setAttribute('aria-expanded','true');
     tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="8"><div class="mxg">
-      <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${['RED','BLACK','GOLD'].map(t=>`<option ${m.tier===t?'selected':''}>${t}</option>`).join('')}</select></label>
+      <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
         <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF</label><button type="button" class="btn sm" data-op="save">저장</button></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
         ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}</div>
@@ -384,6 +392,98 @@ $('#words').addEventListener('click',async e=>{const b=e.target.closest('[data-w
   const {error}=await sb.from('banned_words').delete().eq('word',w);if(error){fail('빼지 못했어요.',error);return}
   log('금지어 삭제',w);loadWords()});
 
+/* ---------- membership applications ---------- */
+const AST={wait:'입금 대기',paid:'입금 확인',approved:'승인 · 카드 준비',issued:'카드 발급 완료',cancelled:'신청 취소',rejected:'반려'};
+const AFIL=[['live','진행 중'],['wait','입금 대기'],['paid','입금 확인'],['approved','승인'],['issued','발급 완료'],['closed','취소 · 반려'],['all','전체']];
+let APPS=[],CFG=null,af='live';
+const won=n=>(+n||0).toLocaleString('ko-KR')+'원';
+async function loadApps(){
+  const [a,s]=await Promise.all([sb.from('membership_admin').select('*').order('created_at',{ascending:false}),sb.from('site_settings').select('value').eq('key','membership').maybeSingle()]);
+  if(a.error){console.warn(a.error);$('#alist').innerHTML='<p class="empty">신청을 불러오지 못했어요. 멤버십 SQL(003)을 실행했는지 확인해 주세요.</p>';$('#cfgbar').innerHTML='';return}
+  APPS=a.data;CFG=s.data?s.data.value:null;
+  const n=APPS.filter(x=>x.status==='wait'||x.status==='paid').length;$('#appN').hidden=!n;$('#appN').textContent=n;
+  drawCfg();drawApps();
+}
+function drawCfg(){
+  const c=CFG||{};const ready=c.open&&c.account&&+c.fee_red>0;
+  $('#cfgbar').innerHTML=`<div class="cfgb${ready?' on':''}"><b>${ready?'신청 받는 중':'신청 닫힘'}</b>
+    <span>${esc(c.season||'-')} 시즌 · ${c.until?fdate(c.until)+'까지':'기간 미정'}</span>
+    <span>RED ${won(c.fee_red)} · BLACK ${won(c.fee_black)}${+c.post_fee?` · 우편 +${won(c.post_fee)}`:''}</span>
+    <span>${c.account?`${esc(c.bank)} ${esc(c.account)} (${esc(c.holder)})`:'<b class="redt">입금 계좌가 비어 있어요</b>'}</span></div>`;
+}
+const inF=x=>af==='all'||(af==='live'?['wait','paid','approved'].includes(x.status):af==='closed'?['cancelled','rejected'].includes(x.status):x.status===af);
+const shownApps=()=>{const q=($('#asearch').value||'').trim().toLowerCase().replace(/-/g,'');
+  return APPS.filter(inF).filter(x=>!q||[x.name_ko,x.name_en,x.phone,x.email,x.nickname,x.member_no,x.official_no].some(v=>String(v||'').toLowerCase().replace(/-/g,'').includes(q)))};
+function drawApps(){
+  $('#afilter').innerHTML=AFIL.map(([k,t])=>`<button type="button" aria-pressed="${k===af}" data-f="${k}">${t}<span>${APPS.filter(x=>{const o=af;af=k;const r=inF(x);af=o;return r}).length}</span></button>`).join('');
+  const list=shownApps();
+  $('#alist').innerHTML=list.map(x=>{const off=x.kind==='official';
+    const act={
+      wait:`<button type="button" class="btn sm" data-op="paid">입금 확인</button><button type="button" class="btn sec2 sm" data-op="rejected">반려</button>`,
+      paid:`<button type="button" class="btn sm" data-op="approved">${off?'구단 명단 확인 · 승인':'승인'}</button><button type="button" class="btn sec2 sm" data-op="wait">입금 대기로</button><button type="button" class="btn sec2 sm" data-op="rejected">반려</button>`,
+      approved:`<label>UNITED 멤버십 번호<input data-k="no" placeholder="0000-0000-0000" value="${esc(x.member_no||'')}" inputmode="numeric" maxlength="14"></label><button type="button" class="btn sm" data-op="issued">카드 발급 완료</button><button type="button" class="btn sec2 sm" data-op="paid">승인 취소</button>`,
+      issued:`<button type="button" class="btn sec2 sm" data-op="approved">발급 취소</button>`,
+      cancelled:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`,
+      rejected:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`}[x.status]||'';
+    return `<article class="rq ap st-${x.status}" data-id="${x.id}">
+      <header><span class="ast">${AST[x.status]||esc(x.status)}</span><span class="tag ${off?'t-black':'t-red'}">${off?'BLACK · 구단 공식':'RED · 국내 신규'}</span>
+        <b>${esc(x.name_ko)}</b><span class="sub">${esc(x.name_en)}</span><b class="fee">${won(x.fee)}</b><time class="sub">${ftime(x.created_at)} 신청</time></header>
+      <dl><dt>생년월일</dt><dd>${fdate(x.birth)}</dd><dt>휴대전화</dt><dd><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></dd><dt>응원 선수</dt><dd>${esc(x.player)}</dd>
+        <dt>카드 받기</dt><dd>${x.receive==='post'?`우편 · ${esc(x.zip||'')} ${esc(x.address||'')}`:'대면 수령'}</dd>
+        ${off?`<dt>구단 번호</dt><dd>${esc(x.official_no||'-')} ${x.proof?`<button type="button" class="mbtn" data-op="proof">증빙 보기</button>`:''}</dd>`:''}
+        <dt>로그인</dt><dd>${esc(x.email||x.nickname||'카카오 회원')}${x.tries>1?` <span class="sub">(신청 ${x.tries}번째)</span>`:''}</dd>
+        ${x.member_no?`<dt>멤버십 번호</dt><dd>${esc(x.member_no)}</dd>`:''}</dl>
+      ${off&&['wait','paid'].includes(x.status)?'<p class="sub">구단 공식 명단은 매주 금요일에 업데이트돼요. 증빙과 금요일 명단을 맞춰 본 뒤 승인해 주세요.</p>':''}
+      ${x.message?`<p class="sub">신청자에게 보이는 말: ${esc(x.message)}</p>`:''}
+      <div class="rqa">${act}<span class="sp"></span><label class="memo">운영진 메모<input data-k="note" maxlength="500" value="${esc(x.note||'')}" placeholder="운영진끼리만 보여요"></label></div>
+    </article>`}).join('')||'<p class="empty">해당하는 신청이 없어요.</p>';
+}
+$('#afilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;af=b.dataset.f;drawApps()});
+$('#asearch').addEventListener('input',drawApps);
+$('#alist').addEventListener('click',async e=>{const b=e.target.closest('[data-op]');if(!b)return;const card=b.closest('.ap'),x=APPS.find(a=>String(a.id)===card.dataset.id);if(!x)return;
+  const op=b.dataset.op;
+  if(op==='proof'){const w=window.open('','_blank');const {data,error}=await sb.storage.from('proof').createSignedUrl(x.proof,300);
+    if(error||!data){w&&w.close();fail('증빙 파일을 열지 못했어요.',error);return}w.location=data.signedUrl;return}
+  let msg=null,no=null;
+  if(op==='rejected'){msg=prompt('반려 사유를 적어 주세요. 신청한 분 화면에 그대로 보여요.\n예) 구단 공식 멤버십 명단에서 확인되지 않아요');if(msg===null)return;msg=msg.trim();if(!msg){toast('반려 사유를 적어 주세요.',1);return}}
+  if(op==='paid'&&x.status==='wait'&&!confirm(`${x.name_ko} 이름으로 ${won(x.fee)} 입금을 확인했나요?`))return;
+  if(op==='issued'){no=card.querySelector('[data-k=no]').value.trim();
+    if(no&&!/^\d{4}-\d{4}-\d{4}$/.test(no)){toast('멤버십 번호는 0000-0000-0000 모양으로 넣어 주세요.',1);return}
+    msg=x.receive==='post'?'카드를 우편으로 보냈어요.':'카드가 준비됐어요. 받는 날은 따로 안내해 드려요.'}
+  if(['wait','paid','approved'].includes(op)&&['cancelled','rejected','issued'].includes(x.status))msg='';
+  b.disabled=true;const {error}=await sb.rpc('membership_set',{p_id:x.id,p_status:op,p_message:msg,p_member_no:no||null});b.disabled=false;
+  if(error){fail('처리하지 못했어요.',error);return}
+  toast({paid:'입금 확인으로 넘겼어요.',approved:'승인했어요.',issued:no?'카드 발급 완료! 게시판 등급도 같이 열렸어요.':'카드 발급 완료로 넘겼어요.',wait:'입금 대기로 돌렸어요.',rejected:'반려했어요.'}[op]||'바꿨어요.');
+  loadApps();
+});
+$('#alist').addEventListener('change',async e=>{const el=e.target;if(el.dataset.k!=='note')return;const x=APPS.find(a=>String(a.id)===el.closest('.ap').dataset.id);
+  const {error}=await sb.rpc('membership_note',{p_id:x.id,p_note:el.value});if(error){fail('메모를 저장하지 못했어요.',error);return}x.note=el.value.trim()||null;toast('메모를 저장했어요.')});
+$('#appCsv').addEventListener('click',()=>{const list=shownApps();if(!list.length){toast('받을 신청이 없어요.',1);return}
+  const head=['번호','신청 시각','상태','유형','한글 이름','영문 이름','생년월일','휴대전화','응원 선수','카드 받기','우편번호','주소','구단 번호','회비','멤버십 번호','로그인'];
+  const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=list.map(x=>[x.id,ftime(x.created_at),AST[x.status],x.kind==='official'?'BLACK':'RED',x.name_ko,x.name_en,x.birth,x.phone,x.player,x.receive==='post'?'우편':'대면',x.zip,x.address,x.official_no,x.fee,x.member_no,x.email||x.nickname]);
+  const csv='\ufeff'+[head,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`멤버십신청_${today()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  log('멤버십 신청 내려받기',null,{count:list.length})});
+const cfgd=$('#cfgd'),cfgf=$('#cfgf');
+$('#appCfg').addEventListener('click',()=>{const c=CFG||{};const el=cfgf.elements;
+  el.open.checked=!!c.open;for(const k of ['season','until','fee_red','fee_black','post_fee','bank','account','holder'])el[k].value=c[k]??'';
+  $('#cfgs').textContent='';cfgd.showModal()});
+cfgd.addEventListener('click',e=>{if(e.target.closest('[data-close]'))cfgd.close()});
+cfgf.addEventListener('submit',async e=>{e.preventDefault();const el=cfgf.elements;
+  const v={...(CFG||{}),open:el.open.checked,season:el.season.value.trim()||'26/27',until:el.until.value||null,
+    fee_red:Math.max(0,+el.fee_red.value||0),fee_black:Math.max(0,+el.fee_black.value||0),post_fee:Math.max(0,+el.post_fee.value||0),
+    bank:el.bank.value.trim(),account:el.account.value.trim(),holder:el.holder.value.trim()};
+  if(v.open&&(!v.account||!v.bank||!v.holder||!v.fee_red)){$('#cfgs').textContent='신청을 열려면 RED 회비와 은행 · 계좌 · 예금주를 채워 주세요.';return}
+  const {error}=await sb.from('site_settings').update({value:v,updated_at:new Date().toISOString()}).eq('key','membership');
+  if(error){fail('설정을 저장하지 못했어요.',error);return}
+  log('멤버십 신청 설정',null,{open:v.open,season:v.season,fee_red:v.fee_red,fee_black:v.fee_black,post_fee:v.post_fee});
+  CFG=v;drawCfg();cfgd.close();toast(v.open?'저장했어요. 홈페이지 신청서가 열렸어요.':'저장했어요.')});
+$('#syncUnited').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='UNITED와 맞추는 중…';
+  const {data,error}=await sb.rpc('united_sync');b.disabled=false;b.textContent='UNITED 등급 지금 맞추기';
+  if(error){fail('맞추지 못했어요.',error);return}
+  if(data&&data.error){toast(data.error==='nokey'?'Supabase Vault에 UNITED 열쇠가 아직 없어요.':'UNITED가 지금 대답하지 않아요. 새벽에 저절로 다시 해요.',1);return}
+  toast(`${data.checked}명 확인 · ${data.changed}명 등급 바뀜 · ${data.expired}명 만료`);loadMembers()});
 /* ---------- log ---------- */
 async function loadLog(){
   const {data,error}=await sb.from('admin_log').select('*').order('at',{ascending:false}).limit(200);
@@ -394,7 +494,7 @@ async function loadLog(){
 
 /* ---------- links ---------- */
 function drawLinks(){
-  $('#lgrid').innerHTML=LINKS.map(([t,s,u,n])=>`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} <span aria-hidden="true">↗</span></b><span>${esc(s)}</span><small>${esc(n)}</small></a>`).join('');
+  $('#lgrid').innerHTML=LINKS.map(r=>`<div class="lrow">${r.map(([t,s,u,n])=>`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} <span aria-hidden="true">↗</span></b><span>${esc(s)}</span><small>${esc(n)}</small></a>`).join('')}</div>`).join('');
 }
 
 start().catch(er=>{console.error(er);gate('관리자 화면을 여는 중에 문제가 생겼어요. 새로고침해 주세요.',{login:true})});

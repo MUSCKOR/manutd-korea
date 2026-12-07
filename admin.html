@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=7">
-<link rel="stylesheet" href="/assets/admin.css?v=7">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css?v=8">
+<link rel="stylesheet" href="/assets/admin.css?v=8">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
@@ -19,6 +19,7 @@
   <nav id="tabs" aria-label="관리 메뉴" hidden>
     <a href="#news" data-tab="news">소식</a>
     <a href="#voc" data-tab="voc">VOC <span class="dot" id="vocN" hidden></span></a>
+    <a href="#apps" data-tab="apps">멤버십 신청 <span class="dot" id="appN" hidden></span></a>
     <a href="#members" data-tab="members">회원 <span class="dot" id="memN" hidden></span></a>
     <a href="#board" data-tab="board">게시판 <span class="dot" id="repN" hidden></span></a>
     <a href="#log" data-tab="log">기록</a>
@@ -54,8 +55,16 @@
     <div class="vlist" id="vlist"></div>
   </section>
 
+  <section class="view" id="v-apps" hidden>
+    <div class="vh"><div><h1>멤버십 신청</h1><p class="sub">홈페이지 신청서로 들어온 신청이에요. 입금 확인 → 승인 → 카드 발급 순서로 넘겨요. 신청한 분은 홈페이지에서 진행 상황을 바로 볼 수 있어요.</p></div>
+      <div class="acts"><button class="btn sec2 sm" type="button" id="appCsv">엑셀로 받기</button><button class="btn sm" type="button" id="appCfg">신청 설정</button></div></div>
+    <div class="cfgbar" id="cfgbar"></div>
+    <div class="vh" style="margin:20px 0 16px;align-items:center"><div class="chips" id="afilter" role="group" aria-label="보기"></div><input class="msearch" id="asearch" type="search" placeholder="이름 · 전화 · 이메일로 찾기"></div>
+    <div class="alist" id="alist"></div>
+  </section>
+
   <section class="view" id="v-members" hidden>
-    <div class="vh"><div><h1>회원</h1><p class="sub">게시판 멤버 확인 신청을 승인하고, 회원 등급 · STAFF · 제재를 관리해요. UNITED 연결 전까지는 여기서 직접 확인해요.</p></div></div>
+    <div class="vh"><div><h1>회원</h1><p class="sub">게시판 회원은 UNITED 명단으로 자동 확인되고, 매일 새벽 4시에 등급 · 기간도 UNITED와 저절로 맞춰져요. UNITED가 대답하지 못한 신청만 아래에 남아요.</p></div><div class="acts"><button class="btn sec2 sm" type="button" id="syncUnited">UNITED 등급 지금 맞추기</button></div></div>
     <h2 class="h2s">확인 기다리는 신청 <span id="reqCount"></span></h2>
     <div class="rlist" id="rlist"></div>
     <div class="vh" style="margin-top:48px"><h2 class="h2s" style="margin:0">회원 목록</h2><input class="msearch" id="msearch" type="search" placeholder="별명 · 이메일 · 멤버십 번호로 찾기"></div>
@@ -118,9 +127,29 @@
   </form>
 </dialog>
 
+<dialog class="ed cfgd" id="cfgd" aria-labelledby="cfgt">
+  <form id="cfgf" novalidate>
+    <header class="edh"><h2 id="cfgt">멤버십 신청 설정</h2><button class="x" type="button" data-close aria-label="닫기">×</button></header>
+    <div class="cfgg">
+      <label class="chk wide"><input type="checkbox" name="open"> 홈페이지에서 신청 받기</label>
+      <p class="sub wide">회비와 계좌를 다 채워야 신청서가 열려요. 끄면 신청서 대신 "지금은 신청 기간이 아니에요"가 보여요.</p>
+      <label><span class="lb">시즌</span><input name="season" maxlength="10" placeholder="26/27"></label>
+      <label><span class="lb">멤버십 유효 기간 (마지막 날)</span><input name="until" type="date"></label>
+      <label><span class="lb">RED 회비 (국내 신규)</span><input name="fee_red" type="number" min="0" step="1000" inputmode="numeric"></label>
+      <label><span class="lb">BLACK 회비 (구단 공식 회원)</span><input name="fee_black" type="number" min="0" step="1000" inputmode="numeric"></label>
+      <label><span class="lb">우편 배송비 (대면 수령은 0원)</span><input name="post_fee" type="number" min="0" step="500" inputmode="numeric"></label>
+      <span></span>
+      <label><span class="lb">은행</span><input name="bank" maxlength="20" placeholder="예) 카카오뱅크"></label>
+      <label><span class="lb">계좌번호</span><input name="account" maxlength="30" inputmode="numeric" placeholder="예) 3333-00-0000000"></label>
+      <label><span class="lb">예금주</span><input name="holder" maxlength="30"></label>
+    </div>
+    <footer class="edf"><span class="sp"></span><span class="sub" id="cfgs" role="status"></span><button class="btn sec2" type="button" data-close>취소</button><button class="btn" type="submit">저장</button></footer>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="/assets/admin.js?v=7"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+<script src="/assets/admin.js?v=8"></script>
 </body>
 </html>
