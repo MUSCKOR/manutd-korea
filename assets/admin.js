@@ -389,7 +389,7 @@ const banned=m=>!!banText(m);
 const MFIL=[['all','전체',()=>true],['none','멤버십 없음',m=>!m.tier&&!m.is_staff],['applied','신청 중',m=>!m.tier&&['wait','paid','approved'].includes(m.app_status)],
   ['RED','RED',m=>m.badge==='RED'],['BLACK','BLACK',m=>m.badge==='BLACK'],['GOLD','GOLD',m=>m.badge==='GOLD'],['STAFF','STAFF',m=>m.badge==='STAFF'],
   ['EXPIRED','만료',m=>m.badge==='EXPIRED'],['ban','정지',banned],['flag','확인 필요',m=>!!m.nick_flag||!!m.avatar_new]];
-let mf='all',mpage=0;const PER=15;
+let mf='all',mpage=0;const PER=15;const FULL_NO=/^\d{4}-\d{4}-\d{4}$/;
 async function loadMembers(){
   const {data,error}=await sb.from('board_members').select('*').order('created_at',{ascending:false});
   if(error){console.warn(error);$('#mbody').innerHTML='<tr><td colspan="7" class="empty">회원 목록을 불러오지 못했어요.</td></tr>';return}
@@ -411,7 +411,7 @@ function drawMembers(){
   const pages=Math.max(1,Math.ceil(list.length/PER));mpage=Math.min(mpage,pages-1);
   drawPager(pages,list.length);
   $('#mbody').innerHTML=list.slice(mpage*PER,mpage*PER+PER).map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(avUrl(m.avatar))}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.admin_account?' <i class="bdg b-staff">운영진</i>':''}${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:''}${m.nick_flag?`<br><small class="redt">별명에 금지어 “${esc(m.nick_flag)}”</small>`:''}${m.avatar_new?'<br><small class="redt">새 프로필 사진 확인 전</small>':''}</span></span></td>
-    <td>${memCell(m)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td class="nw">${esc(m.member_no||'-')}</td>
+    <td>${memCell(m)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td class="nw">${esc(m.member_no||'-')}${m.member_no&&!FULL_NO.test(m.member_no)?'<br><small class="redt">전체 번호 넣어 주세요</small>':''}</td>
     <td><span class="sub">${esc(prov(m))}</span></td>
     <td>${m.warnings?`경고 ${m.warnings}`:''}${m.warnings&&banText(m)?'<br>':''}${banText(m)?`<b class="redt">${esc(banText(m))}</b>`:''}${!m.warnings&&!banText(m)?'<span class="sub">-</span>':''}</td>
     <td><button type="button" class="mbtn" data-op="open" aria-expanded="false">관리</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">해당하는 회원이 없어요.</td></tr>';
@@ -483,7 +483,8 @@ $('#mbody').addEventListener('click',async e=>{
         <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF</label><button type="button" class="btn sm" data-op="save">저장</button></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
         ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}
-        <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div>
+        <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button></div>
+        <div class="mxf"><label>멤버십 번호<input data-k="mno" maxlength="14" inputmode="numeric" value="${esc(m.member_no||'')}" placeholder="0000-0000-2026" autocomplete="off"></label><button type="button" class="btn sm" data-op="mno">번호 저장</button>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div>
         <h4>계정</h4>${m.id===me.id?'<p class="sub">지금 로그인한 내 계정이라 지울 수 없어요.</p>':m.admin_account?'<p class="sub">운영진 계정은 여기서 지울 수 없어요.</p>':'<div class="mxf"><button type="button" class="mbtn red" data-op="del">회원 삭제</button><span class="sub">로그인 계정 · 글 · 댓글 · 사진 · 멤버십 신청서가 모두 지워지고 되돌릴 수 없어요.</span></div>'}</div>
       <div><h4>정보</h4><dl class="mxi"><dt>로그인</dt><dd>${esc(prov(m))}${m.email?` · ${esc(m.email)}`:''}</dd><dt>가입</dt><dd>${m.created_at?ftime(m.created_at):'-'}</dd><dt>최근 접속</dt><dd>${m.last_login?`${esc(ago(m.last_login))} <span class="sub">(${ftime(m.last_login)})</span>`:'기록 없음'}</dd><dt>글 · 댓글</dt><dd>글 ${m.posts} · 댓글 ${m.comments}</dd></dl>
         <h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
@@ -499,6 +500,9 @@ $('#mbody').addEventListener('click',async e=>{
   if(op==='warn'){const r=prompt(`${m.nickname||'회원'}님에게 보낼 경고 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'warn',p_days:null,p_reason:r.trim()}));msg='경고를 보냈어요.'}
   if(op==='ban'){const d=+v('days').value;const r=prompt(`${m.nickname||'회원'}님 ${d?d+'일':'영구'} 정지 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'ban',p_days:d,p_reason:r.trim()}));msg='정지했어요.'}
   if(op==='mname'){const nm=v('mname').value.trim();({error}=await sb.rpc('board_set_member_name',{p_user:m.id,p_name:nm||null}));msg=nm?'이름을 저장했어요.':'이름을 비웠어요. 멤버십 신청서 이름이 있으면 그걸 보여 줘요.'}
+  if(op==='mno'){const raw=v('mno').value.trim(),d=raw.replace(/\D/g,'');
+    if(raw&&d.length!==12){toast('멤버십 번호는 0000-0000-2026처럼 숫자 12자리로 넣어 주세요.',1);v('mno').focus();return}
+    ({error}=await sb.rpc('board_set_member_no',{p_user:m.id,p_no:raw||null}));msg=raw?'멤버십 번호를 저장했어요.':'멤버십 번호를 비웠어요.'}
   if(op==='unphoto'){if(!confirm(`${m.nickname||'회원'}님의 프로필 사진을 내릴까요? 회원에게 알림이 가요.`))return;({error}=await sb.rpc('board_clear_avatar',{p_user:m.id}));
     if(!error){const {data:f}=await sb.storage.from('avatar').list(m.id,{limit:20});const ps=(f||[]).map(o=>`${m.id}/${o.name}`);if(ps.length)await sb.storage.from('avatar').remove(ps)}msg='사진을 내렸어요.'}
   if(op==='del'){const who=m.nickname||m.email||'이 회원';
