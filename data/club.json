@@ -32,6 +32,18 @@
 
  "events": [
   {
+   "date": "2026-12-19",
+   "status": "upcoming",
+   "type": "행사",
+   "title": "RED DEVILS CHARITY POP-UP",
+   "time": "12월 19일 (토) 11:00 – 18:00",
+   "place": "카페 니벨크랙 · 동교로18길 31 1층",
+   "desc": "박싱 데이를 앞두고 여는 자선 팝업. 맨유 팬을 위한 특별 음료, 유니폼과 굿즈, 공식 서포터즈 멤버십 카드 현장 발급, 공식 쿠지까지 준비했어요. 수익금은 전액 JS파운데이션(박지성 재단)에 기부해요.",
+   "cover": "Dgrof4Ig8gD",
+   "posts": ["Dgrof4Ig8gD"],
+   "with": [{"name": "카페 니벨크랙", "url": "https://www.instagram.com/cafe_nivelcrack/", "logo": "assets/partners/cafe-nivelcrack.webp"}, {"name": "TITO 티토풋볼", "url": "https://www.instagram.com/tito_football_official/", "logo": "assets/partners/tito-football.webp"}, {"name": "콜렉터스룸", "url": "https://www.instagram.com/collectorsroom.seoul/", "logo": "assets/partners/collectors-room.webp"}, {"name": "88mmo", "url": "https://www.instagram.com/88mmo/", "logo": "assets/partners/88mmo.webp"}, {"name": "사커스페이스", "url": "https://www.instagram.com/soccer_space.official/", "logo": "assets/partners/soccer-space.webp"}, {"name": "그래비티 유니버스", "url": "https://www.instagram.com/gravity_uni_verse/", "logo": "assets/partners/gravity-universe.webp"}, {"name": "페볼러스", "url": "https://www.instagram.com/feballasfootball/", "logo": "assets/partners/feballas.webp"}]
+  },
+  {
    "date": "2026-11-22",
    "status": "past",
    "type": "단체관람",
@@ -60,10 +72,11 @@
    "guests": ["핫소스 김선응"],
    "desc": "첼시 공식 서포터즈 클럽과 한자리에서 함께 본 첫 합동 단체관람. 핫소스 김선응 님 덕분에 끝까지 웃음이 끊이지 않았던 밤.",
    "cover": "DfRn9YwExyl",
-   "posts": ["DfRn9YwExyl"],
-   "with": [{"name": "첼시 공식 서포터즈 클럽 대한민국", "url": "https://www.instagram.com/chelseafckorea/", "logo": "assets/partners/chelsea-korea.webp", "fit": "contain"}]
+   "posts": ["DfWHUrzhcub", "DfRn9YwExyl", "Deq_zXzzzQH"],
+   "with": [{"name": "첼시 공식 서포터즈 클럽 대한민국", "url": "https://www.instagram.com/chelseafckorea/", "logo": "assets/partners/chelsea-korea.webp", "fit": "contain"}],
+   "buttons": [{"text": "현장 영상 보기", "url": "https://www.instagram.com/manutd.kor/reel/DfWHUrzhcub/"}]
   },
-  {"date": "2026-10-17", "status": "past", "type": "행사", "title": "붉은 주말, 오프사이드의 맨유전", "time": "10월 17일 (토) – 18일 (일)", "place": "오프사이드", "desc": "로즈 더비 주말 이틀 동안 오프사이드에서 연 맨체스터 유나이티드전. 이번 시즌 유니폼과 굿즈, 빈티지 유니폼 할인에 풀 마킹 유니폼 추첨, 멤버십 회원 인증 선물까지 함께한 주말.", "cover": "DeYeRTKgIAZ", "posts": ["DeYeRTKgIAZ"]},
+  {"date": "2026-10-17", "status": "past", "type": "행사", "title": "붉은 주말, 오프사이드의 맨유전", "time": "10월 17일 (토) – 18일 (일)", "place": "오프사이드", "desc": "로즈 더비 주말 이틀 동안 오프사이드에서 연 맨체스터 유나이티드전. 이번 시즌 유니폼과 굿즈, 빈티지 유니폼 할인에 풀 마킹 유니폼 추첨, 멤버십 회원 인증 선물까지 함께한 주말.", "cover": "DeYeRTKgIAZ", "posts": ["DeYeRTKgIAZ", "DeVlgk6zqm9", "DeGNCatEy_A"]},
   {"date": "2026-09-13", "status": "past", "type": "단체관람", "title": "맨체스터 더비, 늦은 밤을 함께", "opponent": "맨체스터 시티", "time": "9월 13일 (일) 밤 · 00:30 킥오프", "place": "레코드피자", "desc": "자정을 넘긴 킥오프에도 한자리에 모여 함께 응원한 맨체스터 더비.", "cover": "DdTjsE9k2sb", "posts": ["DdTjsE9k2sb"]},
   {"date": "2026-08-22", "status": "past", "type": "단체관람", "title": "개막전, 공식 서포터즈의 첫 인사", "opponent": "헐 시티", "desc": "대한민국 공식 서포터즈가 처음으로 인사하고 멤버십을 소개한 프리미어리그 개막전 단체관람.", "cover": "DcdNyGJk1zg", "posts": ["DcdNyGJk1zg"]}
  ],

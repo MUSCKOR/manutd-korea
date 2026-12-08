@@ -1,74 +1,87 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8"><base href="/">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>페이지를 찾을 수 없어요 · 대한민국 맨체스터 유나이티드 공식 서포터즈</title>
-<meta name="description" content="주소가 바뀌었거나 없어진 페이지예요.">
-<meta name="keywords" content="맨체스터 유나이티드, 맨유, 공식 서포터즈, 서포터즈 클럽, 팬클럽, 대한민국, 한국, 단체관람, 멤버십, Manchester United, Man Utd, MUSC, Supporters Club, South Korea, Korea">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>UNITED · 대한민국 맨체스터 유나이티드 공식 서포터즈</title>
+<meta name="description" content="단체관람 신청 · 내 티켓 확인 · 모바일 멤버십 카드">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://musc.kr/404">
-<meta property="og:site_name" content="대한민국 맨체스터 유나이티드 공식 서포터즈">
-<meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="페이지를 찾을 수 없어요 · 대한민국 맨체스터 유나이티드 공식 서포터즈">
-<meta property="og:description" content="주소가 바뀌었거나 없어진 페이지예요.">
+<meta property="og:url" content="https://united.musc.kr/">
+<meta property="og:site_name" content="UNITED">
+<meta property="og:title" content="UNITED · 공식 서포터즈 회원 앱">
+<meta property="og:description" content="단체관람 신청 · 내 티켓 확인 · 모바일 멤버십 카드">
 <meta property="og:image" content="https://musc.kr/assets/og.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="대한민국 맨체스터 유나이티드 공식 서포터즈 · Manchester United Supporters Club South Korea">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Not found page with links home, to news and events; old addresses are sent on to the page that replaced them.">
-<meta name="robots" content="noindex,nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=14">
+<meta name="theme-color" content="#1B1B1F">
+<link rel="icon" type="image/png" href="https://musc.kr/assets/favicon.png">
+<link rel="apple-touch-icon" href="https://musc.kr/assets/apple-touch-icon.png">
+<!-- UNITED 앱 안의 첫 화면(인트로)과 같은 글꼴 -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=block">
+<link rel="preload" as="image" href="https://musc.kr/assets/logo-red.webp">
+<style>
+  /* UNITED 회원 앱(구글 Apps Script)을 united.musc.kr 주소로 보여 주는 껍데기 페이지.
+     첫 화면은 앱 안의 인트로(shed/Index.html #intro)와 크기 · 위치 · 글꼴이 똑같아서, 앱이 열리며 겹쳐도 화면이 튀지 않아요.
+     인트로 모양을 바꾸면 여기 .splash 도 같이 바꿔 주세요. */
+  html,body{margin:0;height:100%;background:#1B1B1F;color:#fff;font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .35s}
+  iframe.on{opacity:1}
+  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:0;padding:24px;text-align:center;overflow:hidden;background:#1B1B1F;transition:opacity .35s}
+  .splash.off{opacity:0;pointer-events:none}
+  .splash::before{content:"";position:absolute;inset:-20%;background:radial-gradient(60% 42% at 50% 40%,rgba(218,41,28,.42),rgba(160,18,10,.16) 45%,transparent 72%);opacity:0;animation:inGlow 1.2s .1s ease-out forwards}
+  .splash::after{content:"";position:absolute;left:50%;top:40%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;
+    background:conic-gradient(from 0deg,transparent 0 40deg,rgba(255,255,255,.05) 55deg,transparent 70deg 160deg,rgba(255,255,255,.04) 175deg,transparent 190deg 280deg,rgba(255,255,255,.05) 295deg,transparent 310deg);
+    animation:inSpin 14s linear infinite;opacity:.9}
+  .splash>*{position:relative;z-index:1}
+  .in-crest{width:clamp(120px,34vw,168px);height:auto;aspect-ratio:1;border-radius:50%;filter:drop-shadow(0 18px 40px rgba(218,41,28,.45));opacity:0;transform:scale(.86)}
+  .in-crest.on{animation:inCrest .9s cubic-bezier(.2,.9,.25,1.2) forwards}
+  .in-word{margin-top:26px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(40px,12vw,56px);line-height:1;letter-spacing:.5em;padding-left:.5em;opacity:0;animation:inWord 1s .25s cubic-bezier(.2,.8,.2,1) forwards}
+  .in-sub{margin-top:12px;font-size:12.5px;font-weight:700;letter-spacing:.22em;color:rgba(255,255,255,.62);opacity:0;animation:inUp .7s .55s ease-out forwards}
+  .in-bar{margin-top:34px;width:min(200px,52vw);height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;animation:inUp .5s .7s ease-out forwards}
+  .in-bar i{display:block;height:100%;width:38%;border-radius:3px;background:linear-gradient(90deg,transparent,#FF3B2F 30%,#FFD27A 70%,transparent);animation:inRun 1.25s ease-in-out infinite}
+  .in-msg{margin-top:14px;min-height:1.4em;font-size:13.5px;font-weight:600;color:rgba(255,255,255,.55);opacity:0;animation:inUp .5s .85s ease-out forwards}
+  .in-chant{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;letter-spacing:.42em;color:rgba(255,255,255,.28);opacity:0;animation:inUp .6s 1s ease-out forwards}
+  /* 8초가 지나도 안 열리면: 아래쪽에 바로 열기 (가운데 배치는 그대로) */
+  .help{position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));margin:0;font-size:14px;color:rgba(255,255,255,.6);opacity:0;transition:opacity .4s;pointer-events:none}
+  .help.on{opacity:1;pointer-events:auto}
+  .help a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  @keyframes inGlow{to{opacity:1}}
+  @keyframes inSpin{to{transform:rotate(360deg)}}
+  @keyframes inCrest{0%{opacity:0;transform:scale(.86)}100%{opacity:1;transform:scale(1)}}
+  @keyframes inWord{from{opacity:0;letter-spacing:.5em;padding-left:.5em}to{opacity:1;letter-spacing:.2em;padding-left:.2em}}
+  @keyframes inUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes inRun{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+  @media (prefers-reduced-motion:reduce){.splash::after,.in-bar i{animation:none}.in-crest.on,.in-word,.in-sub,.in-bar,.in-msg,.in-chant{animation-duration:.01s;animation-delay:0s}}
+</style>
 </head>
-<body data-page="doc">
-<header class="nav">
-  <a class="brand" href="/" aria-label="대한민국 맨체스터 유나이티드 공식 서포터즈 홈"><img src="assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>대한민국 맨체스터 유나이티드</b><small>공식 서포터즈</small></span></a>
-  <nav id="menu" aria-label="주요 메뉴"><a href="/matches">경기</a><a href="/news">소식</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a></nav>
-  <div class="nr">
-    <a class="btn sm utd" data-portal="" href="#" target="_blank" rel="noopener" hidden>UNITED ↗</a>
-    <a class="ig" href="https://www.instagram.com/manutd.kor/" target="_blank" rel="noopener" aria-label="인스타그램 @manutd.kor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg></a>
-    <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="menu">메뉴</button>
-  </div>
-</header>
-<main>
-<section class="nf"><div class="wrap">
-  <p class="nfn" aria-hidden="true">404</p>
-  <h1>찾는 페이지가 없어요</h1>
-  <p>주소가 바뀌었거나 없어진 페이지예요. 아래에서 다시 찾아보세요.</p>
-  <div class="acts"><a class="btn" href="/">홈으로</a><a class="btn sec2" href="/news">소식 보기</a><a class="btn sec2" href="/events">행사 보기</a></div>
-  <p class="sub">계속 이 화면이 나오면 <a href="/contact">문의</a>로 알려 주세요.</p>
-</div></section>
+<body>
+<div class="splash" id="splash" role="status" aria-live="polite">
+  <img class="in-crest" id="crest" src="https://musc.kr/assets/logo-red.webp" alt="" width="168" height="168">
+  <div class="in-word">UNITED</div>
+  <div class="in-sub">대한민국 맨체스터 유나이티드 공식 서포터즈</div>
+  <div class="in-bar" aria-hidden="true"><i></i></div>
+  <div class="in-msg">연결하는 중</div>
+  <p class="help" id="help">화면이 열리지 않나요? <a id="direct" href="#">바로 열기</a></p>
+  <div class="in-chant" aria-hidden="true">GLORY GLORY MAN UNITED</div>
+</div>
+<iframe id="app" title="UNITED" allow="clipboard-write; camera"></iframe>
+<noscript><p style="text-align:center;padding:40px 20px">자바스크립트를 켜 주세요.</p></noscript>
 <script>
-/* old or mistyped addresses: /News/, /viewing, /matches.html/ → the page that exists now */
-(()=>{const MOVED={viewing:'events',interviews:'news#red',interview:'news#red',schedule:'matches',partner:'partners',event:'events',admin:'admin'};
-const PAGES=["board", "contact", "events", "join", "matches", "membership", "news", "partners", "privacy", "terms"];
-const k=location.pathname.toLowerCase().replace(/\.html$/,'').replace(/^\/+|\/+$/g,'');
-const to=MOVED[k]||(PAGES.includes(k)&&k!==location.pathname.replace(/^\/+/,'')?k:null);
-if(to!==null&&to!==undefined)location.replace('/'+to+(to.includes('#')?'':location.search+location.hash))})();
+  // 앱 주소가 바뀌면 이 한 줄만 바꾸면 돼요.
+  var EXEC = 'https://script.google.com/macros/s/AKfycbz3JVUXkMdY5EzZX6WJ2Spi3DbJwO8EmpYUvwDtk2OZrxqdCjWuDGp3buAinwcyZnE/exec';
+  // united.musc.kr/?tab=membership → 멤버십 탭으로 바로 열림. /membership, /matchday 도 같은 뜻.
+  var q = location.search || '';
+  var path = location.pathname.replace(/\/+$/, '').split('/').pop();
+  if (!q && (path === 'membership' || path === 'matchday')) q = '?tab=' + path;
+  if (!q && /^#membership/.test(location.hash)) q = '?tab=membership';
+  var app = document.getElementById('app'), splash = document.getElementById('splash'), crest = document.getElementById('crest');
+  // 로고가 다 받아진 뒤에 커지며 등장 (앱 안 인트로와 같은 움직임)
+  if (crest.complete) crest.classList.add('on'); else crest.onload = crest.onerror = function () { crest.classList.add('on'); };
+  document.getElementById('direct').href = EXEC + q;
+  app.addEventListener('load', function () { app.classList.add('on'); splash.classList.add('off'); });
+  setTimeout(function () { document.getElementById('help').classList.add('on'); }, 8000);
+  // shell=1: 앱이 "껍데기에서 열렸다"는 걸 알고, 인트로 등장 효과를 건너뛰어 이 화면과 바로 이어지게 해요.
+  app.src = EXEC + q + (q ? '&' : '?') + 'shell=1';
 </script>
-</main>
-<footer>
-  <div class="ft">
-    <a class="brand" href="/"><img src="assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>대한민국 맨체스터 유나이티드</b><small>공식 서포터즈</small></span></a>
-    <nav aria-label="사이트 메뉴"><a href="/matches">경기</a><a href="/news">소식</a><a href="/events">행사</a><a href="/membership">멤버십</a><a href="/board">게시판</a><a href="/partners">파트너</a><a href="/contact">문의</a><a class="fadm" href="/admin" rel="nofollow">관리</a></nav>
-  </div>
-  <div class="ft" style="margin-top:28px">
-    <p>문의 <a href="mailto:contact@musc.kr" style="color:var(--ink);font-weight:600">contact@musc.kr</a><br>스폰서십 · 행사 협업 · 제휴 · 미디어 문의는 모두 이 주소로 보내 주세요.</p>
-    <nav aria-label="채널"><a href="https://www.instagram.com/manutd.kor/" target="_blank" rel="noopener">인스타그램 ↗</a><a href="/contact#voc">의견 보내기 (VOC)</a><a href="https://united.musc.kr" target="_blank" rel="noopener">UNITED ↗</a></nav>
-  </div>
-  <div class="disc"><span>Manchester United 명칭과 엠블럼은 Manchester United의 상표입니다. 경기 데이터 ESPN.</span><span lang="en" style="flex-basis:100%;font-weight:600">Manchester United Supporters Club South Korea</span><span><a href="/privacy" style="font-weight:700;color:var(--ink)">개인정보처리방침</a> · <a href="/terms">이용약관</a> · © 2026 MUSCKOR</span></div>
-</footer>
-<script src="assets/site.js?v=14"></script>
 </body>
 </html>
