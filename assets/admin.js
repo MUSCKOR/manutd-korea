@@ -543,13 +543,22 @@ $('#appCfg').addEventListener('click',()=>{const c=CFG||{};const el=cfgf.element
   el.open.checked=!!c.open;for(const k of ['season','until','fee_red','fee_black','post_fee','bank','account','holder'])el[k].value=c[k]??'';
   $('#cfgs').textContent='';cfgd.showModal()});
 cfgd.addEventListener('click',e=>{if(e.target.closest('[data-close]'))cfgd.close()});
+/* money fields accept '22,000', '22000원', '22 000': only the digits count. '2만 2천' is refused rather than read as 22 */
+const money=s=>{s=String(s??'').trim();if(!s)return 0;if(/[만천억]/.test(s))return NaN;const d=s.replace(/[^\d]/g,'');return d?Math.min(+d,10000000):NaN};
+const cfgMsg=m=>{$('#cfgs').textContent=m;if(m)toast(m,1)};
 cfgf.addEventListener('submit',async e=>{e.preventDefault();const el=cfgf.elements;
+  const fr=money(el.fee_red.value),fb=money(el.fee_black.value),pf=money(el.post_fee.value);
+  if([fr,fb,pf].some(Number.isNaN)){cfgMsg('회비는 숫자로만 적어 주세요. 예) 22000');return}
   const v={...(CFG||{}),open:el.open.checked,season:el.season.value.trim()||'26/27',until:el.until.value||null,
-    fee_red:Math.max(0,+el.fee_red.value||0),fee_black:Math.max(0,+el.fee_black.value||0),post_fee:Math.max(0,+el.post_fee.value||0),
+    fee_red:fr,fee_black:fb,post_fee:pf,
     bank:el.bank.value.trim(),account:el.account.value.trim(),holder:el.holder.value.trim()};
-  if(v.open&&(!v.account||!v.bank||!v.holder||!v.fee_red)){$('#cfgs').textContent='신청을 열려면 RED 회비와 은행 · 계좌 · 예금주를 채워 주세요.';return}
-  const {error}=await sb.from('site_settings').update({value:v,updated_at:new Date().toISOString()}).eq('key','membership');
-  if(error){fail('설정을 저장하지 못했어요.',error);return}
+  if(v.open&&(!v.account||!v.bank||!v.holder||!v.fee_red)){cfgMsg('신청을 열려면 RED 회비와 은행 · 계좌 · 예금주를 채워 주세요.');return}
+  $('#cfgs').textContent='저장하는 중…';
+  const {data:saved,error}=await sb.from('site_settings').update({value:v,updated_at:new Date().toISOString()}).eq('key','membership').select('value');
+  if(error){$('#cfgs').textContent='';fail('설정을 저장하지 못했어요.',error);return}
+  /* no row back = the database refused quietly (not an admin login, or the settings row is missing) */
+  if(!saved||!saved.length){cfgMsg('저장되지 않았어요. 관리자 구글 계정으로 다시 로그인한 뒤 해 보세요.');return}
+  $('#cfgs').textContent='';
   log('멤버십 신청 설정',null,{open:v.open,season:v.season,fee_red:v.fee_red,fee_black:v.fee_black,post_fee:v.post_fee});
   CFG=v;drawCfg();cfgd.close();toast(v.open?'저장했어요. 홈페이지 신청서가 열렸어요.':'저장했어요.')});
 $('#syncUnited').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='UNITED와 맞추는 중…';
