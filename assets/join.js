@@ -21,7 +21,7 @@ const errText=er=>{const m=String((er&&er.message)||er||'');
 let tt;const toast=(m,bad)=>{let t=$('#btoast');if(!t){document.body.insertAdjacentHTML('beforeend','<div class="btoast" id="btoast" role="status" aria-live="polite"></div>');t=$('#btoast')}
   t.textContent=m;t.className='btoast on'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='btoast',bad?5200:2600)};
 const busy=(b,on,label)=>{if(!b)return;if(on){b.dataset.t=b.textContent;b.textContent=label||'잠시만요…';b.disabled=true}else{b.textContent=b.dataset.t||b.textContent;b.disabled=false}};
-const copy=async(t,what)=>{try{await navigator.clipboard.writeText(t);toast(`${what}를 복사했어요.`)}catch{toast('길게 눌러서 복사해 주세요.',1)}};
+const copy=async(t,what)=>{try{await navigator.clipboard.writeText(t);toast(`${what}${(what.charCodeAt(what.length-1)-0xAC00)%28?'을':'를'} 복사했어요.`)}catch{toast('길게 눌러서 복사해 주세요.',1)}};
 const I={
   kakao:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.48 3 2 6.58 2 11c0 2.84 1.86 5.33 4.66 6.75-.2.73-.74 2.67-.85 3.08-.13.51.19.5.39.37.16-.11 2.55-1.73 3.58-2.43.72.1 1.46.16 2.22.16 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>',
   google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>'
@@ -116,7 +116,7 @@ function pastList(skip){
 function form(){
   const last=(MY.apps||[])[0];/* a rejected or cancelled one fills the form again */
   const v=k=>esc(last&&last[k]||'');
-  const max=new Date().toISOString().slice(0,10);
+  const max=new Date(Date.now()+9*36e5).toISOString().slice(0,10);  /* today in Korea */
   app.innerHTML=`<div class="jwrap">
   <form class="cform jform" id="jf" novalidate>
     ${last&&last.status==='rejected'?`<p class="cmsg err">지난 신청은 반려됐어요${last.message?`: ${esc(last.message)}`:''}. 내용을 고쳐서 다시 신청해 주세요.</p>`:''}
@@ -220,6 +220,7 @@ function form(){
     try{
       if(off){b.textContent='증빙 올리는 중…';
         const blob=proof.type==='application/pdf'?proof:await shrink(proof).catch(()=>{throw new Error('이 사진은 열 수 없어요. 캡처한 JPG나 PNG로 올려 주세요.')});
+        if(!blob)throw new Error('이 사진은 열 수 없어요. 캡처한 JPG나 PNG로 올려 주세요.');
         const ext=blob.type==='application/pdf'?'pdf':blob.type==='image/png'?'png':'jpg';
         if(blob.size>5*1024*1024)throw new Error('파일이 너무 커요. 5MB 아래로 올려 주세요.');
         path=`${USER.id}/${Date.now().toString(36)}.${ext}`;

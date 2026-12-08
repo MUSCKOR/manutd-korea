@@ -2,6 +2,7 @@
    Who counts as an admin is decided by the database (is_admin(): Google login + an email in the admins table),
    so this page only shows or hides screens; every write is checked again on the server. */
 (()=>{
+if(top!==self){try{top.location.replace(location.href)}catch(er){}document.documentElement.textContent='';return}  /* never run inside someone else's frame */
 const SUPA_URL='https://eaauksaeshuuvdocxgpq.supabase.co';
 const SUPA_KEY='sb_publishable_w5uA06IK2FC5WTh02mLCEw_crOIQSFr';
 const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -72,7 +73,7 @@ function route(){
 
 /* ---------- news ---------- */
 async function loadNews(){
-  const {data,error}=await sb.from('news').select('*').order('pinned',{ascending:false}).order('sort',{ascending:false}).order('date',{ascending:false});
+  const {data,error}=await sb.from('news').select('id,source,type,date,category,title,body,images,visible,pinned,sort,created_at,updated_at,link,link_meta').order('pinned',{ascending:false}).order('sort',{ascending:false}).order('date',{ascending:false});
   if(error){fail('소식을 불러오지 못했어요.',error);return}
   NEWS=data;drawNews();
 }

@@ -64,7 +64,6 @@ document.querySelectorAll('video[data-once]').forEach(v=>{const fig=v.closest('f
   const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();setTimeout(go,250)}},{threshold:.6});io.observe(v)});
 const supa=(path,opt={})=>fetch(`${SUPA.url}/rest/v1/${path}`,{...opt,headers:{apikey:SUPA.key,'Content-Type':'application/json',...(opt.headers||{})}});
 const pic=x=>{x=String(x||'');return /^(assets\/|https:\/\/)/.test(x)?esc(x):`assets/ig/${esc(x.includes('.')?x:x+'.webp')}`};
-const md=s=>esc(s).replace(/~([^~]+)~/g,'<s>$1</s>');
 const igLink=p=>`${IG}${p.type==='reel'?'reel':'p'}/${encodeURIComponent(p.id)}/`;
 /* club crests from ESPN; if one fails to load, the slot quietly disappears */
 const crest=(id,cls='cr')=>{if(!id)return `<span class="${cls}"></span>`;const s=cls==='crest'?200:64;return `<img class="${cls}" src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${encodeURIComponent(id)}.png&amp;h=${s}&amp;w=${s}" alt="" width="${s/2}" height="${s/2}" decoding="async" onerror="this.style.visibility='hidden'">`};
@@ -226,7 +225,7 @@ const draw={
       pager.innerHTML=pages>1?`<button type="button" data-p="${pg-1}" ${pg>1?'':'disabled'} aria-label="이전 페이지">‹</button>${nums.join('')}<button type="button" data-p="${pg+1}" ${pg<pages?'':'disabled'} aria-label="다음 페이지">›</button>`:'';
       pager.hidden=pages<2;
       const q=new URLSearchParams();if(kind!=='전체')q.set('type',kind);if(pg>1)q.set('page',pg);
-      history.replaceState(null,'',location.pathname+(q.size?'?'+q:'')+(scroll?'':location.hash));
+      history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+(scroll?'':location.hash));
       if(scroll){const y=tabs.getBoundingClientRect().top+scrollY-90;scrollTo({top:y,behavior:reduce?'auto':'smooth'})}
     };
     tabs.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.dataset.k===kind)return;kind=b.dataset.k;pg=1;paint(true)});
@@ -315,7 +314,7 @@ const draw={
         const r=await supa('voc',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(d)});if(!r.ok)throw new Error(r.status);
         const ep=(C.contact||{}).endpoint;if(ep)fetch(ep,{method:'POST',body:new URLSearchParams({form:'voc',...d})}).catch(()=>{});
         v.reset();topic='';tpaint();vc.textContent='0 / 2000';vmsg('소중한 의견 고마워요. 운영진이 모두 읽고 다음 활동에 반영할게요.',1)}
-      catch(er){vmsg('보내지 못했어요. 잠시 후 다시 시도해 주세요.',0);window.open(VOC_FORM,'_blank','noopener')}
+      catch(er){vmsg('',0);$('#vmsg').innerHTML='보내지 못했어요. 잠시 후 다시 시도하거나 <a href="'+VOC_FORM+'" target="_blank" rel="noopener">구글 폼으로 보내 주세요 ↗</a>'}
       finally{btn.disabled=false;btn.textContent='의견 보내기'}});
   }
 };
@@ -381,7 +380,7 @@ const acct={box:null,s:null,me:null,open:false,
   async notes(el){
     const r=await authed(this.s,'board_notifications?select=id,kind,post_id,text,read,created_at&order=id.desc&limit=8').then(r=>r.ok?r.json():null).catch(()=>null);
     if(!r){el.innerHTML='<p class="sub">알림을 불러오지 못했어요.</p>';return}
-    el.innerHTML=r.map(n=>`<a class="acct-ni${n.read?'':' new'}" href="/board#${n.post_id?`/p/${n.post_id}`:'/me'}" data-id="${n.id}"><span>${esc(n.text)}</span><time>${esc(String(n.created_at).slice(5,10).replace('-','.'))}</time></a>`).join('')||'<p class="sub">내 글에 댓글이 달리면 여기에 알려 드려요.</p>';
+    el.innerHTML=r.map(n=>`<a class="acct-ni${n.read?'':' new'}" href="/board#${n.post_id?`/p/${n.post_id}`:'/me'}" data-id="${n.id}"><span>${esc(n.text)}</span><time>${esc(new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit'}).format(new Date(n.created_at)).replace(/\.\s?/g,'.').replace(/\.$/,''))}</time></a>`).join('')||'<p class="sub">내 글에 댓글이 달리면 여기에 알려 드려요.</p>';
     el.onclick=e=>{const a=e.target.closest('.acct-ni');if(a&&a.classList.contains('new'))this.read([+a.dataset.id]);this.toggle(false)}},
   read(ids){if(!this.s)return;
     authed(this.s,'rpc/board_read',{method:'POST',keepalive:true,body:JSON.stringify({p_ids:ids})}).catch(()=>{});
@@ -421,11 +420,11 @@ Promise.allSettled([get('data/club.json'),needsEspn?get('data/espn.json'):Promis
   POSTS=n.status==='fulfilled'&&n.value.length?n.value.map(fromRow):(C.posts||[]).filter(p=>!(C.hiddenPosts||[]).includes(p.id)).sort((a,b)=>b.date.localeCompare(a.date));
   if(n.status==='fulfilled'){const ids=new Set((C.posts||[]).map(p=>p.id));C.posts=[...(C.posts||[]),...POSTS.filter(p=>!ids.has(p.id))]}
   if(e.status==='fulfilled'){D=e.value;
-    drawNext($('#next'));drawStand($('#stand'));
+    try{drawNext($('#next'));drawStand($('#stand'))}catch(er){console.error(er)}
     if($('#up5'))$('#up5').innerHTML=upcoming().slice(1,6).map(fixtureRow).join('')||'<p class="empty">발표된 일정이 없어요.</p>';
     if($('#recent'))$('#recent').innerHTML=played().slice(-5).reverse().map(resultRow).join('');
     if($('#later'))$('#later').innerHTML=upcoming().slice(6,11).map(fixtureRow).join('')||'<p class="empty">더 발표된 일정이 없어요.</p>';
-  }else if(needsEspn)for(const id of['#next','#stand','#up5'])if($(id))$(id).innerHTML='<p class="empty">경기 데이터를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>';
+  }else if(needsEspn)for(const id of['#next','#stand','#up5','#recent','#later'])if($(id))$(id).innerHTML='<p class="empty">경기 데이터를 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>';
   portal();
   try{draw[page]&&draw[page]()}catch(er){console.error(er)}
   /* shared link: /news?p=ID opens that post */

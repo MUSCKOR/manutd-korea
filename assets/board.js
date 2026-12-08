@@ -118,7 +118,7 @@ function gateMember(){
     <form class="cform bform" id="mf" novalidate>
       <label>멤버십 번호 <small class="sub">카드에 있는 번호의 가운데 4자리</small>
         <span class="mno"><b aria-hidden="true">XXXX-</b><input name="no" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="0000" aria-label="멤버십 번호 가운데 4자리" required><b aria-hidden="true">-2026</b></span></label>
-      <label>생년월일<input name="bd" type="date" min="1920-01-01" max="${new Date().toISOString().slice(0,10)}" required></label>
+      <label>생년월일<input name="bd" type="date" min="1920-01-01" max="${new Date(Date.now()+9*36e5).toISOString().slice(0,10)}" required></label>
       <p class="sub">UNITED에 등록한 멤버십 정보와 맞춰 보고, 맞으면 바로 등급이 정해져요. 생년월일은 확인에만 쓰고 저장하지 않아요. 별명은 ${esc(ME.nickname)}이에요.</p>
       <p class="cmsg err" id="mm" hidden role="alert"></p>
       <div class="row2"><button class="btn" type="submit">회원 확인하기</button><a class="more" href="/join">멤버십이 아직 없다면 →</a></div>
