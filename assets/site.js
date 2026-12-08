@@ -115,7 +115,9 @@ const RES={W:'승',D:'무',L:'패'};
 const short=c=>c==='프리미어리그'?'PL':c==='챔피언스리그'?'UCL':c;
 const upcoming=()=>D.matches.filter(m=>!m.done&&new Date(m.date).getTime()>Date.now()-2*36e5);
 const played=()=>D.matches.filter(m=>m.done);
-const nextEvent=()=>(C.events||[]).filter(e=>e.status==='upcoming').sort((a,b)=>a.date.localeCompare(b.date))[0];
+/* an "upcoming" event turns into a past one by itself the day after its date (Korean time), no edit needed */
+const isUp=e=>e.status==='upcoming'&&String(e.date||'')>=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const nextEvent=()=>(C.events||[]).filter(isUp).sort((a,b)=>a.date.localeCompare(b.date))[0];
 const ME='360';
 let timer;
 const drawNext=el=>{
@@ -186,11 +188,11 @@ const draw={
   },
   events(){
     /* next event on top, then the archive newest first */
-    const all=C.events||[],evs=[...all.filter(e=>e.status==='upcoming').sort((a,b)=>a.date.localeCompare(b.date)),...all.filter(e=>e.status!=='upcoming').sort((a,b)=>b.date.localeCompare(a.date))];
+    const all=C.events||[],evs=[...all.filter(isUp).sort((a,b)=>a.date.localeCompare(b.date)),...all.filter(e=>!isUp(e)).sort((a,b)=>b.date.localeCompare(a.date))];
     const byId=Object.fromEntries((C.posts||[]).map(p=>[p.id,p]));let media=[];
     /* "2번째 단체관람": count each kind of event in date order */
-    const nth={};for(const e of [...all].filter(e=>e.status!=='upcoming').sort((a,b)=>a.date.localeCompare(b.date))){const t=e.type||'행사';if(t==='행사')continue;nth[t]=(nth[t]||0)+1;e._n=nth[t]}  /* plain 행사 gets no number */
-    const card=e=>{const d=ymd(e.date),up=e.status==='upcoming',m=up?null:matchFor(e);
+    const nth={};for(const e of [...all].filter(e=>!isUp(e)).sort((a,b)=>a.date.localeCompare(b.date))){const t=e.type||'행사';if(t==='행사')continue;nth[t]=(nth[t]||0)+1;e._n=nth[t]}  /* plain 행사 gets no number */
+    const card=e=>{const d=ymd(e.date),up=isUp(e),m=up?null:matchFor(e);
       const g=[],cells=[];
       if(e.youtube)g.push(ytCard(e.youtube));
       if(e.video)g.push(`<div class="m wide"><video muted loop playsinline preload="none" controls poster="${pic(e.video.poster)}">${/\.mp4$/.test(e.video.src)?`<source media="(max-width:760px)" src="${pic(e.video.small||e.video.src.replace(/\.mp4$/,'-s.mp4'))}" type="video/mp4">`:''}<source src="${pic(e.video.src)}" type="video/mp4"></video></div>`);  /* phones get the lighter "-s" copy; without one they fall back to the original */
@@ -261,8 +263,18 @@ const draw={
       const c=cr.get(w.name)||{...w,evs:[]};c.logo=c.logo||w.logo;c.url=c.url||w.url;c.evs.push(e);cr.set(w.name,c)}
     const host=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':/primevideo\.com$/.test(h)?'프라임 비디오':h.replace(/^www\./,'')}catch(er){return ''}};
     if(cr.size){$('#credits').hidden=false;$('#creditList').className='pcrs';
-      $('#creditList').innerHTML=[...cr.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(c=>`<article class="pcr">${c.url?`<a class="ph" href="${url(c.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">`:'<div class="ph">'}${c.logo?`<img src="${pic(c.logo)}" alt="${esc(c.name)}" loading="lazy"${c.fit==='contain'?' class="ct"':''} onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(c.name)}</b>`}${c.url?'</a>':'</div>'}
-        <div class="in"><h3>${esc(c.name)}</h3>${c.url?`<a class="more" href="${url(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))} ↗</a>`:''}</div></article>`).join('')}
+      /* 6 cards a page (two rows of three), with page buttons once there are more */
+      const CPER=6,all=[...cr.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')),pages=Math.ceil(all.length/CPER),cp=$('#cpager');let cpg=1;
+      const cpaint=scroll=>{
+        $('#creditList').innerHTML=all.slice((cpg-1)*CPER,cpg*CPER).map(crCard).join('');
+        if(cp){const nums=[];for(let i=1;i<=pages;i++)nums.push(`<button type="button" data-p="${i}"${i===cpg?' aria-current="page"':''} aria-label="${i}페이지">${i}</button>`);
+          cp.innerHTML=pages>1?`<button type="button" data-p="${cpg-1}" ${cpg>1?'':'disabled'} aria-label="이전 페이지">‹</button>${nums.join('')}<button type="button" data-p="${cpg+1}" ${cpg<pages?'':'disabled'} aria-label="다음 페이지">›</button>`:'';cp.hidden=pages<2}
+        if(scroll){const y=$('#credits').getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:reduce?'auto':'smooth'})}
+      };
+      if(cp)cp.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;cpg=+b.dataset.p;cpaint(true)});
+      cpaint(false)}
+    function crCard(c){return `<article class="pcr">${c.url?`<a class="ph" href="${url(c.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">`:'<div class="ph">'}${c.logo?`<img src="${pic(c.logo)}" alt="${esc(c.name)}" loading="lazy"${c.fit==='contain'?' class="ct"':''} onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(c.name)}</b>`}${c.url?'</a>':'</div>'}
+        <div class="in"><h3>${esc(c.name)}</h3>${c.url?`<a class="more" href="${url(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))} ↗</a>`:''}</div></article>`}
   },
   /* contact: saved in Supabase (admin › 문의), answered by mail from contact@musc.kr */
   contact(){

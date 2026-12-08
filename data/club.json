@@ -76,7 +76,7 @@
    "with": [{"name": "첼시 공식 서포터즈 클럽 대한민국", "url": "https://www.instagram.com/chelseafckorea/", "logo": "assets/partners/chelsea-korea.webp", "fit": "contain"}],
    "buttons": [{"text": "현장 영상 보기", "url": "https://www.instagram.com/manutd.kor/reel/DfWHUrzhcub/"}]
   },
-  {"date": "2026-10-17", "status": "past", "type": "행사", "title": "붉은 주말, 오프사이드의 맨유전", "time": "10월 17일 (토) – 18일 (일)", "place": "오프사이드", "desc": "로즈 더비 주말 이틀 동안 오프사이드에서 연 맨체스터 유나이티드전. 이번 시즌 유니폼과 굿즈, 빈티지 유니폼 할인에 풀 마킹 유니폼 추첨, 멤버십 회원 인증 선물까지 함께한 주말.", "cover": "DeYeRTKgIAZ", "posts": ["DeYeRTKgIAZ", "DeVlgk6zqm9", "DeGNCatEy_A"]},
+  {"date": "2026-10-17", "status": "past", "type": "행사", "title": "붉은 주말, 오프사이드의 맨유전", "time": "10월 17일 (토) – 18일 (일)", "place": "오프사이드", "desc": "로즈 더비 주말 이틀 동안 오프사이드에서 연 맨체스터 유나이티드전. 이번 시즌 유니폼과 굿즈, 빈티지 유니폼 할인에 풀 마킹 유니폼 추첨, 멤버십 회원 인증 선물까지 함께한 주말.", "cover": "DeYeRTKgIAZ", "posts": ["DeYeRTKgIAZ", "DeVlgk6zqm9", "DewQAn_krop", "DeGNCatEy_A"]},
   {"date": "2026-09-13", "status": "past", "type": "단체관람", "title": "맨체스터 더비, 늦은 밤을 함께", "opponent": "맨체스터 시티", "time": "9월 13일 (일) 밤 · 00:30 킥오프", "place": "레코드피자", "desc": "자정을 넘긴 킥오프에도 한자리에 모여 함께 응원한 맨체스터 더비.", "cover": "DdTjsE9k2sb", "posts": ["DdTjsE9k2sb", "DdO0qVFE3HI", "Dc5By3lz030"]},
   {"date": "2026-08-22", "status": "past", "type": "단체관람", "title": "개막전, 공식 서포터즈의 첫 인사", "opponent": "헐 시티", "desc": "대한민국 공식 서포터즈가 처음으로 인사하고 멤버십을 소개한 프리미어리그 개막전 단체관람.", "cover": "DcdNyGJk1zg", "posts": ["DcdNyGJk1zg", "DcVsCKPk3Zp", "Db8HRu8zCAP"]}
  ],
@@ -100,6 +100,7 @@
   {"id": "DfbwhSnNxlt", "type": "reel", "date": "2026-11-07", "category": "콘텐츠", "title": "그만 가져가.. 🥲", "text": ""},
   {"id": "DfWHUrzhcub", "type": "reel", "date": "2026-11-05", "category": "단체관람", "title": "핫소스와 함께해서 더욱 HOT했던 단체관람 현장🔥 그 뜨거운 열기를 영…", "text": ""},
   {"id": "DfULWk5TsvS", "type": "p", "date": "2026-11-04", "category": "콘텐츠", "title": "FIFTY FIVE DAYS OF WAITING…", "text": "😭"},
+  {"id": "DewQAn_krop", "type": "p", "date": "2026-10-21", "category": "공지", "title": "붉은 주말 풀 마킹 유니폼 당첨자 발표", "text": "Manchester United 붉은 주말 이벤트의 풀 마킹 유니폼 당첨자를 발표했어요. 당첨자께는 오프사이드가 개별 DM으로 안내해 드려요.\n\nwith. @manutd.kor @gravity_uni_verse\n\n📸 @offfside.official"},
   {"id": "De1SU1LzSkf", "type": "p", "date": "2026-10-23", "category": "콘텐츠", "title": "STAY STRONG! BELIEVE AS ONE!", "text": "뭉치지 못하면 결국 모든 걸 잃는다."},
   {
    "id": "Deq_zXzzzQH",
