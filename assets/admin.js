@@ -354,7 +354,7 @@ $('#vlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
 /* ---------- members (board) ---------- */
 const badge=b=>b?`<i class="bdg b-${String(b).toLowerCase()}">${b==='EXPIRED'?'만료':esc(b)}</i>`:'<span class="sub">-</span>';
 const SEASON_END='2027-05-31';
-const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 자체 멤버십'],['GOLD','GOLD · VIP']];
+const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 자체 멤버십'],['GOLD','GOLD · VIP'],['STAFF','STAFF · 운영진']];
 const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infinity$/i.test(m.banned_until)||new Date(m.banned_until).getFullYear()>9000?'영구 정지':`${ftime(m.banned_until)}까지 정지`;
 let REQ=[],MEM=[],REP=[],WORDS=[];
 async function loadRequests(){
@@ -389,13 +389,14 @@ const banned=m=>!!banText(m);
 const MFIL=[['all','전체',()=>true],['none','멤버십 없음',m=>!m.tier&&!m.is_staff],['applied','신청 중',m=>!m.tier&&['wait','paid','approved'].includes(m.app_status)],
   ['RED','RED',m=>m.badge==='RED'],['BLACK','BLACK',m=>m.badge==='BLACK'],['GOLD','GOLD',m=>m.badge==='GOLD'],['STAFF','STAFF',m=>m.badge==='STAFF'],
   ['EXPIRED','만료',m=>m.badge==='EXPIRED'],['ban','정지',banned],['flag','확인 필요',m=>!!m.nick_flag||!!m.avatar_new]];
-let mf='all';
+let mf='all',mpage=0;const PER=15;
 async function loadMembers(){
   const {data,error}=await sb.from('board_members').select('*').order('created_at',{ascending:false});
-  if(error){console.warn(error);$('#mbody').innerHTML='<tr><td colspan="9" class="empty">회원 목록을 불러오지 못했어요.</td></tr>';return}
+  if(error){console.warn(error);$('#mbody').innerHTML='<tr><td colspan="7" class="empty">회원 목록을 불러오지 못했어요.</td></tr>';return}
   MEM=data;drawMembers();loadPhotos();
 }
-const ago=t=>{if(!t)return '접속 기록 없음';const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'오늘 접속':d<30?`${d}일 전 접속`:`${fdate(t)} 접속`};
+const ago=t=>{if(!t)return '기록 없음';const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'오늘':d<30?`${d}일 전`:ftime(t).slice(0,8)};
+const prov=m=>m.provider==='kakao'?'카카오':m.provider==='google'?'구글':m.provider||'-';
 function memCell(m){
   if(m.badge&&m.badge!=='EXPIRED')return badge(m.badge);
   const st=m.app_status?`<br><small class="sub">신청: ${esc(APP_ST[m.app_status]||m.app_status)}${m.app_kind?` · ${m.app_kind==='official'?'RED':'BLACK'}`:''}</small>`:'<br><small class="sub">신청 안 함</small>';
@@ -407,15 +408,25 @@ function drawMembers(){
   $('#mfilter').innerHTML=MFIL.map(([k,t,fn])=>{const n=MEM.filter(fn).length;return k!=='all'&&!n&&k!==mf?'':`<button type="button" aria-pressed="${k===mf}" data-f="${k}">${t}<span>${n}</span></button>`}).join('');
   const list=MEM.filter(fil).filter(m=>!q||[m.nickname,m.member_name,m.email,m.member_no].some(v=>String(v||'').toLowerCase().includes(q)));
   $('#memCount').textContent=MEM.length?MEM.length+'명':'';
-  $('#mbody').innerHTML=list.map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(avUrl(m.avatar))}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.admin_account?' <i class="bdg b-staff">운영진</i>':''}${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:''}${m.nick_flag?`<br><small class="redt">별명에 금지어 “${esc(m.nick_flag)}”</small>`:''}${m.avatar_new?'<br><small class="redt">새 프로필 사진 확인 전</small>':''}</span></span></td>
-    <td>${memCell(m)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td>${esc(m.member_no||'-')}</td>
-    <td><span class="sub">${esc(m.provider==='kakao'?'카카오':m.provider==='google'?'구글':m.provider||'-')}</span>${m.email?`<br><small class="sub">${esc(m.email)}</small>`:''}</td>
-    <td>${fdate(m.created_at)} 가입<br><small class="sub">${esc(ago(m.last_login))}</small></td>
-    <td>${m.posts} · ${m.comments}</td><td>${m.warnings?`경고 ${m.warnings}`:''}${m.warnings&&banText(m)?'<br>':''}${banText(m)?`<b class="redt">${esc(banText(m))}</b>`:''}${!m.warnings&&!banText(m)?'<span class="sub">-</span>':''}</td>
-    <td><button type="button" class="mbtn" data-op="open" aria-expanded="false">관리</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">해당하는 회원이 없어요.</td></tr>';
+  const pages=Math.max(1,Math.ceil(list.length/PER));mpage=Math.min(mpage,pages-1);
+  drawPager(pages,list.length);
+  $('#mbody').innerHTML=list.slice(mpage*PER,mpage*PER+PER).map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(avUrl(m.avatar))}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.admin_account?' <i class="bdg b-staff">운영진</i>':''}${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:''}${m.nick_flag?`<br><small class="redt">별명에 금지어 “${esc(m.nick_flag)}”</small>`:''}${m.avatar_new?'<br><small class="redt">새 프로필 사진 확인 전</small>':''}</span></span></td>
+    <td>${memCell(m)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td class="nw">${esc(m.member_no||'-')}</td>
+    <td><span class="sub">${esc(prov(m))}</span></td>
+    <td>${m.warnings?`경고 ${m.warnings}`:''}${m.warnings&&banText(m)?'<br>':''}${banText(m)?`<b class="redt">${esc(banText(m))}</b>`:''}${!m.warnings&&!banText(m)?'<span class="sub">-</span>':''}</td>
+    <td><button type="button" class="mbtn" data-op="open" aria-expanded="false">관리</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">해당하는 회원이 없어요.</td></tr>';
 }
-$('#msearch').addEventListener('input',drawMembers);
-$('#mfilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){mf=b.dataset.f;drawMembers()}});
+/* 15 at a time: page buttons under the table */
+function drawPager(pages,total){
+  const pg=$('#mpager');if(pages<2){pg.hidden=true;pg.innerHTML='';return}
+  pg.hidden=false;
+  const s=Math.max(0,Math.min(mpage-3,pages-7)),e=Math.min(pages,s+7);
+  const nums=[];for(let i=s;i<e;i++)nums.push(`<button type="button" data-p="${i}" ${i===mpage?'aria-current="page"':''}>${i+1}</button>`);
+  pg.innerHTML=`<button type="button" data-p="${mpage-1}" ${mpage?'':'disabled'} aria-label="이전 쪽">‹ 이전</button>${nums.join('')}<button type="button" data-p="${mpage+1}" ${mpage<pages-1?'':'disabled'} aria-label="다음 쪽">다음 ›</button><span class="sub">${mpage*PER+1}–${Math.min(total,mpage*PER+PER)} / ${total}명</span>`;
+}
+$('#mpager').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;mpage=+b.dataset.p;drawMembers();$('#mfilter').scrollIntoView({block:'start',behavior:'smooth'})});
+$('#msearch').addEventListener('input',()=>{mpage=0;drawMembers()});
+$('#mfilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){mf=b.dataset.f;mpage=0;drawMembers()}});
 
 /* photo review: new profile photos and board photos wait here until someone looks at them */
 let PQ={avatars:[],posts:[]};
@@ -467,14 +478,15 @@ $('#mbody').addEventListener('click',async e=>{
   const op=b.dataset.op;
   if(op==='open'){const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('mx')){nx.remove();b.setAttribute('aria-expanded','false');return}
     b.setAttribute('aria-expanded','true');
-    tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="9"><div class="mxg">
+    tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="7"><div class="mxg">
       <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
         <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF</label><button type="button" class="btn sm" data-op="save">저장</button></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
         ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}
         <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div>
         <h4>계정</h4>${m.id===me.id?'<p class="sub">지금 로그인한 내 계정이라 지울 수 없어요.</p>':m.admin_account?'<p class="sub">운영진 계정은 여기서 지울 수 없어요.</p>':'<div class="mxf"><button type="button" class="mbtn red" data-op="del">회원 삭제</button><span class="sub">로그인 계정 · 글 · 댓글 · 사진 · 멤버십 신청서가 모두 지워지고 되돌릴 수 없어요.</span></div>'}</div>
-      <div><h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
+      <div><h4>정보</h4><dl class="mxi"><dt>로그인</dt><dd>${esc(prov(m))}${m.email?` · ${esc(m.email)}`:''}</dd><dt>가입</dt><dd>${m.created_at?ftime(m.created_at):'-'}</dd><dt>최근 접속</dt><dd>${m.last_login?`${esc(ago(m.last_login))} <span class="sub">(${ftime(m.last_login)})</span>`:'기록 없음'}</dd><dt>글 · 댓글</dt><dd>글 ${m.posts} · 댓글 ${m.comments}</dd></dl>
+        <h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
     const [h,s]=await Promise.all([sb.from('board_nick_history').select('*').eq('user_id',m.id).order('at',{ascending:false}),sb.from('board_sanctions').select('*').eq('user_id',m.id).order('at',{ascending:false})]);
     const box=tr.nextElementSibling.querySelector('[data-k=hist]');
     const items=[...(h.data||[]).map(x=>({at:x.at,t:x.old_nick?`별명 ${esc(x.old_nick)} → ${esc(x.new_nick)}`:`별명 ${esc(x.new_nick)}으로 시작`})),

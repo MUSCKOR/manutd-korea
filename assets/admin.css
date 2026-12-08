@@ -161,7 +161,7 @@
 .wd{display:inline-flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:4px;background:var(--bg);font-size:14px;font-weight:600}
 .wd button{width:22px;height:22px;border-radius:50%;border:0;background:var(--tile);color:var(--mute);cursor:pointer;line-height:1}
 .wd button:hover{background:#c4161c;color:#fff}
-@media(max-width:760px){.rq dl{grid-template-columns:auto 1fr}.mxg{grid-template-columns:minmax(0,1fr)}.mtbl th:nth-child(4),.mtbl td:nth-child(4),.mtbl th:nth-child(5),.mtbl td:nth-child(5),.mtbl th:nth-child(6),.mtbl td:nth-child(6){display:none}}
+@media(max-width:760px){.rq dl{grid-template-columns:auto 1fr}.mxg{grid-template-columns:minmax(0,1fr)}.mtbl th:nth-child(4),.mtbl td:nth-child(4),.mtbl th:nth-child(5),.mtbl td:nth-child(5){display:none}}
 /* membership applications (v8) */
 .cfgb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:14px 20px;border-radius:6px;background:var(--bg);font-size:14px;color:var(--mute)}
 .cfgb b:first-child{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
@@ -251,4 +251,12 @@
 .pqi figcaption b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pqi figcaption small{font-size:12px}
 .pqa{display:flex;gap:6px;padding:10px 12px 12px;margin-top:auto}
-.pqa .mbtn{flex:1}.mtbl td:nth-child(6){white-space:nowrap}
+.pqa .mbtn{flex:1}.mtbl td.nw{white-space:nowrap}
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px}
+.pager button{font:inherit;font-size:14px;font-weight:600;min-width:38px;height:38px;padding:0 12px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pager button:hover:not(:disabled){border-color:var(--ink)}
+.pager button[aria-current]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager .sub{margin-left:auto;font-size:13px}
+.mxi{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px;font-size:14px}
+.mxi dt{color:var(--mute);font-weight:600}.mxi dd{margin:0;overflow-wrap:anywhere}
