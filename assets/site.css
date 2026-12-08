@@ -985,3 +985,12 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 .rc h2 .ko{font-size:clamp(16px,1.6vw,20px);font-weight:700;letter-spacing:-.02em;opacity:.95}
 .rc .sh p{margin-top:6px;max-width:30em}
 @media(max-width:760px){.rcsym{width:128px;right:-40px;top:-30px;opacity:.85}.rc h2 .wm{font-size:clamp(48px,14vw,72px)}}
+
+/* v13: RED = club official members. Same weight as BLACK while keeping the real card's white face:
+   pearl white, hairline edge, a red tier rule along the foot, and a visible sheen */
+.mtier.t-red .tc{background:radial-gradient(120% 90% at 18% 0%,#ffffff 0%,#f6f6f8 45%,#e6e6ea 100%);color:#da291c;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09),0 1px 0 rgba(0,0,0,.04),0 14px 30px -16px rgba(0,0,0,.4)}
+.mtier.t-red .tc::before{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:#da291c}
+.mtier.t-red .tc b{font-weight:800}
+.mtier.t-red .tc small{color:#1d1d1f;opacity:.55}
+.mtier.t-red .tc em{color:#da291c;opacity:1}
+.mtier.t-red .tc::after{mix-blend-mode:multiply;opacity:.55;background-image:linear-gradient(115deg,transparent 28%,rgba(255,150,200,.35) 40%,rgba(120,200,255,.35) 48%,rgba(255,225,120,.38) 56%,transparent 68%)}

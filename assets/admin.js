@@ -354,7 +354,7 @@ $('#vlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
 /* ---------- members (board) ---------- */
 const badge=b=>b?`<i class="bdg b-${String(b).toLowerCase()}">${b==='EXPIRED'?'만료':esc(b)}</i>`:'<span class="sub">-</span>';
 const SEASON_END='2027-05-31';
-const TIERS=[['RED','RED'],['BLACK','BLACK · 구단 공식 회원'],['GOLD','GOLD · VIP']];
+const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 자체 멤버십'],['GOLD','GOLD · VIP']];
 const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infinity$/i.test(m.banned_until)||new Date(m.banned_until).getFullYear()>9000?'영구 정지':`${ftime(m.banned_until)}까지 정지`;
 let REQ=[],MEM=[],REP=[],WORDS=[];
 async function loadRequests(){
@@ -398,7 +398,7 @@ async function loadMembers(){
 const ago=t=>{if(!t)return '접속 기록 없음';const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'오늘 접속':d<30?`${d}일 전 접속`:`${fdate(t)} 접속`};
 function memCell(m){
   if(m.badge&&m.badge!=='EXPIRED')return badge(m.badge);
-  const st=m.app_status?`<br><small class="sub">신청: ${esc(APP_ST[m.app_status]||m.app_status)}${m.app_kind?` · ${m.app_kind==='official'?'BLACK':'RED'}`:''}</small>`:'<br><small class="sub">신청 안 함</small>';
+  const st=m.app_status?`<br><small class="sub">신청: ${esc(APP_ST[m.app_status]||m.app_status)}${m.app_kind?` · ${m.app_kind==='official'?'RED':'BLACK'}`:''}</small>`:'<br><small class="sub">신청 안 함</small>';
   return (m.badge==='EXPIRED'?badge(m.badge):'<i class="bdg b-none">없음</i>')+st;
 }
 function drawMembers(){
@@ -553,10 +553,10 @@ async function loadApps(){
   drawCfg();drawApps();
 }
 function drawCfg(){
-  const c=CFG||{};const ready=c.open&&c.account&&+c.fee_red>0;
+  const c=CFG||{};const ready=c.open&&c.account&&+c.fee_black>0;
   $('#cfgbar').innerHTML=`<div class="cfgb${ready?' on':''}"><b>${ready?'신청 받는 중':'신청 닫힘'}</b>
     <span>${esc(c.season||'-')} 시즌 · ${c.until?fdate(c.until)+'까지':'기간 미정'}</span>
-    <span>RED ${won(c.fee_red)} · BLACK ${won(c.fee_black)}${+c.post_fee?` · 우편 +${won(c.post_fee)}`:''}</span>
+    <span>BLACK ${won(c.fee_black)} · RED ${won(c.fee_red)}${+c.post_fee?` · 우편 +${won(c.post_fee)}`:''}</span>
     <span>${c.account?`${esc(c.bank)} ${esc(c.account)} (${esc(c.holder)})`:'<b class="redt">입금 계좌가 비어 있어요</b>'}</span></div>`;
 }
 const inF=x=>af==='all'||(af==='live'?['wait','paid','approved'].includes(x.status):af==='closed'?['cancelled','rejected'].includes(x.status):x.status===af);
@@ -574,7 +574,7 @@ function drawApps(){
       cancelled:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`,
       rejected:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`}[x.status]||'';
     return `<article class="rq ap st-${x.status}" data-id="${x.id}">
-      <header><span class="ast">${AST[x.status]||esc(x.status)}</span><span class="tag ${off?'t-black':'t-red'}">${off?'BLACK · 구단 공식':'RED · 국내 신규'}</span>
+      <header><span class="ast">${AST[x.status]||esc(x.status)}</span><span class="tag ${off?'t-red':'t-black'}">${off?'RED · 구단 공식':'BLACK · 자체 멤버십'}</span>
         <b>${esc(x.name_ko)}</b><span class="sub">${esc(x.name_en)}</span><b class="fee">${won(x.fee)}</b><time class="sub">${ftime(x.created_at)} 신청</time></header>
       <dl><dt>생년월일</dt><dd>${fdate(x.birth)}</dd><dt>휴대전화</dt><dd><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></dd><dt>응원 선수</dt><dd>${esc(x.player)}</dd>
         <dt>카드 받기</dt><dd>${x.receive==='post'?`우편 · ${esc(x.zip||'')} ${esc(x.address||'')}`:'대면 수령'}</dd>
@@ -609,7 +609,7 @@ $('#alist').addEventListener('change',async e=>{const el=e.target;if(el.dataset.
 $('#appCsv').addEventListener('click',()=>{const list=shownApps();if(!list.length){toast('받을 신청이 없어요.',1);return}
   const head=['번호','신청 시각','상태','유형','한글 이름','영문 이름','생년월일','휴대전화','응원 선수','카드 받기','우편번호','주소','구단 번호','회비','멤버십 번호','로그인'];
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=list.map(x=>[x.id,ftime(x.created_at),AST[x.status],x.kind==='official'?'BLACK':'RED',x.name_ko,x.name_en,x.birth,x.phone,x.player,x.receive==='post'?'우편':'대면',x.zip,x.address,x.official_no,x.fee,x.member_no,x.email||x.nickname]);
+  const rows=list.map(x=>[x.id,ftime(x.created_at),AST[x.status],x.kind==='official'?'RED':'BLACK',x.name_ko,x.name_en,x.birth,x.phone,x.player,x.receive==='post'?'우편':'대면',x.zip,x.address,x.official_no,x.fee,x.member_no,x.email||x.nickname]);
   const csv='\ufeff'+[head,...rows].map(r=>r.map(cell).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`멤버십신청_${today()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   log('멤버십 신청 내려받기',null,{count:list.length})});
@@ -627,7 +627,7 @@ cfgf.addEventListener('submit',async e=>{e.preventDefault();const el=cfgf.elemen
   const v={...(CFG||{}),open:el.open.checked,season:el.season.value.trim()||'26/27',until:el.until.value||null,
     fee_red:fr,fee_black:fb,post_fee:pf,
     bank:el.bank.value.trim(),account:el.account.value.trim(),holder:el.holder.value.trim()};
-  if(v.open&&(!v.account||!v.bank||!v.holder||!v.fee_red)){cfgMsg('신청을 열려면 RED 회비와 은행 · 계좌 · 예금주를 채워 주세요.');return}
+  if(v.open&&(!v.account||!v.bank||!v.holder||!v.fee_black)){cfgMsg('신청을 열려면 BLACK 회비와 은행 · 계좌 · 예금주를 채워 주세요.');return}
   $('#cfgs').textContent='저장하는 중…';
   const {data:saved,error}=await sb.from('site_settings').update({value:v,updated_at:new Date().toISOString()}).eq('key','membership').select('value');
   if(error){$('#cfgs').textContent='';fail('설정을 저장하지 못했어요.',error);return}

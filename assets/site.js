@@ -242,8 +242,8 @@ const draw={
     supa('rpc/membership_info',{method:'POST',body:'{}'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;
       const won=n=>(+n||0).toLocaleString('ko-KR')+'원';
       document.querySelectorAll('[data-fee]').forEach(el=>{const k=el.dataset.fee,n=+m['fee_'+k];if(n>0){el.textContent=`${m.season||''} 시즌 ${won(n)}`.trim();el.hidden=false}
-        else if(k==='black'&&+m.fee_red>0&&m.fee_black!=null&&n===0){el.textContent=`${m.season||''} 시즌 무료`.trim();el.classList.add('free');el.hidden=false}});
-      if(+m.fee_red>0&&m.fee_black!=null&&+m.fee_black===0)document.querySelectorAll('[data-blackfree]').forEach(el=>el.hidden=false);
+        else if(k==='red'&&+m.fee_black>0&&m.fee_red!=null&&n===0){el.textContent=`${m.season||''} 시즌 무료`.trim();el.classList.add('free');el.hidden=false}});
+      if(+m.fee_black>0&&m.fee_red!=null&&+m.fee_red===0)document.querySelectorAll('[data-redfree]').forEach(el=>el.hidden=false);
       if(+m.post_fee>0)document.querySelectorAll('[data-postfee]').forEach(el=>{el.textContent=`우편으로 받으면 배송비 ${won(m.post_fee)}이 더해져요.`;el.hidden=false});
       if(!m.open)document.querySelectorAll('[data-closed]').forEach(el=>el.hidden=false);
     }).catch(()=>{});

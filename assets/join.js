@@ -64,7 +64,7 @@ function statusView(a){
   const n=DONE[a.status]||0,off=a.kind==='official',bank=MY.bank,free=!(+a.fee>0);
   const head={
     wait:['입금을 기다리고 있어요','아래 계좌로 회비를 보내 주세요. 입금을 확인하면 운영진이 승인하고 카드를 발급해 드려요.'],
-    paid:free?['신청을 받았어요',(off?'이번 시즌 BLACK은 회비가 없어요. 구단 공식 멤버십 명단과 맞춰 본 뒤 승인해 드려요. 구단 명단은 매주 금요일 업데이트돼서 1주일 정도 걸려요.':'운영진이 곧 승인해 드려요.')]:['입금을 확인했어요',off?'구단 공식 멤버십 명단과 맞춰 본 뒤 승인해 드려요. 구단 명단은 매주 금요일 업데이트돼서 1주일 정도 걸려요.':'운영진이 곧 승인해 드려요.'],
+    paid:free?['신청을 받았어요',(off?'이번 시즌 RED는 회비가 없어요. 구단 공식 멤버십 명단과 맞춰 본 뒤 승인해 드려요. 구단 명단은 매주 금요일 업데이트돼서 1주일 정도 걸려요.':'운영진이 곧 승인해 드려요.')]:['입금을 확인했어요',off?'구단 공식 멤버십 명단과 맞춰 본 뒤 승인해 드려요. 구단 명단은 매주 금요일 업데이트돼서 1주일 정도 걸려요.':'운영진이 곧 승인해 드려요.'],
     approved:['승인됐어요',free?'카드를 만들고 있어요. 다 되면 알려 드려요.':'카드를 만들고 있어요. 입금 확인 후 3일 안에 카드 발급이 진행돼요.'],
     issued:['카드가 발급됐어요',a.receive==='post'?'카드를 우편으로 보냈어요. 회원 앱 UNITED에서 모바일 카드도 볼 수 있어요.':'받는 날은 따로 안내해 드려요. 회원 앱 UNITED에서 모바일 카드도 볼 수 있어요.']
   }[a.status]||['신청서를 확인하고 있어요',''];
@@ -80,7 +80,7 @@ function statusView(a){
     </div>`:''}
     ${a.status==='issued'&&a.member_no?`<div class="jbank"><span class="sub">내 멤버십 번호</span><div class="acc">${esc(a.member_no)}</div><p class="sub">회원 게시판에서는 이 번호의 가운데 4자리로 회원 확인을 해요.</p></div>`:''}
     <dl class="jrow">
-      <dt>신청 유형</dt><dd>${off?'BLACK · 구단 공식 멤버십 회원':'RED · 국내 멤버십'}</dd>
+      <dt>신청 유형</dt><dd>${off?'RED · 구단 공식 멤버십 회원':'BLACK · 자체 멤버십'}</dd>
       <dt>이름</dt><dd>${esc(a.name_ko)} · ${esc(a.name_en)}</dd>
       <dt>응원하는 선수</dt><dd>${esc(a.player)}</dd>
       <dt>카드 받기</dt><dd>${a.receive==='post'?'우편':'대면 수령'}</dd>
@@ -95,7 +95,7 @@ function statusView(a){
   </div>
   <aside class="jside">
     <div class="jwho"><span>${who()}</span><button type="button" id="lo">로그아웃</button></div>
-    <div class="jsum"><h3>${esc(a.season)} 시즌 멤버십</h3><dl><dt>${off?'BLACK':'RED'} 회비${a.receive==='post'?' + 우편':''}</dt><dd>${feeTxt(a.fee)}</dd></dl>
+    <div class="jsum"><h3>${esc(a.season)} 시즌 멤버십</h3><dl><dt>${off?'RED':'BLACK'} 회비${a.receive==='post'?' + 우편':''}</dt><dd>${feeTxt(a.fee)}</dd></dl>
       <p style="color:#a1a1a6;font-size:13px;line-height:1.6">${free?'회비가 없는 신청이에요. 취소하려면 문의로 알려 주세요.':'입금 확인 후 3일 안에 카드 발급이 진행되고, 그 뒤에는 환불이 어려워요. 입금 전이라면 직접 취소할 수 있어요.'}</p></div>
     ${pastList(a.id)}
   </aside></div>`;
@@ -109,7 +109,7 @@ function pastList(skip){
   const L={cancelled:'취소',rejected:'반려',wait:'입금 대기',paid:'입금 확인',approved:'승인',issued:'발급 완료'};
   const old=(MY.apps||[]).filter(a=>a.id!==skip&&(['cancelled','rejected'].includes(a.status)||a.season!==INFO.season));
   if(!old.length)return '';
-  return `<details class="jterms" style="width:100%"><summary>지난 신청 ${old.length}건</summary><ul>${old.map(a=>`<li>${esc(a.season)} · ${a.kind==='official'?'BLACK':'RED'} · ${L[a.status]||esc(a.status)} · ${full(a.created_at)}${a.message?` · ${esc(a.message)}`:''}</li>`).join('')}</ul></details>`;
+  return `<details class="jterms" style="width:100%"><summary>지난 신청 ${old.length}건</summary><ul>${old.map(a=>`<li>${esc(a.season)} · ${a.kind==='official'?'RED':'BLACK'} · ${L[a.status]||esc(a.status)} · ${full(a.created_at)}${a.message?` · ${esc(a.message)}`:''}</li>`).join('')}</ul></details>`;
 }
 
 /* ---------- the form ---------- */
@@ -122,11 +122,11 @@ function form(){
     ${last&&last.status==='rejected'?`<p class="cmsg err">지난 신청은 반려됐어요${last.message?`: ${esc(last.message)}`:''}. 내용을 고쳐서 다시 신청해 주세요.</p>`:''}
     <fieldset class="jfs"><legend>신청 유형<small>카드 등급이 이걸로 정해져요.</small></legend>
       <div class="jkind" role="radiogroup">
-        <label><input type="radio" name="kind" value="new" ${last&&last.kind==='official'?'':'checked'}><b><i>RED</i>국내 멤버십 가입 신청자</b><span>처음 함께하는 분. 서포터즈 멤버십(RED) 카드를 받아요.</span></label>
-        <label><input type="radio" name="kind" value="official" ${last&&last.kind==='official'?'checked':''}><b><i class="k">BLACK</i>구단 공식 멤버십 가입 인증자</b><span>맨유 구단 공식 멤버십(Official · Premium) 회원. BLACK 카드를 받아요.</span></label>
+        <label><input type="radio" name="kind" value="official" ${last&&last.kind==='official'?'checked':''}><b><i>RED</i>구단 공식 멤버십 가입 인증자</b><span>맨유 구단 공식 멤버십(Official · Premium) 회원. 증빙을 올리고 RED 카드를 받아요.</span></label>
+        <label><input type="radio" name="kind" value="new" ${last&&last.kind==='official'?'':'checked'}><b><i class="k">BLACK</i>자체 멤버십 가입 신청자</b><span>구단 공식 멤버십이 없어도 누구나. 서포터즈 자체 멤버십(BLACK) 카드를 받아요.</span></label>
       </div>
       <div id="offBox" hidden>
-        <div class="jnote"><b>BLACK은 구단 공식 멤버십 증빙이 필요해요.</b><br>구단 명단은 매주 금요일에 업데이트돼서, 확인까지 1주일 정도 걸려요. 구단 멤버십 화면이나 메일을 캡처해서 올려 주세요.</div>
+        <div class="jnote"><b>RED는 구단 공식 멤버십 증빙이 필요해요.</b><br>구단 명단은 매주 금요일에 업데이트돼서, 확인까지 1주일 정도 걸려요. 구단 멤버십 화면이나 메일을 캡처해서 올려 주세요.</div>
         <div style="display:grid;gap:16px;margin-top:16px">
           <label>구단 공식 멤버십 번호<input name="official_no" maxlength="40" autocomplete="off" placeholder="맨유 공식 멤버십 번호" value="${v('official_no')}"></label>
           <div><p style="font-size:14px;font-weight:600;margin-bottom:8px">증빙 파일 <small class="sub">JPG · PNG · PDF, 5MB까지</small></p>
@@ -162,12 +162,12 @@ function form(){
       <div class="jterms">
         <details><summary>주의 사항</summary><ol>
           <li>서포터즈 멤버십과 맨체스터 유나이티드 구단 공식 멤버십은 별개예요. 서포터즈 멤버십은 국내에서 하는 서포터즈 활동과 혜택에만 쓸 수 있어요.</li>
-          <li>구단 공식 멤버십 회원(BLACK)은 확인을 위해 구단 명단과 대조해요. 구단에 개인정보를 제공해야 하면 따로 동의를 받은 뒤 제공해요.</li>
+          <li>구단 공식 멤버십 회원(RED)은 확인을 위해 구단 명단과 대조해요. 구단에 개인정보를 제공해야 하면 따로 동의를 받은 뒤 제공해요.</li>
           <li>서포터즈나 구단의 명예와 이미지를 크게 해치는 행동이 확인되면, 안내와 검토를 거쳐 멤버십 자격이 제한되거나 박탈될 수 있어요.</li>
           <li>입금 확인 후 3일 안에 카드 발급이 진행되고, 그 뒤에는 환불이 어려워요.</li>
         </ol></details>
         <details><summary>개인정보 수집 · 이용</summary><ul>
-          <li>받는 정보: 이름(한글 · 영문), 생년월일, 휴대전화 번호, 응원하는 선수, 카드 받는 방법과 주소(우편 수령 때), 구단 멤버십 번호와 증빙(BLACK)</li>
+          <li>받는 정보: 이름(한글 · 영문), 생년월일, 휴대전화 번호, 응원하는 선수, 카드 받는 방법과 주소(우편 수령 때), 구단 멤버십 번호와 증빙(RED)</li>
           <li>쓰는 곳: 멤버십 가입과 회원 관리, 카드 제작 · 전달, 행사 · 혜택 안내</li>
           <li>보관: 멤버십 기간이 끝난 뒤 1년 (증빙 파일은 멤버십 기간이 끝나면 삭제)</li>
           <li>동의하지 않을 수 있지만, 그러면 멤버십에 가입할 수 없어요. <a href="/privacy" target="_blank">개인정보처리방침 전체 보기</a></li>
@@ -187,10 +187,10 @@ function form(){
   const f=$('#jf'),m=$('#jm');let proof=null;
   $('#lo').addEventListener('click',logout);
   const sum=()=>{const off=f.elements.kind.value==='official',post=f.elements.receive.value==='post';
-    const base=+(off?INFO.fee_black:INFO.fee_red)||0,pf=post?+INFO.post_fee||0:0;
+    const base=+(off?INFO.fee_red:INFO.fee_black)||0,pf=post?+INFO.post_fee||0:0;
     $('#offBox').hidden=!off;$('#addrBox').hidden=!post;
-    $('#jsum').innerHTML=`<h3>${esc(INFO.season||'')} 시즌 멤버십</h3><dl><dt>${off?'BLACK':'RED'} 회비</dt><dd>${feeTxt(base)}</dd>${pf?`<dt>우편 배송비</dt><dd>${won(pf)}</dd>`:''}<dt class="tot">합계</dt><dd class="tot">${feeTxt(base+pf)}</dd></dl>
-      <p style="color:#a1a1a6;font-size:13px;line-height:1.6">${base+pf>0?'신청을 마치면 입금 계좌가 바로 보여요.':'입금할 금액이 없어요. 신청만 하면 돼요.'}${off?' BLACK은 구단 명단 확인까지 1주일 정도 걸려요.':''}</p>`;
+    $('#jsum').innerHTML=`<h3>${esc(INFO.season||'')} 시즌 멤버십</h3><dl><dt>${off?'RED':'BLACK'} 회비</dt><dd>${feeTxt(base)}</dd>${pf?`<dt>우편 배송비</dt><dd>${won(pf)}</dd>`:''}<dt class="tot">합계</dt><dd class="tot">${feeTxt(base+pf)}</dd></dl>
+      <p style="color:#a1a1a6;font-size:13px;line-height:1.6">${base+pf>0?'신청을 마치면 입금 계좌가 바로 보여요.':'입금할 금액이 없어요. 신청만 하면 돼요.'}${off?' RED는 구단 명단 확인까지 1주일 정도 걸려요.':''}</p>`;
     $('#jsub').textContent=base+pf>0?'신청하고 입금 계좌 보기':'신청하기'};
   if(+INFO.post_fee>0)$('#postFeeTxt').textContent=`배송비 ${won(INFO.post_fee)}이 더해져요.`;
   f.addEventListener('change',e=>{if(['kind','receive'].includes(e.target.name))sum();m.hidden=true});sum();
