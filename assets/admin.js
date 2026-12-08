@@ -355,7 +355,7 @@ $('#vlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
 /* ---------- members (board) ---------- */
 const badge=b=>b?`<i class="bdg b-${String(b).toLowerCase()}">${b==='EXPIRED'?'만료':esc(b)}</i>`:'<span class="sub">-</span>';
 const SEASON_END='2027-05-31';
-const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 자체 멤버십'],['GOLD','GOLD · VIP'],['STAFF','STAFF · 운영진']];
+const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 서포터즈 멤버십'],['GOLD','GOLD · VIP'],['STAFF','STAFF · 운영진']];
 const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infinity$/i.test(m.banned_until)||new Date(m.banned_until).getFullYear()>9000?'영구 정지':`${ftime(m.banned_until)}까지 정지`;
 let REQ=[],MEM=[],REP=[],WORDS=[];
 async function loadRequests(){
@@ -591,7 +591,7 @@ function drawApps(){
       cancelled:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`,
       rejected:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`}[x.status]||'';
     return `<article class="rq ap st-${x.status}" data-id="${x.id}">
-      <header><span class="ast">${AST[x.status]||esc(x.status)}</span><span class="tag ${off?'t-red':'t-black'}">${off?'RED · 구단 공식':'BLACK · 자체 멤버십'}</span>
+      <header><span class="ast">${AST[x.status]||esc(x.status)}</span><span class="tag ${off?'t-red':'t-black'}">${off?'RED · 구단 공식':'BLACK · 서포터즈 멤버십'}</span>
         <b>${esc(x.name_ko)}</b><span class="sub">${esc(x.name_en)}</span><b class="fee">${won(x.fee)}</b><time class="sub">${ftime(x.created_at)} 신청</time></header>
       <dl><dt>생년월일</dt><dd>${fdate(x.birth)}</dd><dt>휴대전화</dt><dd><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></dd><dt>응원 선수</dt><dd>${esc(x.player)}</dd>
         <dt>카드 받기</dt><dd>${x.receive==='post'?`우편 · ${esc(x.zip||'')} ${esc(x.address||'')}`:'대면 수령'}</dd>

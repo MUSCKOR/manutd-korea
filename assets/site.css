@@ -676,6 +676,9 @@ footer{background:var(--tile);color:var(--mute);font-size:14px;padding:56px var(
 .jsum dt{color:#c7c7cc}.jsum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .jsum .tot{border-top:1px solid rgba(255,255,255,.18);padding-top:12px;margin-top:4px;font-weight:800;font-size:20px}
 .jsum .btn{width:100%;margin-top:6px}
+.jsum .jsn{color:#a1a1a6;font-size:13px;line-height:1.6}
+/* RED application: the fee box turns club red */
+.jsum.red{background:#da291c}.jsum.red h3,.jsum.red .jsn{color:rgba(255,255,255,.8)}.jsum.red dt{color:rgba(255,255,255,.88)}.jsum.red .tot{border-top-color:rgba(255,255,255,.35)}
 .jwho{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--tile);border-radius:6px;padding:12px 16px;font-size:14px}
 .jwho button{border:0;background:none;color:var(--mute);font:inherit;text-decoration:underline;cursor:pointer}
 .jtrack{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}

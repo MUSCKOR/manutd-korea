@@ -80,7 +80,7 @@ function statusView(a){
     </div>`:''}
     ${a.status==='issued'&&a.member_no?`<div class="jbank"><span class="sub">내 멤버십 번호</span><div class="acc">${esc(a.member_no)}</div><p class="sub">회원 게시판에서는 이 번호의 가운데 4자리로 회원 확인을 해요.</p></div>`:''}
     <dl class="jrow">
-      <dt>신청 유형</dt><dd>${off?'RED · 구단 공식 멤버십 회원':'BLACK · 자체 멤버십'}</dd>
+      <dt>신청 유형</dt><dd>${off?'RED · 구단 공식 회원':'BLACK · 공식 서포터즈 멤버십'}</dd>
       <dt>이름</dt><dd>${esc(a.name_ko)} · ${esc(a.name_en)}</dd>
       <dt>응원하는 선수</dt><dd>${esc(a.player)}</dd>
       <dt>카드 받기</dt><dd>${a.receive==='post'?'우편':'대면 수령'}</dd>
@@ -122,8 +122,8 @@ function form(){
     ${last&&last.status==='rejected'?`<p class="cmsg err">지난 신청은 반려됐어요${last.message?`: ${esc(last.message)}`:''}. 내용을 고쳐서 다시 신청해 주세요.</p>`:''}
     <fieldset class="jfs"><legend>신청 유형<small>카드 등급이 이걸로 정해져요.</small></legend>
       <div class="jkind" role="radiogroup">
-        <label><input type="radio" name="kind" value="official" ${last&&last.kind==='official'?'checked':''}><b><i>RED</i>구단 공식 멤버십 가입 인증자</b><span>맨유 구단 공식 멤버십(Official · Premium) 회원. 증빙을 올리고 RED 카드를 받아요.</span></label>
-        <label><input type="radio" name="kind" value="new" ${last&&last.kind==='official'?'':'checked'}><b><i class="k">BLACK</i>자체 멤버십 가입 신청자</b><span>구단 공식 멤버십이 없어도 누구나. 서포터즈 자체 멤버십(BLACK) 카드를 받아요.</span></label>
+        <label><input type="radio" name="kind" value="new" ${last&&last.kind==='official'?'':'checked'}><b><i class="k">BLACK</i>공식 서포터즈 멤버십</b><span>맨유를 응원한다면 누구나. 대한민국 공식 서포터즈와 함께하는 기본 멤버십으로, BLACK 카드를 받아요.</span></label>
+        <label><input type="radio" name="kind" value="official" ${last&&last.kind==='official'?'checked':''}><b><i>RED</i>구단 공식 회원이라면</b><span>이미 맨유 구단 공식 멤버십(Official · Premium)에 가입했다면 증빙만 보여 주세요. ${+INFO.fee_red?'서포터즈와 함께하고':'회비 없이 서포터즈와 함께하고'} RED 카드를 받아요.</span></label>
       </div>
       <div id="offBox" hidden>
         <div class="jnote"><b>RED는 구단 공식 멤버십 증빙이 필요해요.</b><br>구단 명단은 매주 금요일에 업데이트돼서, 확인까지 1주일 정도 걸려요. 구단 멤버십 화면이나 메일을 캡처해서 올려 주세요.</div>
@@ -189,8 +189,8 @@ function form(){
   const sum=()=>{const off=f.elements.kind.value==='official',post=f.elements.receive.value==='post';
     const base=+(off?INFO.fee_red:INFO.fee_black)||0,pf=post?+INFO.post_fee||0:0;
     $('#offBox').hidden=!off;$('#addrBox').hidden=!post;
-    $('#jsum').innerHTML=`<h3>${esc(INFO.season||'')} 시즌 멤버십</h3><dl><dt>${off?'RED':'BLACK'} 회비</dt><dd>${feeTxt(base)}</dd>${pf?`<dt>우편 배송비</dt><dd>${won(pf)}</dd>`:''}<dt class="tot">합계</dt><dd class="tot">${feeTxt(base+pf)}</dd></dl>
-      <p style="color:#a1a1a6;font-size:13px;line-height:1.6">${base+pf>0?'신청을 마치면 입금 계좌가 바로 보여요.':'입금할 금액이 없어요. 신청만 하면 돼요.'}${off?' RED는 구단 명단 확인까지 1주일 정도 걸려요.':''}</p>`;
+    $('#jsum').classList.toggle('red',off);$('#jsum').innerHTML=`<h3>${esc(INFO.season||'')} 시즌 멤버십</h3><dl><dt>${off?'RED':'BLACK'} 회비</dt><dd>${feeTxt(base)}</dd>${pf?`<dt>우편 배송비</dt><dd>${won(pf)}</dd>`:''}<dt class="tot">합계</dt><dd class="tot">${feeTxt(base+pf)}</dd></dl>
+      <p class="jsn">${base+pf>0?'신청을 마치면 입금 계좌가 바로 보여요.':'입금할 금액이 없어요. 신청만 하면 돼요.'}${off?' RED는 구단 명단 확인까지 1주일 정도 걸려요.':''}</p>`;
     $('#jsub').textContent=base+pf>0?'신청하고 입금 계좌 보기':'신청하기'};
   if(+INFO.post_fee>0)$('#postFeeTxt').textContent=`배송비 ${won(INFO.post_fee)}이 더해져요.`;
   f.addEventListener('change',e=>{if(['kind','receive'].includes(e.target.name))sum();m.hidden=true});sum();
@@ -258,7 +258,7 @@ function findAddr(){
       d.close();f.elements.address.focus();const v=f.elements.address.value;f.elements.address.setSelectionRange(v.length,v.length)}}).embed($('#addrBoxIn'));
   };
   if(window.daum&&daum.Postcode)return run();
-  const s=document.createElement('script');s.src='https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
+  const s=document.createElement('script');s.src='https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js';
   s.onload=run;s.onerror=()=>toast('주소 찾기를 열지 못했어요. 직접 적어 주세요.',1);document.head.appendChild(s);
 }
 
