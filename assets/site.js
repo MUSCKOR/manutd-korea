@@ -188,7 +188,7 @@ const draw={
     const all=C.events||[],evs=[...all.filter(e=>e.status==='upcoming').sort((a,b)=>a.date.localeCompare(b.date)),...all.filter(e=>e.status!=='upcoming').sort((a,b)=>b.date.localeCompare(a.date))];
     const byId=Object.fromEntries((C.posts||[]).map(p=>[p.id,p]));let media=[];
     /* "2번째 단체관람": count each kind of event in date order */
-    const nth={};for(const e of [...all].filter(e=>e.status!=='upcoming').sort((a,b)=>a.date.localeCompare(b.date))){const t=e.type||'행사';nth[t]=(nth[t]||0)+1;e._n=nth[t]}
+    const nth={};for(const e of [...all].filter(e=>e.status!=='upcoming').sort((a,b)=>a.date.localeCompare(b.date))){const t=e.type||'행사';if(t==='행사')continue;nth[t]=(nth[t]||0)+1;e._n=nth[t]}  /* plain 행사 gets no number */
     const card=e=>{const d=ymd(e.date),up=e.status==='upcoming',m=up?null:matchFor(e);
       const g=[],cells=[];
       if(e.youtube)g.push(ytCard(e.youtube));
