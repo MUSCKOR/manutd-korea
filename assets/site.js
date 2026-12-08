@@ -10,7 +10,8 @@ const page=document.body.dataset.page;
 if(/\.html$/.test(location.pathname))history.replaceState(null,'',location.pathname.replace(/(index)?\.html$/,'')+location.search+location.hash);
 /* lazy photos fade in once loaded instead of popping in over the grey box (css: img[loading=lazy]).
    Every img is handled when it enters the page, so none can stay hidden. */
-(()=>{const done=i=>i.classList.add('ld');
+(()=>{document.documentElement.classList.add('lzf');  /* the fade-in only applies on pages that run this script (admin has its own) */
+const done=i=>i.classList.add('ld');
   const watch=i=>{if(i.loading!=='lazy'||i.classList.contains('ld'))return;if(i.complete)done(i);else{i.addEventListener('load',()=>done(i),{once:true});i.addEventListener('error',()=>done(i),{once:true})}};
   const scan=n=>{if(n.nodeType!==1)return;if(n.tagName==='IMG')watch(n);else n.querySelectorAll('img[loading=lazy]').forEach(watch)};
   scan(document.body);new MutationObserver(ms=>{for(const m of ms){for(const n of m.addedNodes)scan(n);if(m.type==='attributes')watch(m.target)}})
@@ -169,7 +170,7 @@ const draw={
     const ev=[...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(ev)$('#tView').innerHTML=`<div class="ph"><img src="${pic(ev.cover||ev.poster)}" alt="" loading="lazy"></div><div class="in"><span class="eyebrow">Events</span><h3>${esc(ev.title)}</h3><p>${fdate(ev.date)}${ev.opponent?` · vs ${esc(ev.opponent)}`:''}</p><span class="go">지난 행사 모두 보기 →</span></div>`;
     const iv=[...(C.interviews||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
-    if(iv)$('#tIv').innerHTML=`<div class="ph"><img src="${pic(iv.img||iv.id)}" alt="" loading="lazy"></div><div class="in"><span class="eyebrow">Red Connection</span><h3>${esc(iv.guest)}</h3><p class="clamp2">${esc(iv.text)}</p><span class="go">레드 커넥션 보기 →</span></div>`;
+    if(iv)$('#tIv').innerHTML=`<div class="ph"><img src="${pic(iv.img||iv.id)}" alt="" loading="lazy"></div><div class="in"><span class="eyebrow">Red Devil Connection</span><h3>${esc(iv.guest)}</h3><p class="clamp2">${esc(iv.text)}</p><span class="go">레드 데빌 커넥션 보기 →</span></div>`;
     const ps=partners();
     if(ps.length){$('#pstrip').hidden=false;$('#plogos').innerHTML=ps.map(p=>`<a href="${url(p.url)}" target="_blank" rel="noopener" title="${esc(p.name)}">${logo(p)}<span>${esc(p.name)}</span></a>`).join('')+`<a class="more" href="/partners">파트너 모두 보기 →</a>`}
   },
@@ -179,7 +180,7 @@ const draw={
     const paint=()=>{list=POSTS.filter(p=>cur==='전체'||p.category===cur);ch.innerHTML=cats.map(c=>`<button type="button" aria-pressed="${c===cur}" data-c="${esc(c)}">${esc(c)}<span>${c==='전체'?POSTS.length:POSTS.filter(p=>p.category===c).length}</span></button>`).join('');grid.innerHTML=list.map(postCard).join('')||'<p class="empty">게시물이 없어요.</p>'};
     ch.addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=b.dataset.c;paint()}});
     grid.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openPost(list[+b.dataset.i])});paint();
-    /* Red Connection: the interview series sits on top of the news page */
+    /* Red Devil Connection: the interview series sits on top of the news page */
     const iv=[...(C.interviews||[])].sort((a,b)=>a.date.localeCompare(b.date)).map((r,i)=>({...r,ep:i+1})).reverse();
     $('#ivs').innerHTML=iv.map(r=>`<a class="iv" href="${IG}reel/${encodeURIComponent(r.id)}/" target="_blank" rel="noopener"><div class="ph"><img src="${pic(r.img||r.id)}" alt="${esc(r.guest)} 인터뷰" loading="lazy"></div><div><span class="ep">EP.${p2(r.ep)}</span><h3>${esc(r.guest)}</h3><p class="clamp3">${esc(r.text)}</p><div class="meta"><span>${fdate(r.date)}</span><span class="more">영상 보기 ↗</span></div></div></a>`).join('')||'<p class="empty">곧 첫 인터뷰가 올라와요.</p>';
   },

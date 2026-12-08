@@ -161,7 +161,7 @@
 .wd{display:inline-flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:4px;background:var(--bg);font-size:14px;font-weight:600}
 .wd button{width:22px;height:22px;border-radius:50%;border:0;background:var(--tile);color:var(--mute);cursor:pointer;line-height:1}
 .wd button:hover{background:#c4161c;color:#fff}
-@media(max-width:760px){.rq dl{grid-template-columns:auto 1fr}.mxg{grid-template-columns:minmax(0,1fr)}.mtbl th:nth-child(4),.mtbl td:nth-child(4),.mtbl th:nth-child(5),.mtbl td:nth-child(5){display:none}}
+@media(max-width:760px){.rq dl{grid-template-columns:auto 1fr}.mxg{grid-template-columns:minmax(0,1fr)}.mtbl th:nth-child(4),.mtbl td:nth-child(4),.mtbl th:nth-child(5),.mtbl td:nth-child(5),.mtbl th:nth-child(6),.mtbl td:nth-child(6){display:none}}
 /* membership applications (v8) */
 .cfgb{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:14px 20px;border-radius:6px;background:var(--bg);font-size:14px;color:var(--mute)}
 .cfgb b:first-child{display:inline-flex;align-items:center;gap:8px;color:var(--ink);font-size:15px}
@@ -233,3 +233,22 @@
 .mwho{display:flex;align-items:center;gap:12px;min-width:0}
 .mav{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;overflow:hidden;background:var(--ink);color:var(--bg);font-weight:800;font-size:15px;line-height:1}
 .mav img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* v13: member list filters, photo review, UNITED check */
+.b-none{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+#mfilter{margin:20px 0 16px}
+.mtbl small.redt{font-weight:600}
+.uout{border:1px solid var(--line);border-left:3px solid var(--ink);padding:16px 20px;margin:0 0 32px;display:grid;gap:6px;font-size:15px}
+.uout .good b{color:var(--win)}.uout .bad b{color:var(--redt)}
+.uout p b{margin-right:8px}
+.pqh{margin:-4px 0 16px;font-size:14px}
+.pq{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
+.pq>.empty{grid-column:1/-1}
+.pqi{margin:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.pqi>a{display:block;aspect-ratio:1;background:var(--tile)}
+.pqi img{width:100%;height:100%;object-fit:cover}
+.pqi figcaption{padding:10px 12px 0;display:grid;gap:2px;font-size:14px;line-height:1.35}
+.pqi figcaption b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pqi figcaption small{font-size:12px}
+.pqa{display:flex;gap:6px;padding:10px 12px 12px;margin-top:auto}
+.pqa .mbtn{flex:1}.mtbl td:nth-child(6){white-space:nowrap}

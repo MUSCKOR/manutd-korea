@@ -49,7 +49,7 @@ async function start(){
   if(ok!==true){gate(`${session.user.email} 계정은 관리자로 등록되어 있지 않아요.`,{other:true});return}
   me=session.user;$('#gate').hidden=true;$('#tabs').hidden=$('#who').hidden=false;$('#whoMail').textContent=me.email;
   drawLinks();
-  await Promise.all([loadNews(),loadInq(),loadVoc(),loadRequests(),loadReports(),loadApps()]);
+  await Promise.all([loadNews(),loadInq(),loadVoc(),loadRequests(),loadReports(),loadApps(),loadPhotos()]);
   route();
 }
 addEventListener('hashchange',()=>me&&route());
@@ -360,7 +360,7 @@ let REQ=[],MEM=[],REP=[],WORDS=[];
 async function loadRequests(){
   const {data,error}=await sb.from('board_requests').select('*').eq('status','pending').order('created_at');
   if(error){console.warn(error);$('#rlist').innerHTML=`<p class="empty">신청을 불러오지 못했어요. 게시판 SQL(002)을 실행했는지 확인해 주세요.</p>`;return}
-  REQ=data;$('#memN').hidden=!REQ.length;$('#memN').textContent=REQ.length;$('#reqCount').textContent=REQ.length?REQ.length+'건':'';
+  REQ=data;memDot();$('#reqCount').textContent=REQ.length?REQ.length+'건':'';
   $('#rlist').innerHTML=REQ.map(r=>`<article class="rq" data-id="${r.id}">
     <header><b>${esc(r.nickname||'(별명 없음)')}</b><span class="sub">${esc(r.provider==='kakao'?'카카오':r.provider==='google'?'구글':r.provider||'')}${r.email?' · '+esc(r.email):''}</span><time class="sub">${ftime(r.created_at)} 신청</time></header>
     <dl>${r.name&&r.name!=='-'?`<dt>이름</dt><dd>${esc(r.name)}</dd>`:''}<dt>멤버십 번호</dt><dd>${/^\d{4}$/.test(r.member_no)?`XXXX-<b>${esc(r.member_no)}</b>-2026`:esc(r.member_no)}</dd><dt>생년월일</dt><dd>${esc(r.birth?fdate(r.birth):'-')}</dd></dl>${r.note?`<p class="sub">${esc(r.note)}</p>`:''}
@@ -382,31 +382,98 @@ $('#rlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
   toast(args.p_ok?'승인했어요. 회원에게 알림이 갔어요.':'반려했어요.');loadRequests();loadMembers();
 });
 
+const APP_ST={wait:'입금 대기',paid:'입금 확인',approved:'승인',issued:'카드 발급',cancelled:'취소',rejected:'반려'};
+const avUrl=a=>`${SUPA_URL}/storage/v1/object/public/avatar/${a}`;
+const banned=m=>!!banText(m);
+/* filters: what the admin wants to find most — people who signed up but hold no membership */
+const MFIL=[['all','전체',()=>true],['none','멤버십 없음',m=>!m.tier&&!m.is_staff],['applied','신청 중',m=>!m.tier&&['wait','paid','approved'].includes(m.app_status)],
+  ['RED','RED',m=>m.badge==='RED'],['BLACK','BLACK',m=>m.badge==='BLACK'],['GOLD','GOLD',m=>m.badge==='GOLD'],['STAFF','STAFF',m=>m.badge==='STAFF'],
+  ['EXPIRED','만료',m=>m.badge==='EXPIRED'],['ban','정지',banned],['flag','확인 필요',m=>!!m.nick_flag||!!m.avatar_new]];
+let mf='all';
 async function loadMembers(){
   const {data,error}=await sb.from('board_members').select('*').order('created_at',{ascending:false});
-  if(error){console.warn(error);$('#mbody').innerHTML='<tr><td colspan="8" class="empty">회원 목록을 불러오지 못했어요.</td></tr>';return}
-  MEM=data;drawMembers();
+  if(error){console.warn(error);$('#mbody').innerHTML='<tr><td colspan="9" class="empty">회원 목록을 불러오지 못했어요.</td></tr>';return}
+  MEM=data;drawMembers();loadPhotos();
+}
+const ago=t=>{if(!t)return '접속 기록 없음';const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'오늘 접속':d<30?`${d}일 전 접속`:`${fdate(t)} 접속`};
+function memCell(m){
+  if(m.badge&&m.badge!=='EXPIRED')return badge(m.badge);
+  const st=m.app_status?`<br><small class="sub">신청: ${esc(APP_ST[m.app_status]||m.app_status)}${m.app_kind?` · ${m.app_kind==='official'?'BLACK':'RED'}`:''}</small>`:'<br><small class="sub">신청 안 함</small>';
+  return (m.badge==='EXPIRED'?badge(m.badge):'<i class="bdg b-none">없음</i>')+st;
 }
 function drawMembers(){
   const q=($('#msearch').value||'').trim().toLowerCase();
-  const list=MEM.filter(m=>!q||[m.nickname,m.member_name,m.email,m.member_no].some(v=>String(v||'').toLowerCase().includes(q)));
-  $('#mbody').innerHTML=list.map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(`${SUPA_URL}/storage/v1/object/public/avatar/${m.avatar}`)}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:''}</span></span></td><td>${badge(m.badge)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td>${esc(m.member_no||'-')}</td>
+  const fil=(MFIL.find(f=>f[0]===mf)||MFIL[0])[2];
+  $('#mfilter').innerHTML=MFIL.map(([k,t,fn])=>{const n=MEM.filter(fn).length;return k!=='all'&&!n&&k!==mf?'':`<button type="button" aria-pressed="${k===mf}" data-f="${k}">${t}<span>${n}</span></button>`}).join('');
+  const list=MEM.filter(fil).filter(m=>!q||[m.nickname,m.member_name,m.email,m.member_no].some(v=>String(v||'').toLowerCase().includes(q)));
+  $('#memCount').textContent=MEM.length?MEM.length+'명':'';
+  $('#mbody').innerHTML=list.map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(avUrl(m.avatar))}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.admin_account?' <i class="bdg b-staff">운영진</i>':''}${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:''}${m.nick_flag?`<br><small class="redt">별명에 금지어 “${esc(m.nick_flag)}”</small>`:''}${m.avatar_new?'<br><small class="redt">새 프로필 사진 확인 전</small>':''}</span></span></td>
+    <td>${memCell(m)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td>${esc(m.member_no||'-')}</td>
     <td><span class="sub">${esc(m.provider==='kakao'?'카카오':m.provider==='google'?'구글':m.provider||'-')}</span>${m.email?`<br><small class="sub">${esc(m.email)}</small>`:''}</td>
+    <td>${fdate(m.created_at)} 가입<br><small class="sub">${esc(ago(m.last_login))}</small></td>
     <td>${m.posts} · ${m.comments}</td><td>${m.warnings?`경고 ${m.warnings}`:''}${m.warnings&&banText(m)?'<br>':''}${banText(m)?`<b class="redt">${esc(banText(m))}</b>`:''}${!m.warnings&&!banText(m)?'<span class="sub">-</span>':''}</td>
-    <td><button type="button" class="mbtn" data-op="open" aria-expanded="false">관리</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">해당하는 회원이 없어요.</td></tr>';
+    <td><button type="button" class="mbtn" data-op="open" aria-expanded="false">관리</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">해당하는 회원이 없어요.</td></tr>';
 }
 $('#msearch').addEventListener('input',drawMembers);
+$('#mfilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){mf=b.dataset.f;drawMembers()}});
+
+/* photo review: new profile photos and board photos wait here until someone looks at them */
+let PQ={avatars:[],posts:[]};
+const memDot=()=>{const n=REQ.length+PQ.avatars.length+PQ.posts.length;$('#memN').hidden=!n;$('#memN').textContent=n};
+async function loadPhotos(){
+  const {data,error}=await sb.rpc('board_photo_queue');
+  if(error){console.warn(error);$('#pq').innerHTML='<p class="empty">사진 목록을 불러오지 못했어요. SQL 008을 실행했는지 확인해 주세요.</p>';return}
+  PQ=data||{avatars:[],posts:[]};const n=PQ.avatars.length+PQ.posts.length;
+  $('#photoCount').textContent=n?n+'장':'';memDot();
+  $('#pq').innerHTML=[...PQ.avatars.map(a=>`<figure class="pqi" data-kind="avatar" data-id="${esc(a.id)}"><a href="${esc(avUrl(a.avatar))}" target="_blank" rel="noopener"><img src="${esc(avUrl(a.avatar))}" alt="${esc(a.nickname||'회원')} 프로필 사진"></a>
+      <figcaption><b>${esc(a.nickname||'(별명 없음)')}</b><small class="sub">프로필 사진${a.at?' · '+ftime(a.at):''}</small></figcaption>
+      <div class="pqa"><button type="button" class="mbtn" data-op="ok">괜찮아요</button><button type="button" class="mbtn red" data-op="off">사진 내리기</button></div></figure>`),
+    ...PQ.posts.map(p=>`<figure class="pqi" data-kind="post" data-id="${p.id}"><a href="${esc(p.image)}" target="_blank" rel="noopener"><img src="${esc(p.image)}" alt="${esc(p.title)} 사진"></a>
+      <figcaption><b>${esc(p.title)}</b><small class="sub">${esc(p.nickname||'회원')} · 게시판 · ${ftime(p.created_at)}${p.hidden?' · 가려진 글':''}</small></figcaption>
+      <div class="pqa"><button type="button" class="mbtn" data-op="ok">괜찮아요</button>${p.hidden?'':'<button type="button" class="mbtn red" data-op="hide">글 가리기</button>'}</div></figure>`)].join('')||'<p class="empty">확인할 새 사진이 없어요.</p>';
+}
+$('#pq').addEventListener('click',async e=>{const b=e.target.closest('[data-op]');if(!b)return;const f=b.closest('.pqi'),kind=f.dataset.kind,id=f.dataset.id,op=b.dataset.op;
+  let error,msg;b.disabled=true;
+  if(op==='ok'){({error}=await sb.rpc('board_photo_ok',{p_kind:kind,p_id:id}));msg='확인했어요.'}
+  if(op==='off'){if(!confirm('이 프로필 사진을 내릴까요? 회원에게 알림이 가요.')){b.disabled=false;return}
+    ({error}=await sb.rpc('board_clear_avatar',{p_user:id}));
+    if(!error){const {data:fl}=await sb.storage.from('avatar').list(id,{limit:20});const ps=(fl||[]).map(o=>`${id}/${o.name}`);if(ps.length)await sb.storage.from('avatar').remove(ps)}msg='사진을 내렸어요.'}
+  if(op==='hide'){const r=prompt('글을 가리는 사유를 적어 주세요. 글쓴이에게 알림으로 가요.','부적절한 사진');if(r===null){b.disabled=false;return}
+    ({error}=await sb.rpc('board_mod_post',{p_id:+id,p_action:'hide',p_arg:r.trim()||'부적절한 사진'}));
+    if(!error)({error}=await sb.rpc('board_photo_ok',{p_kind:'post',p_id:id}));msg='글을 가렸어요.'}
+  b.disabled=false;
+  if(error){fail('처리하지 못했어요.',error);return}
+  toast(msg);await loadMembers();
+});
+
+/* UNITED check: is the key in Vault, does UNITED answer, what happened to recent board checks */
+$('#checkUnited').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='점검하는 중…';
+  const {data:c,error}=await sb.rpc('united_check');b.disabled=false;b.textContent='UNITED 연결 점검';
+  const out=$('#unitedOut');out.hidden=false;
+  if(error){out.innerHTML=`<p><b class="redt">점검하지 못했어요.</b> SQL 008을 실행했는지 확인해 주세요.</p>`;console.warn(error);return}
+  const a=c.answer||{};
+  const conn=!c.key?['bad','UNITED 열쇠가 Supabase Vault에 없어요. 그래서 회원 확인이 전부 “확인 기다리는 신청”으로 넘어와요.']
+    :a.error==='http'?['bad',`UNITED가 오류로 대답했어요 (${esc(a.status??'')}). 열쇠 값이 UNITED 쪽과 같은지, UNITED 배포가 살아 있는지 확인해 주세요.`]
+    :a.error==='net'?['bad','UNITED에 닿지 않아요. 잠시 뒤 다시 점검해 주세요.']
+    :a.ok===false&&a.error?['bad',`UNITED가 거절했어요: ${esc(a.error)}. 열쇠 값이 UNITED 쪽과 같은지 확인해 주세요.`]
+    :['good','UNITED와 잘 연결돼 있어요. 테스트 회원(0000)으로 물어봤고 정상으로 대답했어요.'];
+  const ck=Object.entries(c.checks_7d||{}).map(([k,v])=>`${esc(({match:'확인됨',nomatch:'명단과 다름',register_first:'UNITED 카드 미등록',taken:'이미 쓰는 번호',test:'테스트 번호',locked:'잠김','fallback:nokey':'열쇠 없음','fallback:http':'UNITED 오류','fallback:net':'연결 안 됨'})[k]||k)} ${v}건`).join(' · ')||'없음';
+  out.innerHTML=`<p class="${conn[0]}"><b>${conn[0]==='good'?'연결 정상':'연결 문제'}</b> ${conn[1]}</p>
+    <p class="sub">최근 7일 게시판 멤버 확인: ${ck} · 기다리는 신청 ${c.pending}건${c.last_sync?` · 마지막 등급 맞춤 ${ftime(c.last_sync.at)}`:''}</p>
+    <p class="sub">홈페이지 /join 에서 낸 멤버십 신청은 UNITED와 따로예요. '멤버십 신청' 탭에서 '카드 발급'으로 바꾸고 멤버십 번호를 넣어야 게시판 등급이 생겨요.</p>`;
+});
 $('#mbody').addEventListener('click',async e=>{
   const b=e.target.closest('[data-op]');if(!b)return;const tr=b.closest('tr[data-id]')||b.closest('tr.mx').previousElementSibling;const m=MEM.find(x=>x.id===tr.dataset.id);if(!m)return;
   const op=b.dataset.op;
   if(op==='open'){const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('mx')){nx.remove();b.setAttribute('aria-expanded','false');return}
     b.setAttribute('aria-expanded','true');
-    tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="8"><div class="mxg">
+    tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="9"><div class="mxg">
       <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
         <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF</label><button type="button" class="btn sm" data-op="save">저장</button></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
         ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}
-        <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div></div>
+        <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div>
+        <h4>계정</h4>${m.id===me.id?'<p class="sub">지금 로그인한 내 계정이라 지울 수 없어요.</p>':m.admin_account?'<p class="sub">운영진 계정은 여기서 지울 수 없어요.</p>':'<div class="mxf"><button type="button" class="mbtn red" data-op="del">회원 삭제</button><span class="sub">로그인 계정 · 글 · 댓글 · 사진 · 멤버십 신청서가 모두 지워지고 되돌릴 수 없어요.</span></div>'}</div>
       <div><h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
     const [h,s]=await Promise.all([sb.from('board_nick_history').select('*').eq('user_id',m.id).order('at',{ascending:false}),sb.from('board_sanctions').select('*').eq('user_id',m.id).order('at',{ascending:false})]);
     const box=tr.nextElementSibling.querySelector('[data-k=hist]');
@@ -422,6 +489,14 @@ $('#mbody').addEventListener('click',async e=>{
   if(op==='mname'){const nm=v('mname').value.trim();({error}=await sb.rpc('board_set_member_name',{p_user:m.id,p_name:nm||null}));msg=nm?'이름을 저장했어요.':'이름을 비웠어요. 멤버십 신청서 이름이 있으면 그걸 보여 줘요.'}
   if(op==='unphoto'){if(!confirm(`${m.nickname||'회원'}님의 프로필 사진을 내릴까요? 회원에게 알림이 가요.`))return;({error}=await sb.rpc('board_clear_avatar',{p_user:m.id}));
     if(!error){const {data:f}=await sb.storage.from('avatar').list(m.id,{limit:20});const ps=(f||[]).map(o=>`${m.id}/${o.name}`);if(ps.length)await sb.storage.from('avatar').remove(ps)}msg='사진을 내렸어요.'}
+  if(op==='del'){const who=m.nickname||m.email||'이 회원';
+    const typed=prompt(`'${who}' 회원을 완전히 지울까요?\n로그인 계정, 글 · 댓글, 프로필 사진, 멤버십 신청서와 증빙 사진이 모두 지워지고 되돌릴 수 없어요.\n\n지우려면 아래에 삭제 라고 적어 주세요.`);
+    if(typed===null)return;if(typed.trim()!=='삭제'){toast('삭제 라고 적어야 지워져요. 지우지 않았어요.',1);return}
+    b.disabled=true;b.textContent='지우는 중…';
+    /* files first (the database cannot remove stored files by itself), then the account */
+    for(const bk of ['avatar','board','proof']){try{const {data:fl}=await sb.storage.from(bk).list(m.id,{limit:100});const ps=(fl||[]).map(o=>`${m.id}/${o.name}`);if(ps.length)await sb.storage.from(bk).remove(ps)}catch(x){console.warn(bk,x)}}
+    ({error}=await sb.rpc('board_delete_member',{p_user:m.id}));msg=`'${who}' 회원을 지웠어요.`;
+    if(error){b.disabled=false;b.textContent='회원 삭제'}}
   if(op==='unban'){if(!confirm('정지를 풀까요?'))return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'unban',p_days:null,p_reason:null}));msg='정지를 풀었어요.'}
   if(error){fail('처리하지 못했어요.',error);return}
   toast(msg);await loadMembers();
