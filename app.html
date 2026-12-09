@@ -7,35 +7,51 @@
 <meta name="robots" content="noindex,nofollow">
 <meta http-equiv="Content-Security-Policy" content="frame-src https://script.google.com https://*.googleusercontent.com">
 <script>if (window.top !== window.self) window.top.location = location.href;</script>
-<meta name="theme-color" content="#1B1B1F">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=block">
+<link rel="preload" as="image" href="https://united.musc.kr/crest.png">
 <style>
-  /* 홈 화면에 추가한 musc.kr 안에서 UNITED를 여는 화면. 주소창이 없어서 왼쪽 아래에 뒤로 가기 버튼을 둬요. */
-  html,body{margin:0;height:100%;background:#1B1B1F;color:#fff;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
-  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .35s}
+  /* UNITED 회원 앱(구글 Apps Script)을 united.musc.kr 주소로 보여 주는 껍데기 페이지.
+     첫 화면은 앱 안의 인트로(shed/Index.html #intro)와 크기 · 위치 · 글꼴이 똑같아서, 앱이 열리며 겹쳐도 화면이 튀지 않아요.
+     인트로 모양을 바꾸면 여기 .splash 도 같이 바꿔 주세요. (united.musc.kr 껍데기와 같은 모양)
+     홈 화면에 추가한 musc.kr 에는 주소창이 없어서 왼쪽 아래에 뒤로 가기 버튼을 둬요. */
+  html,body{margin:0;height:100%;background:#fff;color:#1d1d1f;font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .45s}
   iframe.on{opacity:1}
-  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:22px;padding:24px;text-align:center;transition:opacity .35s}
+  .splash{position:fixed;inset:0;display:grid;place-items:center;align-content:center;padding:24px;text-align:center;background:#fff;transition:opacity .45s}
   .splash.off{opacity:0;pointer-events:none}
-  .splash img{width:clamp(132px,36vw,184px);height:auto;aspect-ratio:1;border-radius:50%;margin-bottom:6px;animation:b 1.6s ease-in-out infinite}
-  .splash b{font:800 clamp(30px,8vw,38px)/1 system-ui,sans-serif;letter-spacing:.18em}
-  .splash small{color:#98989d;font-size:15px;margin-top:-6px}
-  .help{margin-top:8px;font-size:14px;color:#98989d;opacity:0;transition:opacity .4s}
-  .help.on{opacity:1}
-  .help a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  .in-crest{width:72px;height:72px;display:block}
+  .in-word{margin-top:20px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:36px;line-height:1;letter-spacing:.06em;color:#1d1d1f}
+  .in-sub{margin-top:10px;font-size:15px;font-weight:500;color:#6e6e73;word-break:keep-all}
+  .in-bar{margin-top:32px;width:160px;height:2px;background:#d2d2d7;overflow:hidden}
+  .in-bar i{display:block;height:100%;width:38%;background:#1d1d1f;animation:inRun 1.25s ease-in-out infinite}
+  .in-msg{margin-top:14px;min-height:1.4em;font-size:14px;color:#6e6e73}
+  .splash>*{opacity:0;animation:inUp .5s ease-out forwards}
+  .splash>.in-word{animation-delay:.05s}.splash>.in-sub{animation-delay:.1s}.splash>.in-bar,.splash>.in-msg{animation-delay:.15s}
+  /* 8초가 지나도 안 열리면: 아래쪽에 바로 열기 (가운데 배치는 그대로) */
+  .splash>.help{position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));margin:0;font-size:14px;color:#6e6e73;opacity:0;animation:none;transition:opacity .4s;pointer-events:none}
+  .splash>.help.on{opacity:1;pointer-events:auto}
+  .help a{color:#1d1d1f;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+  @keyframes inUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes inRun{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+  @media (prefers-reduced-motion:reduce){.in-bar i{animation:none}.splash>*{animation-duration:.01s;animation-delay:0s}}
   .backb{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:10;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(29,29,31,.72);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 6px 18px -6px rgba(0,0,0,.45)}
   .backb svg{width:20px;height:20px}
   .backb:active{transform:scale(.94)}
-  @keyframes b{50%{transform:scale(.94);opacity:.8}}
-  @media(prefers-reduced-motion:reduce){.splash img{animation:none}}
 </style>
 </head>
 <body>
-<div class="splash" id="splash" role="status">
-  <img src="/assets/logo-red.webp" alt="" width="184" height="184">
-  <b>UNITED</b>
-  <small>공식 서포터즈 회원 앱</small>
-  <p class="help" id="help">화면이 열리지 않나요? <a id="direct" href="https://united.musc.kr">바로 열기</a></p>
+<div class="splash" id="splash" role="status" aria-live="polite">
+  <img class="in-crest" src="https://united.musc.kr/crest.png" alt="" width="72" height="72">
+  <div class="in-word">UNITED</div>
+  <div class="in-sub">대한민국 맨체스터 유나이티드 공식 서포터즈</div>
+  <div class="in-bar" aria-hidden="true"><i></i></div>
+  <div class="in-msg">연결하는 중</div>
+  <p class="help" id="help">화면이 열리지 않나요? <a id="direct" href="#">바로 열기</a></p>
 </div>
 <iframe id="app" title="UNITED" allow="clipboard-write; web-share"></iframe>
 <button class="backb" id="back" type="button" aria-label="홈페이지로 돌아가기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -46,9 +62,38 @@
   var q = /^\?tab=(membership|matchday)$/.test(location.search) ? location.search : '';
   var app = document.getElementById('app'), splash = document.getElementById('splash');
   document.getElementById('direct').href = 'https://united.musc.kr/' + q;
-  app.addEventListener('load', function () { app.classList.add('on'); splash.classList.add('off'); });
+  // 앱이 글꼴 · 엠블럼까지 다 받은 뒤 보내는 신호(united: 'ready')를 받으면 바꿔요 → 글자가 커지거나 바뀌며 튀지 않아요.
+  // 신호가 없는 예전 앱이면 화면이 열리고 4초 뒤에 그냥 바꿔요.
+  var shown = false, fallback = 0;
+  function show() { if (shown) return; shown = true; clearTimeout(fallback); app.classList.add('on'); splash.classList.add('off'); }
+  // 앱이 "이 휴대폰에 기억"하는 값(티켓 확인 이름 · 뒷번호 등)은 여기 united.musc.kr 에 보관해요.
+  // 앱은 다른 주소(구글) 안에서 열려서, 휴대폰 브라우저가 그쪽 저장을 막거나 지우기 때문이에요.
+  var PRE = 'united:', MAXK = 20, MAXV = 2048;
+  function storeAll() {
+    var out = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(PRE + 'shed.') === 0) out[k.slice(PRE.length)] = JSON.parse(localStorage.getItem(k)); } } catch (er) {}
+    return out;
+  }
+  window.addEventListener('message', function (e) {
+    if (!(e.origin === 'https://script.google.com' || /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.united === 'ready') show();
+    else if (d.united === 'getStore' && e.source) e.source.postMessage({ united: 'store', data: storeAll() }, e.origin);
+    else if (d.united === 'set' && typeof d.key === 'string' && /^shed\.[\w.-]{1,40}$/.test(d.key)) {
+      try {
+        if (d.value === null || d.value === undefined) { localStorage.removeItem(PRE + d.key); return; }
+        var v = JSON.stringify(d.value);
+        if (v.length > MAXV) return;
+        if (!(d.key in storeAll()) && Object.keys(storeAll()).length >= MAXK) return;
+        localStorage.setItem(PRE + d.key, v);
+      } catch (er) {}
+    }
+  });
+  app.addEventListener('load', function () { if (!shown) fallback = setTimeout(show, 4000); });
   setTimeout(function () { document.getElementById('help').classList.add('on'); }, 8000);
-  app.src = EXEC + q;
+  // shell=1: 앱이 "껍데기에서 열렸다"는 걸 알고, 인트로를 움직임 없이 바로 띄워 이 화면과 바로 이어지게 해요.
+  app.src = EXEC + q + (q ? '&' : '?') + 'shell=1';
   document.getElementById('back').addEventListener('click', function () {
     var same = document.referrer && document.referrer.indexOf(location.origin) === 0;
     if (history.length > 1 && same) history.back(); else location.href = '/';
