@@ -109,6 +109,15 @@ def schedule():
 def main():
     data = {"updated": datetime.now(timezone.utc).isoformat(timespec="minutes"), "source": "ESPN",
             "teamId": TEAM_ID, "standings": standings(), "matches": schedule()}
+    if not data["standings"]["rows"]:
+        raise SystemExit("ESPN 순위가 비어 있어서 지난 파일을 그대로 둬요.")
+    try:  # nothing changed → keep the old file, so the robot makes no commit and no redeploy
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+        if all(old.get(k) == data[k] for k in ("standings", "matches")):
+            print("순위 · 일정 변화 없음 — 파일 그대로")
+            return
+    except (OSError, ValueError):
+        pass
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     played = [m for m in data["matches"] if m["done"]]

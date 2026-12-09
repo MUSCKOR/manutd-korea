@@ -129,9 +129,9 @@ const drawNext=el=>{
     <p class="when">${k.month}월 ${k.day}일 (${k.weekday}) <b>${k.hour}:${k.minute}</b><span>${esc(nx.venue)} · ${h?'홈':'원정'} · 현지 ${u.hour}:${u.minute}</span></p>
     <div class="cd" id="cd" aria-label="킥오프까지 남은 시간"></div>
     <div class="acts">${ev?'<a class="btn" href="/events">단체관람 안내</a>':''}<button class="btn sec2" type="button" id="ical">캘린더에 추가</button></div>`;
-  const t=new Date(nx.date).getTime(),tick=()=>{const c=$('#cd');if(!c)return;let d=Math.max(0,t-Date.now());
-    if(!d){c.innerHTML='<div style="grid-column:1/-1"><b>LIVE</b><span>경기 중이에요</span></div>';return}
-    c.innerHTML=[[864e5,'일'],[36e5,'시간'],[6e4,'분']].map(([q,l])=>{const v=Math.floor(d/q);d-=v*q;return `<div><b>${p2(v)}</b><span>${l}</span></div>`}).join('')};
+  const t=new Date(nx.date).getTime(),set=(c,h)=>{if(c._h!==h){c._h=h;c.innerHTML=h}},tick=()=>{const c=$('#cd');if(!c||document.hidden)return;let d=Math.max(0,t-Date.now());
+    if(!d){set(c,'<div style="grid-column:1/-1"><b>LIVE</b><span>경기 중이에요</span></div>');return}
+    set(c,[[864e5,'일'],[36e5,'시간'],[6e4,'분']].map(([q,l])=>{const v=Math.floor(d/q);d-=v*q;return `<div><b>${p2(v)}</b><span>${l}</span></div>`}).join(''))};
   tick();clearInterval(timer);timer=setInterval(tick,15e3);
   $('#ical').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics(nx)],{type:'text/calendar;charset=utf-8'}));a.download=`manutd-${p2(k.month)}${p2(k.day)}.ics`;document.body.append(a);a.click();a.remove()});
 };
@@ -330,7 +330,7 @@ const session=async()=>{
   if((s.expires_at||0)*1000>Date.now()+60000)return s;
   if(OWN_LOGIN||!s.refresh_token)return null;   /* login lasts an hour; renew it quietly like the admin page does */
   renewing=renewing||fetch(`${SUPA.url}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})})
-    .then(r=>r.ok?r.json():null).then(n=>{if(n&&n.access_token){localStorage.setItem(SESSION_KEY,JSON.stringify(n));return n}return null}).catch(()=>null);
+    .then(r=>{if(r.status===400||r.status===401)localStorage.removeItem(SESSION_KEY);return r.ok?r.json():null}).then(n=>{if(n&&n.access_token){localStorage.setItem(SESSION_KEY,JSON.stringify(n));return n}return null}).catch(()=>null);
   return renewing;
 };
 const authed=(s,path,opt={})=>supa(path,{...opt,headers:{Authorization:`Bearer ${s.access_token}`,...(opt.headers||{})}});
@@ -345,7 +345,7 @@ const acct={box:null,s:null,me:null,open:false,
     /* board / join say when their login or my numbers change */
     addEventListener('musc:me',e=>{const d=e.detail||{};if('me' in d)this.me=d.me;this.load('me' in d)});
     addEventListener('musc:acct-open',()=>{scrollTo({top:0});this.toggle(true)});
-    this.load()},
+    this.load(OWN_LOGIN)},
   async load(haveMe){
     const s=await session();this.s=s;
     if(!s){this.me=null;return this.paint()}
@@ -384,7 +384,12 @@ const acct={box:null,s:null,me:null,open:false,
     el.onclick=e=>{const a=e.target.closest('.acct-ni');if(a&&a.classList.contains('new'))this.read([+a.dataset.id]);this.toggle(false)}},
   read(ids){if(!this.s)return;
     authed(this.s,'rpc/board_read',{method:'POST',keepalive:true,body:JSON.stringify({p_ids:ids})}).catch(()=>{});
-    if(this.me){this.me.unread=ids?Math.max(0,(this.me.unread||0)-ids.length):0}this.paint()},
+    if(this.me){this.me.unread=ids?Math.max(0,(this.me.unread||0)-ids.length):0}
+    /* update what's on screen; reloading the list here could come back before the server saved */
+    const un=(this.me&&this.me.unread)||0,b=this.box&&this.box.querySelector('.acct-b');
+    if(b){const d=b.querySelector('.dot');if(d){if(un)d.textContent=un>99?'99+':un;else d.remove()}b.setAttribute('aria-label',`내 정보${un?` · 새 알림 ${un}개`:''}`)}
+    const p=this.box&&this.box.querySelector('.acct-p');
+    if(p){p.querySelectorAll('.acct-ni.new').forEach(a=>{if(!ids||ids.includes(+a.dataset.id))a.classList.remove('new')});if(!un){const x=p.querySelector('[data-all]');x&&x.remove()}}},
   async logout(){const s=this.s;if(s)await fetch(`${SUPA.url}/auth/v1/logout`,{method:'POST',headers:{apikey:SUPA.key,Authorization:`Bearer ${s.access_token}`}}).catch(()=>{});
     localStorage.removeItem(SESSION_KEY);location.reload()}
 };
@@ -394,6 +399,7 @@ acct.mount();
 const adminTools=async()=>{
   if(OWN_LOGIN)return;
   const s=await session();if(!s)return;
+  const am=(s.user&&s.user.app_metadata)||{};if(!(am.providers||[am.provider]).includes('google'))return;  /* admins always sign in with Google */
   const auth={Authorization:`Bearer ${s.access_token}`};
   const ok=await supa('rpc/is_admin',{method:'POST',headers:auth,body:'{}'}).then(r=>r.ok&&r.json()).catch(()=>false);if(ok!==true)return;
   document.body.classList.add('is-admin');
@@ -410,11 +416,14 @@ const adminTools=async()=>{
 };
 
 /* load, then draw this page */
-const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const needsEspn=['home','matches','events'].includes(page);
-const needsNews=['home','news','events'].includes(page);
-const newsRows=()=>supa('news?select=id,source,type,date,category,title,body,images,pinned,link,link_meta&visible=is.true&order=pinned.desc,sort.desc,date.desc').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
-Promise.allSettled([get('data/club.json'),needsEspn?get('data/espn.json'):Promise.reject(),needsNews?newsRows():Promise.reject()]).then(([c,e,n])=>{
+const newsRows=(q='')=>supa('news?select=id,source,type,date,category,title,body,images,pinned,link,link_meta&visible=is.true&order=pinned.desc,sort.desc,date.desc'+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const clubP=get('data/club.json');
+/* news: the news page needs every row, home only its 3 cards, events only posts its events name that club.json lacks (usually none) */
+const newsP=page==='news'?newsRows():page==='home'?newsRows('&limit=3'):page==='events'?clubP.then(c=>{const have=new Set((c.posts||[]).map(p=>p.id)),miss=[...new Set((c.events||[]).flatMap(e=>e.posts||[]))].filter(id=>!have.has(id));
+  return miss.length?newsRows(`&id=in.(${miss.map(id=>encodeURIComponent(`"${id}"`)).join(',')})`):Promise.reject()}):Promise.reject();
+Promise.allSettled([clubP,needsEspn?get('data/espn.json'):Promise.reject(),newsP]).then(([c,e,n])=>{
   if(c.status==='fulfilled')C=c.value;
   /* news order and visibility come from the admin page; club.json is the fallback */
   POSTS=n.status==='fulfilled'&&n.value.length?n.value.map(fromRow):(C.posts||[]).filter(p=>!(C.hiddenPosts||[]).includes(p.id)).sort((a,b)=>b.date.localeCompare(a.date));

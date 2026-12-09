@@ -51,22 +51,22 @@ async function start(){
   me=session.user;$('#gate').hidden=true;$('#tabs').hidden=$('#who').hidden=false;$('#whoMail').textContent=me.email;
   drawLinks();
   await Promise.all([loadNews(),loadInq(),loadVoc(),loadRequests(),loadReports(),loadApps(),loadPhotos()]);
-  route();
+  route(true);  /* true: those lists were just loaded, don't load them twice */
 }
 addEventListener('hashchange',()=>me&&route());
 
 /* ---------- tabs ---------- */
-function route(){
+function route(first){
   let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(er){}
   let tab=h.split('=')[0]||'news';if(tab==='new'||tab==='edit')tab='news';
   if(!['news','inq','voc','apps','members','board','log','links'].includes(tab))tab='news';
   for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v-'+tab;
   for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.dataset.tab===tab);
   if(tab==='log')loadLog();
-  if(tab==='inq')loadInq();
-  if(tab==='members'){loadRequests();loadMembers()}
-  if(tab==='apps')loadApps();
-  if(tab==='board'){loadReports();loadWords()}
+  if(tab==='inq'&&!first)loadInq();
+  if(tab==='members'){if(!first)loadRequests();loadMembers()}
+  if(tab==='apps'&&!first)loadApps();
+  if(tab==='board'){if(!first)loadReports();loadWords()}
   if(h==='new'){history.replaceState(null,'','#news');openEditor()}
   else if(h.startsWith('edit=')){const n=NEWS.find(x=>x.id===h.slice(5));history.replaceState(null,'','#news');n?openEditor(n):toast('그 소식을 찾지 못했어요.',1)}
 }
@@ -233,9 +233,9 @@ function preview(){
 async function shrink(file){
   let src;
   try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}
-  catch(er){src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('decode'));i.src=URL.createObjectURL(file)})}
+  catch(er){src=await new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};i.src=u})}
   const w0=src.width,h0=src.height,s=Math.min(1,MAX_SIDE/Math.max(w0,h0)),w=Math.round(w0*s),h=Math.round(h0*s);
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);src.close&&src.close();
   let b=await new Promise(r=>c.toBlob(r,'image/webp',.86));
   if(!b||b.type!=='image/webp')b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
   if(!b)throw new Error('encode');return b;
@@ -489,8 +489,10 @@ $('#mbody').addEventListener('click',async e=>{
         <h4>계정</h4>${m.id===me.id?'<p class="sub">지금 로그인한 내 계정이라 지울 수 없어요.</p>':m.admin_account?'<p class="sub">운영진 계정은 여기서 지울 수 없어요.</p>':'<div class="mxf"><button type="button" class="mbtn red" data-op="del">회원 삭제</button><span class="sub">로그인 계정 · 글 · 댓글 · 사진 · 멤버십 신청서가 모두 지워지고 되돌릴 수 없어요.</span></div>'}</div>
       <div><h4>정보</h4><dl class="mxi"><dt>로그인</dt><dd>${esc(prov(m))}${m.email?` · ${esc(m.email)}`:''}</dd><dt>가입</dt><dd>${m.created_at?ftime(m.created_at):'-'}</dd><dt>최근 접속</dt><dd>${m.last_login?`${esc(ago(m.last_login))} <span class="sub">(${ftime(m.last_login)})</span>`:'기록 없음'}</dd><dt>글 · 댓글</dt><dd>글 ${m.posts} · 댓글 ${m.comments}</dd></dl>
         <h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
+    const mx=tr.nextElementSibling;
     const [h,s]=await Promise.all([sb.from('board_nick_history').select('*').eq('user_id',m.id).order('at',{ascending:false}),sb.from('board_sanctions').select('*').eq('user_id',m.id).order('at',{ascending:false})]);
-    const box=tr.nextElementSibling.querySelector('[data-k=hist]');
+    if(!mx||!mx.isConnected)return;  /* closed or redrawn while loading */
+    const box=mx.querySelector('[data-k=hist]');if(!box)return;
     const items=[...(h.data||[]).map(x=>({at:x.at,t:x.old_nick?`별명 ${esc(x.old_nick)} → ${esc(x.new_nick)}`:`별명 ${esc(x.new_nick)}으로 시작`})),
       ...(s.data||[]).map(x=>({at:x.at,t:`${x.kind==='warn'?'경고':x.kind==='ban'?(x.days?x.days+'일 정지':'영구 정지'):'정지 해제'}${x.reason?' · '+esc(x.reason):''} <span class="sub">(${esc(x.actor)})</span>`}))].sort((a,b)=>String(b.at).localeCompare(a.at));
     box.innerHTML=items.map(i=>`<p><time class="sub">${ftime(i.at)}</time> ${i.t}</p>`).join('')||'<p class="sub">아직 기록이 없어요.</p>';

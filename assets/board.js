@@ -14,7 +14,7 @@ const TABS=[['all','전체'],['notice','공지'],['free','자유'],['review','�
 const PER=20,MAX_SIDE=1600;
 const IMG_PREFIX=`${SUPA_URL}/storage/v1/object/public/board/`;
 const AV_PREFIX=`${SUPA_URL}/storage/v1/object/public/avatar/`;
-let ME=null,liveTimer=null,dirty=false,lastHash=location.hash,mustShown=false;
+let ME=null,liveTimer=null,dirty=false,lastHash=location.hash,mustShown=false,NAV=0; /* NAV: 화면을 옮길 때마다 +1 → 늦게 온 응답이 새 화면을 덮지 않게 */
 
 /* ---------- small helpers ---------- */
 const KP=d=>{const o={};for(const p of new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(d)))o[p.type]=p.value;return o};
@@ -22,7 +22,7 @@ const when=d=>{const a=KP(d),b=KP(Date.now());return a.year+a.month+a.day===b.ye
 const full=d=>{const a=KP(d);return `${a.year}.${a.month}.${a.day} ${a.hour}:${a.minute}`};
 const day=d=>{const a=KP(d);return `${+a.month}월 ${+a.day}일`};
 const errText=er=>{const m=String((er&&er.message)||er||'');
-  if(/Failed to fetch|NetworkError|network|Load failed/i.test(m))return '잠시 후 다시 시도해 주세요.';
+  if(/Failed to fetch|NetworkError|network|Load failed/i.test(m))return '인터넷 연결을 확인하고 다시 시도해 주세요.';
   if(/JWT|expired|invalid claim/i.test(m))return '로그인이 끝났어요. 새로고침해 주세요.';
   if(/permission denied|row-level security/i.test(m))return '이 작업을 할 수 있는 권한이 없어요.';
   return m||'잠시 후 다시 시도해 주세요.'};
@@ -171,7 +171,7 @@ addEventListener('hashchange',()=>{
 });
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 function route(){
-  clearInterval(liveTimer);dirty=false;lastHash=location.hash;
+  clearInterval(liveTimer);liveTimer=null;NAV++;dirty=false;lastHash=location.hash;
   if(!ME)return gateLogin();
   if(!ME.nickname)return gateNick();
   if(!ME.reader)return gateMember();
@@ -199,6 +199,7 @@ function meCard(tab){
 
 /* ---------- list ---------- */
 async function list(tab,params){
+  const my=NAV;
   if(!TABS.some(t=>t[0]===tab))tab='all';
   const q=(params.get('q')||'').replace(/[%_*,()\\]/g,' ').trim(),page=Math.max(1,parseInt(params.get('page'))||1);
   app.innerHTML=`<div class="blay"><aside class="bside" aria-label="내 정보">${meCard(tab)}</aside><div class="bmain"><div class="btop">
@@ -218,7 +219,7 @@ async function list(tab,params){
   if(tab!=='best'&&!q)qy=qy.order('pinned',{ascending:false});
   qy=qy.order('id',{ascending:false}).range((page-1)*PER,page*PER-1);
   const [r,live]=await Promise.all([qy,page===1?sb.from('board_posts').select('id,title,comments').eq('live',true).order('id',{ascending:false}).limit(1):Promise.resolve({data:[]})]);
-  const L=$('#blist');if(!L)return;L.removeAttribute('aria-busy');
+  const L=$('#blist');if(!L||my!==NAV)return;L.removeAttribute('aria-busy');
   if(r.error){L.innerHTML=`<p class="empty">${esc(errText(r.error))}</p>`;return}
   const lv=(live.data||[])[0];
   if(lv)$('#blive').innerHTML=`<a class="blive" href="#/p/${lv.id}"><span class="lv">LIVE</span><b>${esc(lv.title||'라이브 스레드')}</b><span class="sub">댓글 ${lv.comments} · 함께 보기 →</span></a>`;
@@ -251,9 +252,10 @@ async function mustRead(){
 
 /* ---------- one post ---------- */
 async function viewPost(id){
-  clearInterval(liveTimer);liveTimer=null;
+  clearInterval(liveTimer);liveTimer=null;const my=NAV;
   app.innerHTML='<div class="bskel tall"></div>';
   const [pr,cr]=await Promise.all([sb.from('board_posts').select('*').eq('id',id).maybeSingle(),loadComments(id)]);
+  if(my!==NAV)return;
   if(pr.error){app.innerHTML=`<p class="empty">${esc(errText(pr.error))}</p>`;return}
   const p=pr.data;
   if(!p){app.innerHTML=`<div class="bgone"><p>글을 찾을 수 없어요. 지워졌거나 볼 수 없는 글이에요.</p><a class="more" href="#/">목록으로 →</a></div>`;return}
@@ -316,7 +318,14 @@ async function viewPost(id){
     if(error){fail(error);return}toast('반영했어요.');viewPost(id);
   });
   bindComments(p);
-  if(p.live)liveTimer=setInterval(async()=>{if(document.hidden)return;const c=await loadComments(id);if(!c.error)drawComments(p,c)},10000);
+  /* 라이브 스레드: 10초마다 새 댓글만 받아 붙이고, 1분마다 한 번 전체를 다시 받아 가림 · 삭제를 반영 */
+  let tick=0;
+  if(p.live)liveTimer=setInterval(async()=>{if(document.hidden||my!==NAV)return;
+    const L=$('#clist');if(!L)return;const prev=L._data||[];
+    if(++tick%6===0){const c=await loadComments(id);if(!c.error&&my===NAV)drawComments(p,c);return}
+    const last=prev.reduce((m,c)=>Math.max(m,c.id),0);
+    const r=await sb.from('board_comments').select('*').eq('post_id',id).gt('id',last).order('id');
+    if(!r.error&&r.data&&r.data.length&&my===NAV)drawComments(p,{data:prev.concat(r.data)})},10000);
 }
 const loadComments=id=>sb.from('board_comments').select('*').eq('post_id',id).order('id');
 function commentBox(p){
@@ -327,7 +336,9 @@ function commentBox(p){
 function drawComments(p,res){
   const L=$('#clist');if(!L)return;
   if(res.error){L.innerHTML=`<p class="sub">${esc(errText(res.error))}</p>`;return}
-  const all=res.data||[],top=all.filter(c=>!c.parent_id),kids=pid=>all.filter(c=>c.parent_id===pid);
+  const all=res.data||[],top=all.filter(c=>!c.parent_id),byParent=new Map();
+  for(const c of all)if(c.parent_id){if(!byParent.has(c.parent_id))byParent.set(c.parent_id,[]);byParent.get(c.parent_id).push(c)}
+  const kids=pid=>byParent.get(pid)||[];
   const one=(c,re)=>`<div class="cm${re?' re':''}${c.hidden?' chid':''}" data-id="${c.id}">
     <div class="cmh">${c.deleted?'<span class="nk gone">삭제됨</span>':av(c.avatar,c.nickname,'xs')+nick(c.nickname,c.badge)}${!c.deleted&&c.nickname===p.nickname&&p.nickname?'<i class="op">글쓴이</i>':''}<time>${esc(when(c.created_at))}</time></div>
     <p>${c.deleted?'<em>삭제된 댓글이에요</em>':c.body===null?'<em>가려진 댓글이에요</em>':autolink(c.body)}</p>
@@ -386,12 +397,12 @@ async function sanction(user,name,kind){
 /* ---------- write / edit ---------- */
 const decode=async file=>{
   try{return await createImageBitmap(file,{imageOrientation:'from-image'})}
-  catch(er){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('decode'));i.src=URL.createObjectURL(file)})}
+  catch(er){return new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('decode'))};i.src=u})}
 };
 async function shrink(file){
   const src=await decode(file);
   const s=Math.min(1,MAX_SIDE/Math.max(src.width,src.height)),w=Math.round(src.width*s),h=Math.round(src.height*s);
-  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h);src.close&&src.close();
   let b=await new Promise(r=>c.toBlob(r,'image/webp',.85));
   if(!b||b.type!=='image/webp')b=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
   if(!b)throw new Error('encode');
@@ -399,9 +410,10 @@ async function shrink(file){
   return b;
 }
 async function editor(id,board){
+  const my=NAV;
   if(!ME.writer){app.innerHTML=`${banners()}<div class="bgone"><p>지금은 글을 쓸 수 없어요.</p><a class="more" href="#/">목록으로 →</a></div>`;return}
   let p=null;
-  if(id){const {data,error}=await sb.from('board_posts').select('*').eq('id',id).maybeSingle();
+  if(id){const {data,error}=await sb.from('board_posts').select('*').eq('id',id).maybeSingle();if(my!==NAV)return;
     if(error||!data||!data.mine){app.innerHTML=`<div class="bgone"><p>내가 쓴 글만 고칠 수 있어요.</p><a class="more" href="#/">목록으로 →</a></div>`;return}p=data}
   const choices=Object.entries(BOARDS).filter(([k])=>k!=='notice'||ME.staff);
   if(!p&&!choices.some(([k])=>k===board))board='free';
@@ -460,6 +472,7 @@ async function editor(id,board){
 
 /* ---------- me ---------- */
 async function mePage(){
+  const my=NAV;
   const next=ME.nickname_at?new Date(new Date(ME.nickname_at).getTime()+30*864e5):null;
   const canNick=ME.staff||!next||next<=new Date();
   const tier=ME.badge==='STAFF'?'운영진':ME.tier?`${ME.tier}${ME.badge==='EXPIRED'?' (만료)':''}`:'-';
@@ -492,7 +505,8 @@ async function mePage(){
     if(error){$('#nm2').textContent=errText(error);$('#nm2').hidden=false;return}
     await loadMe();toast('별명을 바꿨어요.');mePage()});
   const {data,error}=await sb.from('board_posts').select('id,board,title,secret,pinned,must_read,locked,live,hidden,views,up,comments,best,created_at,image,nickname,badge,mine').eq('mine',true).order('id',{ascending:false}).limit(30);
-  $('#mylist').innerHTML=error?`<p class="empty">${esc(errText(error))}</p>`:(data||[]).map(row).join('')||'<p class="empty bempty">아직 쓴 글이 없어요.</p>';
+  const ml=$('#mylist');if(!ml||my!==NAV)return;
+  ml.innerHTML=error?`<p class="empty">${esc(errText(error))}</p>`:(data||[]).map(row).join('')||'<p class="empty bempty">아직 쓴 글이 없어요.</p>';
 }
 
 /* profile photo: one 256px square per member (about 20KB), up to 3 changes a day; older files are cleared */

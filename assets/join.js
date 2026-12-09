@@ -17,6 +17,7 @@ const errText=er=>{const m=String((er&&er.message)||er||'');
   if(/JWT|expired|invalid claim/i.test(m))return '로그인이 끝났어요. 새로고침해 주세요.';
   if(/mime|type.*not supported/i.test(m))return 'JPG, PNG, PDF 파일만 올릴 수 있어요.';
   if(/size|too large|413/i.test(m))return '파일이 너무 커요. 5MB 아래로 올려 주세요.';
+  if(/permission denied|row-level security/i.test(m))return '올릴 수 없었어요. 새로고침하고 다시 로그인해 주세요.';
   return m||'잠시 후 다시 시도해 주세요.'};
 let tt;const toast=(m,bad)=>{let t=$('#btoast');if(!t){document.body.insertAdjacentHTML('beforeend','<div class="btoast" id="btoast" role="status" aria-live="polite"></div>');t=$('#btoast')}
   t.textContent=m;t.className='btoast on'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='btoast',bad?5200:2600)};
@@ -240,10 +241,10 @@ function form(){
 
 /* photos: shrink to 2000px JPEG in the browser (also drops location data) */
 async function shrink(file){
-  const bmp=await createImageBitmap(file).catch(()=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)}));
+  const bmp=await createImageBitmap(file,{imageOrientation:'from-image'}).catch(()=>new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=e=>{URL.revokeObjectURL(u);rej(e)};i.src=u}));
   const w=bmp.width,h=bmp.height,s=Math.min(1,2000/Math.max(w,h));
   const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
-  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
 }
 

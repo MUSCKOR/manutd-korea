@@ -117,15 +117,6 @@ def save_photo(url, code):
         return f"{code}.jpg"
 
 
-def short_count(n):
-    """2865 -> "+2.8K", 12034 -> "+12K", 1250000 -> "+1.2M"; always rounded down."""
-    for size, unit in ((1_000_000, "M"), (1_000, "K")):
-        if n >= size:
-            v = n * 10 // size / 10
-            return f"+{v:.0f}{unit}" if v >= 10 or v == int(v) else f"+{v:.1f}{unit}"
-    return f"+{n}"
-
-
 def dump(d):
     """Keep club.json easy to edit by hand: one post per line."""
     out, items = ["{"], list(d.items())
@@ -179,20 +170,15 @@ def main():
     known = {p["id"] for p in posts} | {r["id"] for r in interviews} | set(club["hiddenPosts"])
 
     changed = False
-    me = pick_api()
-    if "followers_count" in me:
-        for f in club.get("facts", []):
-            if "팔로워" in f.get("small", ""):
-                big = short_count(me["followers_count"])
-                if f.get("big") != big:
-                    f["big"], changed = big, True
+    me = pick_api()  # (팔로워 수는 이제 사이트 어디에도 안 보여서 club.json 에 쓰지 않아요 → 쓸데없는 저장 · 재배포 없음)
 
-    # every post on the account, page by page (the admin page decides what shows on the site)
-    page = get(f"{ME}/media", fields="id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp", limit=50)
+    # newest first, page by page — stop at the first page that reaches posts we already have
+    # (older ones are on the site already; no need to download the whole account every 4 hours)
+    page = get(f"{ME}/media", fields="id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp", limit=25)
     media = list(page.get("data", []))
     for _ in range(40):
         nxt = (page.get("paging") or {}).get("next")
-        if not nxt or len(media) >= 2000:
+        if not nxt or len(media) >= 2000 or any(shortcode(m) in known for m in page.get("data", [])):
             break
         try:  # the next-page link carries the token, so never print it
             with urllib.request.urlopen(nxt, timeout=60) as r:
