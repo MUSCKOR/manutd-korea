@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T21:01+00:00",
+ "updated": "2026-12-09T01:31+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -658,10 +658,10 @@
    "oppAbbr": "RBL",
    "venue": "Old Trafford",
    "comp": "챔피언스리그",
-   "gf": null,
-   "ga": null,
-   "res": null,
-   "done": false
+   "gf": 1,
+   "ga": 1,
+   "res": "D",
+   "done": true
   },
   {
    "id": "401879207",
