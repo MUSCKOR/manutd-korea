@@ -362,7 +362,7 @@ $('#vlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
 /* ---------- members (board) ---------- */
 const badge=b=>b?`<i class="bdg b-${String(b).toLowerCase()}">${b==='EXPIRED'?'만료':esc(b)}</i>`:'<span class="sub">-</span>';
 const SEASON_END='2027-05-31';
-const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 서포터즈 멤버십'],['GOLD','GOLD · VIP'],['STAFF','STAFF · 운영진']];
+const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 서포터즈 멤버십'],['GOLD','GOLD · VIP · 운영진']];  /* STAFF 등급은 없어요: 운영진은 GOLD + 운영진 체크 */
 const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infinity$/i.test(m.banned_until)||new Date(m.banned_until).getFullYear()>9000?'영구 정지':`${ftime(m.banned_until)}까지 정지`;
 let REQ=[],MEM=[],REP=[],WORDS=[];
 async function loadRequests(){
@@ -395,7 +395,7 @@ const avUrl=a=>`${SUPA_URL}/storage/v1/object/public/avatar/${a}`;
 const banned=m=>!!banText(m);
 /* filters: what the admin wants to find most — people who signed up but hold no membership */
 const MFIL=[['all','전체',()=>true],['none','멤버십 없음',m=>!m.tier&&!m.is_staff],['applied','신청 중',m=>!m.tier&&['wait','paid','approved'].includes(m.app_status)],
-  ['RED','RED',m=>m.badge==='RED'],['BLACK','BLACK',m=>m.badge==='BLACK'],['GOLD','GOLD',m=>m.badge==='GOLD'],['STAFF','STAFF',m=>m.badge==='STAFF'],
+  ['RED','RED',m=>m.badge==='RED'],['BLACK','BLACK',m=>m.badge==='BLACK'],['GOLD','GOLD',m=>m.badge==='GOLD'],['STAFF','운영진',m=>m.is_staff],
   ['EXPIRED','만료',m=>m.badge==='EXPIRED'],['ban','정지',banned],['flag','확인 필요',m=>!!m.nick_flag||!!m.avatar_new]];
 let mf='all',mpage=0;const PER=15;const FULL_NO=/^\d{4}-\d{4}-\d{4}$/;
 async function loadMembers(){
@@ -406,7 +406,7 @@ async function loadMembers(){
 const ago=t=>{if(!t)return '기록 없음';const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'오늘':d<30?`${d}일 전`:ftime(t).slice(0,8)};
 const prov=m=>m.provider==='kakao'?'카카오':m.provider==='google'?'구글':m.provider||'-';
 function memCell(m){
-  if(m.badge&&m.badge!=='EXPIRED')return badge(m.badge);
+  if(m.badge&&m.badge!=='EXPIRED')return badge(m.badge)+(m.is_staff&&m.badge!=='STAFF'?' <small class="sub">운영진</small>':'');
   const st=m.app_status?`<br><small class="sub">신청: ${esc(APP_ST[m.app_status]||m.app_status)}${m.app_kind?` · ${m.app_kind==='official'?'RED':'BLACK'}`:''}</small>`:'<br><small class="sub">신청 안 함</small>';
   return (m.badge==='EXPIRED'?badge(m.badge):'<i class="bdg b-none">없음</i>')+st;
 }
@@ -487,8 +487,8 @@ $('#mbody').addEventListener('click',async e=>{
   if(op==='open'){const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('mx')){nx.remove();b.setAttribute('aria-expanded','false');return}
     b.setAttribute('aria-expanded','true');
     tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="7"><div class="mxg">
-      <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
-        <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF</label><button type="button" class="btn sm" data-op="save">저장</button></div>
+      <div><h4>등급 · 운영진</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
+        <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> 운영진 (게시판 관리)</label><button type="button" class="btn sm" data-op="save">저장</button></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
         ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}
         <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button></div>
