@@ -27,7 +27,14 @@ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(
 const fdate=s=>String(s||'').replaceAll('-','.');
 const ftime=s=>{const o={};for(const p of new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'2-digit',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(s)))o[p.type]=p.value;return `${o.year}.${o.month}.${o.day} ${o.hour}:${o.minute}`};
 let tt;const toast=(msg,bad)=>{const t=$('#toast');t.textContent=msg;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,bad?5000:2600)};
-const fail=(msg,er)=>{console.error(er);toast(msg+(er&&/JWT|expired|401|permission/i.test(er.message||'')?' 다시 로그인해 주세요.':''),1)};
+/* why a call failed, in plain words: login ended · not admin anymore · offline · or the server's own message */
+const why=er=>{const m=String((er&&(er.message||er.error_description||er.msg))||er||'');
+  if(/JWT|expired|invalid.*token|refresh token|401|not authenticated/i.test(m))return '로그인이 끝났어요. 오른쪽 위 "로그아웃"을 누르고 관리자 구글 계정으로 다시 로그인해 주세요.';
+  if(/관리자만|permission denied|42501|403/i.test(m))return '지금 로그인이 관리자 계정이 아니에요. 다른 창에서 카카오 등 다른 계정으로 로그인했다면, 오른쪽 위 "로그아웃"을 누르고 관리자 구글 계정으로 다시 로그인해 주세요.';
+  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m))return '인터넷 연결을 확인하고 다시 시도해 주세요.';
+  return m?`오류 내용: ${m.slice(0,160)}`:'잠시 후 다시 시도해 주세요.'};
+const fail=(msg,er)=>{console.error(er);toast(`${msg} ${why(er)}`,1)};
+const whyH=er=>esc(why(er));
 const log=(action,target,detail)=>sb.from('admin_log').insert({action,target:target||null,detail:detail||null}).then(({error})=>error&&console.warn(error));
 let NEWS=[],VOC=[],INQ=[],LOG=[],me=null;
 let nf='전체',vf='새 의견',inf='새 문의';
@@ -46,7 +53,7 @@ async function start(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){gate('운영진 구글 계정으로 로그인해 주세요.',{login:true});return}
   const {data:ok,error}=await sb.rpc('is_admin');
-  if(error){gate('관리자 확인에 실패했어요. 잠시 후 다시 시도해 주세요.',{other:true});console.error(error);return}
+  if(error){gate(`관리자 확인에 실패했어요. ${why(error)}`,{other:true});console.error(error);return}
   if(ok!==true){gate(`${session.user.email} 계정은 관리자로 등록되어 있지 않아요.`,{other:true});return}
   me=session.user;$('#gate').hidden=true;$('#tabs').hidden=$('#who').hidden=false;$('#whoMail').textContent=me.email;
   drawLinks();
@@ -360,7 +367,7 @@ const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infin
 let REQ=[],MEM=[],REP=[],WORDS=[];
 async function loadRequests(){
   const {data,error}=await sb.from('board_requests').select('*').eq('status','pending').order('created_at');
-  if(error){console.warn(error);$('#rlist').innerHTML=`<p class="empty">신청을 불러오지 못했어요. 게시판 SQL(002)을 실행했는지 확인해 주세요.</p>`;return}
+  if(error){console.warn(error);$('#rlist').innerHTML=`<p class="empty">신청을 불러오지 못했어요. ${whyH(error)}</p>`;return}
   REQ=data;memDot();$('#reqCount').textContent=REQ.length?REQ.length+'건':'';
   $('#rlist').innerHTML=REQ.map(r=>`<article class="rq" data-id="${r.id}">
     <header><b>${esc(r.nickname||'(별명 없음)')}</b><span class="sub">${esc(r.provider==='kakao'?'카카오':r.provider==='google'?'구글':r.provider||'')}${r.email?' · '+esc(r.email):''}</span><time class="sub">${ftime(r.created_at)} 신청</time></header>
@@ -393,7 +400,7 @@ const MFIL=[['all','전체',()=>true],['none','멤버십 없음',m=>!m.tier&&!m.
 let mf='all',mpage=0;const PER=15;const FULL_NO=/^\d{4}-\d{4}-\d{4}$/;
 async function loadMembers(){
   const {data,error}=await sb.from('board_members').select('*').order('created_at',{ascending:false});
-  if(error){console.warn(error);$('#mbody').innerHTML='<tr><td colspan="7" class="empty">회원 목록을 불러오지 못했어요.</td></tr>';return}
+  if(error){console.warn(error);$('#mbody').innerHTML=`<tr><td colspan="7" class="empty">회원 목록을 불러오지 못했어요. ${whyH(error)}</td></tr>`;return}
   MEM=data;drawMembers();loadPhotos();
 }
 const ago=t=>{if(!t)return '기록 없음';const d=Math.floor((Date.now()-new Date(t))/864e5);return d<1?'오늘':d<30?`${d}일 전`:ftime(t).slice(0,8)};
@@ -434,7 +441,7 @@ let PQ={avatars:[],posts:[]};
 const memDot=()=>{const n=REQ.length+PQ.avatars.length+PQ.posts.length;$('#memN').hidden=!n;$('#memN').textContent=n};
 async function loadPhotos(){
   const {data,error}=await sb.rpc('board_photo_queue');
-  if(error){console.warn(error);$('#pq').innerHTML='<p class="empty">사진 목록을 불러오지 못했어요. SQL 008을 실행했는지 확인해 주세요.</p>';return}
+  if(error){console.warn(error);$('#pq').innerHTML=`<p class="empty">사진 목록을 불러오지 못했어요. ${whyH(error)}</p>`;return}
   PQ=data||{avatars:[],posts:[]};const n=PQ.avatars.length+PQ.posts.length;
   $('#photoCount').textContent=n?n+'장':'';memDot();
   $('#pq').innerHTML=[...PQ.avatars.map(a=>`<figure class="pqi" data-kind="avatar" data-id="${esc(a.id)}"><a href="${esc(avUrl(a.avatar))}" target="_blank" rel="noopener"><img src="${esc(avUrl(a.avatar))}" alt="${esc(a.nickname||'회원')} 프로필 사진"></a>
@@ -462,7 +469,7 @@ $('#pq').addEventListener('click',async e=>{const b=e.target.closest('[data-op]'
 $('#checkUnited').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='점검하는 중…';
   const {data:c,error}=await sb.rpc('united_check');b.disabled=false;b.textContent='UNITED 연결 점검';
   const out=$('#unitedOut');out.hidden=false;
-  if(error){out.innerHTML=`<p><b class="redt">점검하지 못했어요.</b> SQL 008을 실행했는지 확인해 주세요.</p>`;console.warn(error);return}
+  if(error){out.innerHTML=`<p><b class="redt">점검하지 못했어요.</b> ${whyH(error)}</p>`;console.warn(error);return}
   const a=c.answer||{};
   const conn=!c.key?['bad','UNITED 열쇠가 Supabase Vault에 없어요. 그래서 회원 확인이 전부 “확인 기다리는 신청”으로 넘어와요.']
     :a.error==='http'?['bad',`UNITED가 오류로 대답했어요 (${esc(a.status??'')}). 열쇠 값이 UNITED 쪽과 같은지, UNITED 배포가 살아 있는지 확인해 주세요.`]
@@ -524,7 +531,7 @@ $('#mbody').addEventListener('click',async e=>{
 /* ---------- board: reports + banned words ---------- */
 async function loadReports(){
   const {data,error}=await sb.from('board_reports').select('*').order('last_at',{ascending:false});
-  if(error){console.warn(error);$('#replist').innerHTML='<p class="empty">신고함을 불러오지 못했어요.</p>';return}
+  if(error){console.warn(error);$('#replist').innerHTML=`<p class="empty">신고함을 불러오지 못했어요. ${whyH(error)}</p>`;return}
   REP=data;$('#repN').hidden=!REP.length;$('#repN').textContent=REP.length;$('#repCount').textContent=REP.length?REP.length+'건':'';
   $('#replist').innerHTML=REP.map(r=>`<article class="rq rp" data-kind="${esc(r.kind)}" data-target="${esc(r.target)}">
     <header><span class="tag">${r.kind==='post'?'글':'댓글'}</span><b class="redt">신고 ${r.n}건</b>${r.hidden?'<span class="tag">가려짐</span>':''}<span class="sub">${esc(r.nickname||'')} · ${ftime(r.last_at)}</span>${r.post_id?`<a class="more" href="/board#/p/${r.post_id}" target="_blank" rel="noopener">게시판에서 보기 ↗</a>`:''}</header>
@@ -546,7 +553,7 @@ $('#replist').addEventListener('click',async e=>{const b=e.target.closest('[data
 });
 async function loadWords(){
   const {data,error}=await sb.from('banned_words').select('word').order('word');
-  if(error){console.warn(error);$('#words').innerHTML='<p class="sub">금지어를 불러오지 못했어요.</p>';return}
+  if(error){console.warn(error);$('#words').innerHTML=`<p class="sub">금지어를 불러오지 못했어요. ${whyH(error)}</p>`;return}
   WORDS=data.map(x=>x.word);
   $('#words').innerHTML=WORDS.map(w=>`<span class="wd">${esc(w)}<button type="button" data-w="${esc(w)}" aria-label="${esc(w)} 빼기">×</button></span>`).join('')||'<p class="sub">금지어가 없어요.</p>';
 }
@@ -673,5 +680,6 @@ function drawLinks(){
   $('#lgrid').innerHTML=LINKS.map(r=>`<div class="lrow">${r.map(([t,s,u,n])=>`<a class="lk" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} <span aria-hidden="true">↗</span></b><span>${esc(s)}</span><small>${esc(n)}</small></a>`).join('')}</div>`).join('');
 }
 
+addEventListener('storage',e=>{if(e.key&&/^sb-.*-auth-token$/.test(e.key)&&me){const s=(()=>{try{return JSON.parse(e.newValue||'null')}catch(x){return null}})();if(!s||!s.user||s.user.id!==me.id)start()}});
 start().catch(er=>{console.error(er);gate('관리자 화면을 여는 중에 문제가 생겼어요. 새로고침해 주세요.',{login:true})});
 })();
