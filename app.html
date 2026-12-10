@@ -141,7 +141,7 @@
   function isApp(e) {
     if (!e.source) return false;
     if (appWin) return e.source === appWin && e.origin === appOrigin;
-    var w = e.source; try { if (w !== app.contentWindow && w.parent !== app.contentWindow) return false; } catch (er) { return false; }
+    var w = e.source; try { if (w !== app.contentWindow && w.parent !== app.contentWindow && w.parent.parent !== app.contentWindow) return false; /* 구글 앱은 iframe 안에 두 겹 더 들어 있어요 */ } catch (er) { return false; }
     appWin = w; appOrigin = e.origin; return true;
   }
   function pushAuth() {
