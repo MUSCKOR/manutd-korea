@@ -59,6 +59,102 @@
 <script>
   // united.musc.kr 껍데기와 같은 앱 주소예요. 바뀌면 두 곳 모두 바꿔요.
   var EXEC = 'https://script.google.com/macros/s/AKfycbz3JVUXkMdY5EzZX6WJ2Spi3DbJwO8EmpYUvwDtk2OZrxqdCjWuDGp3buAinwcyZnE/exec';
+  // ── 로그인 (카카오 · 구글) ── musc.kr 게시판 · 멤버십 신청과 같은 계정이에요 (Supabase).
+  // 로그인은 이 페이지(내 주소)가 하고, 앱에는 로그인 표(access token)만 건네요. 앱 서버가 그 표로 회원인지 확인해요.
+  var SB = 'https://eaauksaeshuuvdocxgpq.supabase.co', SBKEY = 'sb_publishable_w5uA06IK2FC5WTh02mLCEw_crOIQSFr';
+  var SKEY = 'sb-eaauksaeshuuvdocxgpq-auth-token';   // musc.kr 게시판과 같은 자리 → musc.kr/app 에서는 게시판 로그인이 그대로 이어져요
+  var VKEY = 'united:pkce', BACK = location.origin + location.pathname;
+  function b64u(a) { var s = ''; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function sbPost(path, body, token) {
+    var h = { apikey: SBKEY, 'Content-Type': 'application/json' };
+    if (token) h.Authorization = 'Bearer ' + token;
+    return fetch(SB + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (er) {}
+        if (!r.ok) { var e = new Error((j && (j.message || j.msg || j.error_description)) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  function getSess() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (er) { return null; } }
+  function putSess(s) {
+    try {
+      if (s && s.access_token) { if (!s.expires_at) s.expires_at = Math.floor(Date.now() / 1000) + (s.expires_in || 3600); localStorage.setItem(SKEY, JSON.stringify(s)); }
+      else localStorage.removeItem(SKEY);
+    } catch (er) {}
+  }
+  var refreshing = null;
+  function fresh() {   // 남은 시간이 5분보다 적으면 새 표로 바꿔요 (동시에 두 번 바꾸지 않게 하나로 묶어요)
+    var s = getSess(), now = Date.now() / 1000;
+    if (!s || !s.access_token) return Promise.resolve(null);
+    if ((s.expires_at || 0) - now > 300) return Promise.resolve(s);
+    if (!s.refresh_token) { putSess(null); return Promise.resolve(null); }
+    if (!refreshing) refreshing = sbPost('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
+      .then(function (n) { putSess(n); return getSess(); },
+            function (er) { if (er.status === 400 || er.status === 401) { putSess(null); return null; } return (s.expires_at || 0) > now ? s : null; })
+      .then(function (v) { refreshing = null; return v; });
+    return refreshing;
+  }
+  // 카카오 · 구글에서 돌아왔을 때 (?code=…): 로그인 표로 바꾸고 주소를 원래대로 돌려요
+  var authNote = '';
+  var authReady = (function () {
+    var u = new URL(location.href), code = u.searchParams.get('code'), err = u.searchParams.get('error_description') || u.searchParams.get('error');
+    if (!code && !err) return fresh();
+    var saved = null; try { saved = JSON.parse(localStorage.getItem(VKEY) || 'null'); localStorage.removeItem(VKEY); } catch (er) {}
+    history.replaceState(null, '', BACK + ((saved && saved.q) || ''));
+    if (err || !saved || !saved.v) { authNote = err ? '로그인하지 못했어요' : ''; return fresh(); }
+    return sbPost('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: saved.v })
+      .then(function (s) { putSess(s); return getSess(); }, function () { authNote = '로그인하지 못했어요. 다시 시도해 주세요'; return fresh(); });
+  })();
+  function login(p, q) {
+    if (p !== 'kakao' && p !== 'google') return;
+    var a = new Uint8Array(48); crypto.getRandomValues(a);
+    var v = b64u(a);
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (h) {
+      try { localStorage.setItem(VKEY, JSON.stringify({ v: v, q: q || '' })); } catch (er) {}
+      location.href = SB + '/auth/v1/authorize?provider=' + p + '&redirect_to=' + encodeURIComponent(BACK) +
+        '&code_challenge=' + b64u(new Uint8Array(h)) + '&code_challenge_method=s256' + (p === 'google' ? '&prompt=select_account' : '');
+    });
+  }
+  function logout() {
+    var s = getSess();
+    putSess(null);
+    if (s && s.access_token) sbPost('/auth/v1/logout?scope=local', {}, s.access_token).catch(function () {});
+    return Promise.resolve(null);
+  }
+  // 탈퇴: 내 사진(프로필 · 게시판 · 증빙)을 지우고 → 계정을 지워요 (UNITED 연결은 DB가 끊어요)
+  function withdraw() {
+    return fresh().then(function (s) {
+      if (!s) throw new Error('로그인이 필요해요');
+      var t = s.access_token;
+      return sbPost('/rest/v1/rpc/account_files', {}, t).then(function (f) {
+        return Promise.all(['avatar', 'board', 'proof'].map(function (b) {
+          var list = (f && f[b]) || [];
+          return list.length ? fetch(SB + '/storage/v1/object/' + b, { method: 'DELETE', headers: { apikey: SBKEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: list }) }).catch(function () {}) : null;
+        }));
+      }).then(function () { return sbPost('/rest/v1/rpc/account_withdraw', {}, t); })
+        .then(function (r) { putSess(null); return r; });
+    });
+  }
+  // 앱(UNITED)에 로그인 표 건네기: 처음 말을 건 앱 화면에만, 그 주소로만 보내요
+  var appWin = null, appOrigin = '', pushTimer = 0;
+  function isApp(e) {
+    if (!e.source) return false;
+    if (appWin) return e.source === appWin && e.origin === appOrigin;
+    var w = e.source; try { if (w !== app.contentWindow && w.parent !== app.contentWindow) return false; } catch (er) { return false; }
+    appWin = w; appOrigin = e.origin; return true;
+  }
+  function pushAuth() {
+    clearTimeout(pushTimer);
+    if (!appWin) return;
+    fresh().then(function (s) {
+      appWin.postMessage({ united: 'auth', token: s ? s.access_token : null, exp: s ? s.expires_at : 0, note: authNote || undefined }, appOrigin);
+      authNote = '';
+      if (s) pushTimer = setTimeout(pushAuth, Math.max(60, s.expires_at - Date.now() / 1000 - 240) * 1000);   // 끝나기 4분 전에 새 표로
+    });
+  }
+  // 다른 탭에서 로그인 · 로그아웃하면 여기 앱에도 알려요
+  window.addEventListener('storage', function (e) { if (e.key === SKEY) pushAuth(); });
   var q = /^\?tab=(membership|matchday)$/.test(location.search) ? location.search : '';
   var app = document.getElementById('app'), splash = document.getElementById('splash');
   document.getElementById('direct').href = 'https://united.musc.kr/' + q;
@@ -79,6 +175,14 @@
     var d = e.data;
     if (!d || typeof d !== 'object') return;
     if (d.united === 'ready') show();
+    else if (d.united === 'getAuth' || d.united === 'login' || d.united === 'logout' || d.united === 'withdraw') {
+      if (!isApp(e)) return;
+      if (d.united === 'getAuth') authReady.then(pushAuth);
+      else if (d.united === 'login') login(d.provider, q);
+      else if (d.united === 'logout') logout().then(pushAuth);
+      else withdraw().then(function (r) { appWin.postMessage({ united: 'withdrawn', ok: true, united_unlinked: !!(r && r.united) }, appOrigin); pushAuth(); },
+                           function (er) { appWin.postMessage({ united: 'withdrawn', ok: false, error: er.message }, appOrigin); });
+    }
     else if (d.united === 'getStore' && e.source) e.source.postMessage({ united: 'store', data: storeAll() }, e.origin);
     else if (d.united === 'set' && typeof d.key === 'string' && /^shed\.[\w.-]{1,40}$/.test(d.key)) {
       try {
