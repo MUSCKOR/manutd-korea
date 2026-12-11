@@ -78,7 +78,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open
 let dlg=null;
 /* site posts (written in the admin page) open here with all their photos and a share link; Instagram posts link out */
 const openPost=p=>{
-  if(!dlg){document.body.insertAdjacentHTML('beforeend',`<dialog id="dlg" aria-labelledby="dtitle"><button class="dc" type="button" aria-label="닫기">×</button><div class="dg"><div class="dmedia"><img id="dimg" alt=""><div class="dthumbs" id="dthumbs"></div></div><div class="dbody"><span class="k" id="dcat"></span><h3 id="dtitle"></h3><time class="sub" id="ddate"></time><p id="dsub"></p><a class="lcard" id="dlink" target="_blank" rel="noopener" hidden></a><div class="acts" style="margin-top:auto"><a class="btn" id="dgo" href="#" target="_blank" rel="noopener">인스타그램에서 보기</a><button class="btn sec2" type="button" id="dshare">링크 복사</button></div></div></div></dialog>`);
+  if(!dlg){document.body.insertAdjacentHTML('beforeend',`<dialog id="dlg" aria-labelledby="dtitle"><button class="dc" type="button" aria-label="닫기">×</button><div class="dg"><div class="dmedia"><img id="dimg" alt=""><div class="dthumbs" id="dthumbs"></div></div><div class="dbody"><span class="k" id="dcat"></span><h3 id="dtitle"></h3><time class="sub" id="ddate"></time><a class="btn dapply" id="dapply" href="#" target="_blank" rel="noopener" hidden>UNITED에서 참가 신청하기 ↗</a><p id="dsub"></p><a class="lcard" id="dlink" target="_blank" rel="noopener" hidden></a><div class="acts" style="margin-top:auto"><a class="btn" id="dgo" href="#" target="_blank" rel="noopener">인스타그램에서 보기</a><button class="btn sec2" type="button" id="dshare">링크 복사</button></div></div></div></dialog>`);
     dlg=$('#dlg');dlg.querySelector('.dc').addEventListener('click',()=>dlg.close());dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
     dlg.addEventListener('close',()=>{if(new URLSearchParams(location.search).has('p'))history.replaceState(null,'',location.pathname)});
     $('#dthumbs').addEventListener('click',e=>{const t=e.target.closest('img');if(!t)return;$('#dimg').src=t.src;$('#dthumbs').querySelectorAll('img').forEach(i=>i.classList.toggle('on',i===t))});
@@ -93,14 +93,16 @@ const openPost=p=>{
   if(p.link){const m=lm||{},own=p.images&&p.images.length,h=(()=>{try{return new URL(p.link).hostname.replace(/^www\./,'')}catch(er){return ''}})();
     dl.href=/^https?:\/\//i.test(p.link)?p.link:'#';dl.className='lcard'+(own&&m.image?'':' noimg');
     dl.innerHTML=`${own&&m.image?`<span class="li"><img src="${pic(m.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></span>`:''}<span class="lt"><small>${esc(m.site||h)}</small><b>${esc(m.title||p.link)}</b>${m.desc?`<em>${esc(m.desc)}</em>`:''}</span><span class="lgo" aria-hidden="true">↗</span>`}
+  /* UNITED 신청 버튼: united.musc.kr 링크만, 지난 행사(행사 페이지)에서는 안 보여요 */
+  const ap=$('#dapply'),aok=!!p.apply&&/^https:\/\/united\.musc\.kr\//.test(p.apply)&&page!=='events';ap.hidden=!aok;if(aok)ap.href=p.apply;
   const site=p.source==='site';$('#dgo').hidden=site;if(!site)$('#dgo').href=igLink(p);
   Object.assign($('#dshare').dataset,{id:p.id,title:p.title||''});$('#dshare').hidden=!site;
   if(site&&page==='news')history.replaceState(null,'',`?p=${encodeURIComponent(p.id)}`);
   try{dlg.showModal()}catch(er){dlg.setAttribute('open','')}
 };
-const postCard=(p,i)=>`<button class="post" type="button" data-i="${i}" data-id="${esc(p.id)}" aria-label="${esc(p.title)} 자세히 보기"><div class="ph">${p.source==='site'&&!p.img?`<span class="noimg">${esc(p.category)}</span>`:`<img src="${pic(p.img||p.id)}" alt="" loading="lazy">`}${p.type==='reel'?'<span class="badge-r">릴스</span>':''}${p.pinned?'<span class="badge-r pin">고정</span>':''}${p.images&&p.images.length>1?`<span class="badge-n">${p.images.length}</span>`:''}</div><div><span class="k">${esc(p.category)}</span><h3 class="clamp2">${esc(p.title)}</h3><time datetime="${esc(p.date)}">${fdate(p.date)}</time></div></button>`;
+const postCard=(p,i)=>`<button class="post" type="button" data-i="${i}" data-id="${esc(p.id)}" aria-label="${esc(p.title)} 자세히 보기"><div class="ph">${p.source==='site'&&!p.img?`<span class="noimg">${esc(p.category)}</span>`:`<img src="${pic(p.img||p.id)}" alt="" loading="lazy">`}${p.type==='reel'?'<span class="badge-r">릴스</span>':''}${p.pinned?'<span class="badge-r pin">고정</span>':''}${p.apply&&page!=='events'?'<span class="badge-r apply">신청</span>':''}${p.images&&p.images.length>1?`<span class="badge-n">${p.images.length}</span>`:''}</div><div><span class="k">${esc(p.category)}</span><h3 class="clamp2">${esc(p.title)}</h3><time datetime="${esc(p.date)}">${fdate(p.date)}</time></div></button>`;
 /* news rows from Supabase → the same shape as club.json posts */
-const fromRow=r=>({id:r.id,source:r.source,type:r.type==='post'?'p':r.type,date:r.date,category:r.category,title:r.title,text:r.body,images:r.images||[],img:(r.images||[])[0]||(r.source==='site'?((r.link_meta||{}).image||''):r.id),pinned:r.pinned,link:r.link||null,lm:r.link_meta||null});
+const fromRow=r=>({id:r.id,source:r.source,type:r.type==='post'?'p':r.type,date:r.date,category:r.category,title:r.title,text:r.body,images:r.images||[],img:(r.images||[])[0]||(r.source==='site'?((r.link_meta||{}).image||''):r.id),pinned:r.pinned,link:r.link||null,lm:r.link_meta||null,apply:r.apply_url||null});
 const bindPosts=(el,list)=>el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openPost(list[+b.dataset.i])});
 
 /* UNITED: buttons appear once club.json has its address */
@@ -352,7 +354,7 @@ const acct={box:null,s:null,me:null,open:false,
     if(!haveMe){const r=await authed(s,'board_me?select=*').then(r=>r.ok?r.json():[]).catch(()=>[]);this.me=r[0]||null}
     this.paint()},
   av(path,label){return `<span class="bav" aria-hidden="true">${path?`<img src="${esc(`${SUPA.url}/storage/v1/object/public/avatar/${path}`)}" alt="" decoding="async">`:esc([...(label||'?')][0]||'?')}</span>`},
-  name(){const m=(this.s&&this.s.user&&this.s.user.user_metadata)||{};return m.full_name||m.name||m.nickname||m.preferred_username||((this.s&&this.s.user&&this.s.user.email)||'').split('@')[0]||'회원'},
+  name(){const m=(this.s&&this.s.user&&this.s.user.user_metadata)||{};return m.name||m.full_name||m.nickname||m.preferred_username||((this.s&&this.s.user&&this.s.user.email)||'').split('@')[0]||'회원'},
   paint(){
     if(!this.box)return;
     if(!this.s){this.box.innerHTML=`<a class="acct-in" href="/board">로그인</a>`;return}
@@ -418,7 +420,7 @@ const adminTools=async()=>{
 /* load, then draw this page */
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const needsEspn=['home','matches','events'].includes(page);
-const newsRows=(q='')=>supa('news?select=id,source,type,date,category,title,body,images,pinned,link,link_meta&visible=is.true&order=pinned.desc,sort.desc,date.desc'+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const newsRows=(q='')=>supa('news?select=id,source,type,date,category,title,body,images,pinned,link,link_meta,apply_url&visible=is.true&order=pinned.desc,sort.desc,date.desc'+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const clubP=get('data/club.json');
 /* news: the news page needs every row, home only its 3 cards, events only posts its events name that club.json lacks (usually none) */
 const newsP=page==='news'?newsRows():page==='home'?newsRows('&limit=3'):page==='events'?clubP.then(c=>{const have=new Set((c.posts||[]).map(p=>p.id)),miss=[...new Set((c.events||[]).flatMap(e=>e.posts||[]))].filter(id=>!have.has(id));

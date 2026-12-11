@@ -80,7 +80,7 @@ function route(first){
 
 /* ---------- news ---------- */
 async function loadNews(){
-  const {data,error}=await sb.from('news').select('id,source,type,date,category,title,body,images,visible,pinned,sort,created_at,updated_at,link,link_meta').order('pinned',{ascending:false}).order('sort',{ascending:false}).order('date',{ascending:false});
+  const {data,error}=await sb.from('news').select('id,source,type,date,category,title,body,images,visible,pinned,sort,created_at,updated_at,link,link_meta,apply_url').order('pinned',{ascending:false}).order('sort',{ascending:false}).order('date',{ascending:false});
   if(error){fail('소식을 불러오지 못했어요.',error);return}
   NEWS=data;drawNews();
 }
@@ -167,7 +167,7 @@ function openEditor(n){
   $('#etitle').textContent=!cur?'새 소식':ig?'인스타그램 소식 고치기':'소식 고치기';
   cat=cur?cur.category:'공지';paintCats();
   ef.elements.title.value=cur?cur.title:'';ef.elements.date.value=cur?cur.date:today();ef.elements.body.value=cur?cur.body||'':'';
-  ef.elements.link.value=cur&&cur.link||'';lmeta=cur&&cur.link_meta?{...cur.link_meta,src:cur.link}:null;drawLink();
+  ef.elements.link.value=cur&&cur.link||'';ef.elements.apply.value=cur&&cur.apply_url||'';lmeta=cur&&cur.link_meta?{...cur.link_meta,src:cur.link}:null;drawLink();
   ef.elements.visible.checked=cur?cur.visible:true;ef.elements.pinned.checked=cur?cur.pinned:false;
   photos=(cur?cur.images||[]:[]).map(u=>({url:u,src:pic(u)}));
   $('#padd').hidden=ig;$('#pnote').textContent=ig?'인스타그램 사진은 바꿀 수 없어요':'최대 10장 · 첫 장이 대표 사진이에요';
@@ -271,8 +271,10 @@ ef.addEventListener('submit',async e=>{
     $('#estat').textContent='저장하는 중…';
     const link=ef.elements.link.value.trim();
     if(link&&!linkOk(link))throw new Error('링크 주소를 확인해 주세요. https:// 로 시작해야 해요.');
+    const apply=ef.elements.apply.value.trim();
+    if(apply&&!/^https:\/\/united\.musc\.kr\/\S*$/.test(apply))throw new Error('UNITED 신청 링크는 https://united.musc.kr/ 로 시작해야 해요. UNITED 운영 앱에서 「신청 링크 복사」로 복사해 주세요.');
     if(link&&(!lmeta||lmeta.src!==link)){$('#estat').textContent='링크 미리보기 불러오는 중…';await fetchLink()}
-    const row={category:cat,title,date,body:ef.elements.body.value.replace(/\r/g,'').trim(),visible:ef.elements.visible.checked,pinned:ef.elements.pinned.checked,
+    const row={apply_url:apply||null,category:cat,title,date,body:ef.elements.body.value.replace(/\r/g,'').trim(),visible:ef.elements.visible.checked,pinned:ef.elements.pinned.checked,
       link:link||null,link_meta:link&&lmeta?{kind:lmeta.kind||'web',url:lmeta.url||link,title:lmeta.title||null,desc:lmeta.desc||null,image:lmeta.image||null,site:lmeta.site||host(link),post:lmeta.post||null}:null};
     if(!(cur&&cur.source==='ig'))row.images=images;
     const {error}=cur?await sb.from('news').update(row).eq('id',id):await sb.from('news').insert({id,source:'site',type:'post',...row});
