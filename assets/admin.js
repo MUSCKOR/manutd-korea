@@ -609,7 +609,7 @@ function drawApps(){
     const act={
       wait:`<button type="button" class="btn sm" data-op="paid">입금 확인</button><button type="button" class="btn sec2 sm" data-op="rejected">반려</button>`,
       paid:`<button type="button" class="btn sm" data-op="approved">${off?'구단 명단 확인 · 승인':'승인'}</button><button type="button" class="btn sec2 sm" data-op="wait">입금 대기로</button><button type="button" class="btn sec2 sm" data-op="rejected">반려</button>`,
-      approved:`<label>UNITED 멤버십 번호<input data-k="no" placeholder="0000-0000-0000" value="${esc(x.member_no||'')}" inputmode="numeric" maxlength="14"></label><button type="button" class="btn sm" data-op="issued">카드 발급 완료</button><button type="button" class="btn sec2 sm" data-op="paid">승인 취소</button>`,
+      approved:`<label>UNITED 멤버십 번호<input data-k="no" placeholder="0000-0000-0000" value="${esc(x.member_no||'')}" inputmode="numeric" maxlength="14"></label>${x.birth?'<button type="button" class="btn sec2 sm" data-op="mkno" title="생일로 UNITED에 새 번호를 받아 와요">번호 만들기</button>':''}<button type="button" class="btn sm" data-op="issued">카드 발급 완료</button><button type="button" class="btn sec2 sm" data-op="paid">승인 취소</button>`,
       issued:`<button type="button" class="btn sec2 sm" data-op="approved">발급 취소</button>`,
       cancelled:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`,
       rejected:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`}[x.status]||'';
@@ -632,6 +632,13 @@ $('#alist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
   const op=b.dataset.op;
   if(op==='proof'){const w=window.open('','_blank');if(w)w.opener=null;const {data,error}=await sb.storage.from('proof').createSignedUrl(x.proof,300);
     if(error||!data){w&&w.close();fail('증빙 파일을 열지 못했어요.',error);return}w.location=data.signedUrl;return}
+  if(op==='mkno'){const inp=card.querySelector('[data-k=no]');
+    if(inp.value.trim()&&!confirm(`이미 적힌 번호(${inp.value.trim()})를 새 번호로 바꿀까요?`))return;
+    b.disabled=true;const t0=b.textContent;b.textContent='만드는 중…';
+    const {data,error}=await sb.rpc('membership_suggest_no',{p_id:x.id});b.disabled=false;b.textContent=t0;
+    if(error){if(/PGRST202|Could not find the function|membership_suggest_no/i.test(error.message||error.code||''))toast('번호 만들기 SQL(027)을 아직 실행하지 않았어요.',1);else fail('번호를 만들지 못했어요.',error);return}
+    if(!data||!data.ok){toast({nokey:'UNITED 열쇠가 Vault에 없어요.',key:'UNITED 열쇠가 맞지 않아요. UNITED 쪽 열쇠와 같은지 확인해 주세요.',net:'UNITED에 닿지 않았어요. 잠시 후 다시 눌러 주세요.',http:'UNITED에 닿지 않았어요. 잠시 후 다시 눌러 주세요.',dup:'UNITED가 이미 쓰는 번호를 줬어요. 한 번 더 눌러 주세요.'}[data&&data.error]||`UNITED에서 번호를 받지 못했어요. (${(data&&data.error)||'알 수 없음'})`,1);return}
+    inp.value=data.memberNo;inp.focus();toast(`${data.memberNo} 번호를 만들었어요. 확인하고 「카드 발급 완료」를 눌러 주세요.`);return}
   let msg=null,no=null;
   if(op==='rejected'){msg=prompt('반려 사유를 적어 주세요. 신청한 분 화면에 그대로 보여요.\n예) 구단 공식 멤버십 명단에서 확인되지 않아요');if(msg===null)return;msg=msg.trim();if(!msg){toast('반려 사유를 적어 주세요.',1);return}}
   if(op==='paid'&&x.status==='wait'&&!confirm(`${x.name_ko} 이름으로 ${won(x.fee)} 입금을 확인했나요?`))return;
