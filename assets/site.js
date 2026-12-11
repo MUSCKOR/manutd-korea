@@ -356,7 +356,7 @@ const acct={box:null,s:null,me:null,open:false,
   paint(){
     if(!this.box)return;
     if(!this.s){this.box.innerHTML=`<a class="acct-in" href="/board">로그인</a>`;return}
-    const me=this.me||{},k=me.badge?String(me.badge).toLowerCase():'',un=me.unread||0;
+    const me=this.me||{},k=me.badge?(ACCT_T[me.badge]?String(me.badge).toLowerCase():'x'):'',un=me.unread||0;
     const label=me.nickname||this.name();
     this.box.innerHTML=`<button class="acct-b${k?' t-'+k:''}" type="button" aria-haspopup="true" aria-expanded="${this.open}" aria-label="내 정보${un?` · 새 알림 ${un}개`:''}">${this.av(me.avatar,label)}${un?`<i class="dot">${un>99?'99+':un}</i>`:''}</button><div class="acct-p" role="dialog" aria-label="내 정보" ${this.open?'':'hidden'}></div>`;
     this.box.querySelector('.acct-b').addEventListener('click',()=>this.toggle());
@@ -364,7 +364,7 @@ const acct={box:null,s:null,me:null,open:false,
   toggle(on=!this.open){this.open=on;const b=this.box&&this.box.querySelector('.acct-b');if(!b)return;b.setAttribute('aria-expanded',String(on));
     const p=this.box.querySelector('.acct-p');p.hidden=!on;if(on)this.panel()},
   panel(){
-    const p=this.box.querySelector('.acct-p'),me=this.me,k=me&&me.badge?String(me.badge).toLowerCase():'';
+    const p=this.box.querySelector('.acct-p'),me=this.me,k=me&&me.badge?(ACCT_T[me.badge]?String(me.badge).toLowerCase():'x'):'';
     const tier=!me?'':me.badge==='STAFF'?'운영진':me.tier?`${ACCT_T[me.tier]||esc(me.tier)}${me.badge==='EXPIRED'?' · 기간 끝남':me.tier_until?` · ${String(me.tier_until).replaceAll('-','.')}까지`:''}`:'회원 확인 전';
     const next=!me||!me.nickname?'<a class="btn sm" href="/board">게시판 시작하기</a>':!me.reader?'<a class="btn sm" href="/board">멤버십 확인하기</a>':'';
     const real=me&&me.member_name;

@@ -33,7 +33,8 @@ const fail=er=>{console.error(er);toast(errText(er),1)};
 const BADGE={RED:'RED',BLACK:'BLACK',STAFF:'STAFF',EXPIRED:'만료'};
 /* round profile photo, or the first letter of the nickname when there is none */
 const av=(path,name,cls='')=>`<span class="bav${cls?' '+cls:''}" aria-hidden="true">${path?`<img src="${esc(AV_PREFIX+path)}" alt="" loading="lazy" decoding="async">`:esc([...(name||'?')][0])}</span>`;
-const nick=(n,b)=>{const k=b?String(b).toLowerCase():'';return `<span class="nk${k?' t-'+k:''}">${esc(n||'알 수 없음')}${b?`<i class="bdg b-${k}">${BADGE[b]||esc(b)}</i>`:''}</span>`};
+const bk=b=>b?(BADGE[b]?String(b).toLowerCase():'x'):'';  /* 공개 파일에 이름이 없는 등급(본인에게만 보이는 등급)은 x */
+const nick=(n,b)=>{const k=bk(b);return `<span class="nk${k?' t-'+k:''}">${esc(n||'알 수 없음')}${b?`<i class="bdg b-${k}">${BADGE[b]||esc(b)}</i>`:''}</span>`};
 /* links in text: escape first, then turn bare https links into safe anchors */
 const autolink=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>{const m=u.match(/^(.*?)([).,!?]*)$/);const h=m[1];return `<a href="${h}" target="_blank" rel="noopener nofollow ugc">${h}</a>${m[2]}`});
 const I={
@@ -186,7 +187,7 @@ function route(){
 
 /* my card: beside the list on wide screens, a slim strip above it on phones */
 function meCard(tab){
-  const k=ME.badge?String(ME.badge).toLowerCase():'';
+  const k=bk(ME.badge);
   const tierTxt=ME.badge==='STAFF'?'운영진':ME.tier?`${ME.tier}${ME.badge==='EXPIRED'?' · 만료':''}`:'';
   const until=ME.tier_until?String(ME.tier_until).replaceAll('-','.')+'까지':'';
   return `<div class="bmc${k?' t-'+k:''}">
@@ -209,6 +210,10 @@ async function list(tab,params){
     </div>${banners()}<div id="blive"></div>
     <div class="blist" id="blist" aria-busy="true"><div class="bskel"></div><div class="bskel"></div><div class="bskel"></div></div><nav class="pager" id="bpager" aria-label="페이지" hidden></nav></div></div>`;
   const nb=app.querySelector('[data-noti]');nb&&nb.addEventListener('click',e=>{e.stopPropagation();dispatchEvent(new Event('musc:acct-open'))});
+  {const tb=app.querySelector('.btabs'),on=tb.querySelector('[aria-pressed=true]');
+    const fade=()=>tb.classList.toggle('more',tb.scrollLeft+tb.clientWidth<tb.scrollWidth-4);
+    if(on&&on.offsetLeft+on.offsetWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2;
+    tb.addEventListener('scroll',fade,{passive:true});addEventListener('resize',fade,{passive:true});fade()}
   app.querySelector('.btabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t==='all'?'#/':`#/b/${b.dataset.t}`)});
   app.querySelector('.bsearch').addEventListener('submit',e=>{e.preventDefault();const v=e.target.q.value.trim();go(`#/${tab==='all'?'':`b/${tab}`}${v?`?q=${encodeURIComponent(v)}`:''}`)});
 
@@ -333,6 +338,8 @@ function commentBox(p){
   if(why)return `<p class="cnone">${why}</p>`;
   return `<form class="cbox" id="cbox" data-parent=""><div class="cre" id="cre" hidden></div><textarea name="b" maxlength="1000" rows="3" placeholder="따뜻한 응원과 의견을 남겨 주세요." required></textarea><div class="row2"><small class="sub" id="ccn">0 / 1000</small><button class="btn sm" type="submit">등록</button></div></form>`;
 }
+/* 댓글 추천: 하트 + 숫자. 내 댓글 · 가려진 댓글은 누를 수 없어요 */
+const cvote=c=>{const can=ME.writer&&!c.mine&&!c.hidden&&c.body!==null,n=c.up||0;return `<button type="button" class="cv${c.voted?' on':''}" data-c="vote" ${can?'':'disabled'} aria-pressed="${!!c.voted}" title="${c.mine?'내 댓글은 추천할 수 없어요':'추천'}">${I.heart}<b>${n||''}</b><span class="sr">추천</span></button>`};
 function drawComments(p,res){
   const L=$('#clist');if(!L)return;
   if(res.error){L.innerHTML=`<p class="sub">${esc(errText(res.error))}</p>`;return}
@@ -343,7 +350,7 @@ function drawComments(p,res){
     <div class="cmh">${c.deleted?'<span class="nk gone">삭제됨</span>':av(c.avatar,c.nickname,'xs')+nick(c.nickname,c.badge)}${!c.deleted&&c.nickname===p.nickname&&p.nickname?'<i class="op">글쓴이</i>':''}<time>${esc(when(c.created_at))}</time></div>
     <p>${c.deleted?'<em>삭제된 댓글이에요</em>':c.body===null?'<em>가려진 댓글이에요</em>':autolink(c.body)}</p>
     ${c.hidden&&c.body!==null?'<small class="sub">가려진 댓글이에요. 글쓴이와 운영진에게만 보여요.</small>':''}
-    ${c.deleted?'':`<div class="cma">${!re&&ME.writer&&(!p.locked||ME.staff)?'<button type="button" data-c="reply">답글</button>':''}${c.mine?'<button type="button" data-c="del">삭제</button>':'<button type="button" data-c="report">신고</button>'}${ME.staff&&!c.mine?`<button type="button" data-c="${c.hidden?'unhide':'hide'}">${c.hidden?'가림 풀기':'가리기'}</button><button type="button" data-c="sdel">삭제</button>${c.author?'<button type="button" data-c="ban">정지</button>':''}`:''}</div>`}
+    ${c.deleted?'':`<div class="cma">${cvote(c)}${ME.writer&&(!p.locked||ME.staff)?'<button type="button" data-c="reply">답글</button>':''}${c.mine?'<button type="button" data-c="del">삭제</button>':'<button type="button" data-c="report">신고</button>'}${ME.staff&&!c.mine?`<button type="button" data-c="${c.hidden?'unhide':'hide'}">${c.hidden?'가림 풀기':'가리기'}</button><button type="button" data-c="sdel">삭제</button>${c.author?'<button type="button" data-c="ban">정지</button>':''}`:''}</div>`}
   </div>`;
   L.innerHTML=top.map(c=>one(c,false)+kids(c.id).map(k=>one(k,true)).join('')).join('')||'<p class="sub cempty">첫 댓글을 남겨 주세요.</p>';
   const n=all.filter(c=>!c.deleted).length;const cc=$('#ccount');if(cc)cc.textContent=n;
@@ -366,6 +373,9 @@ function bindComments(p){
   L.addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b)return;const cid=+b.closest('.cm').dataset.id,c=(L._data||[]).find(x=>x.id===cid);if(!c)return;
     const act=b.dataset.c;
     if(act==='reply'&&box){box.dataset.parent=cid;const r=$('#cre');r.hidden=false;r.innerHTML=`<span>${esc(c.nickname)}님에게 답글</span><button type="button" aria-label="답글 취소">×</button>`;r.querySelector('button').onclick=()=>{box.dataset.parent='';r.hidden=true};box.b.focus();box.scrollIntoView({block:'center',behavior:'smooth'});return}
+    if(act==='vote'){b.disabled=true;const {data,error}=await sb.rpc('board_comment_vote',{p_id:cid});b.disabled=false;
+      if(error){fail(error);return}
+      const v=(Array.isArray(data)?data[0]:data)||{};c.up=v.up;c.voted=v.voted;b.classList.toggle('on',!!v.voted);b.setAttribute('aria-pressed',!!v.voted);b.querySelector('b').textContent=v.up||'';return}
     if(act==='report'){report('comment',cid);return}
     if(act==='ban'){sanction(c.author,c.nickname,'ban');return}
     let error;

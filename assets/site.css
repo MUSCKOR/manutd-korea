@@ -951,3 +951,19 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 .mtier.t-red .tc small{color:#1d1d1f;opacity:.55}
 .mtier.t-red .tc em{color:#da291c;opacity:1}
 .mtier.t-red .tc::after{mix-blend-mode:multiply;opacity:.55;background-image:linear-gradient(115deg,transparent 28%,rgba(255,150,200,.35) 40%,rgba(120,200,255,.35) 48%,rgba(255,225,120,.38) 56%,transparent 68%)}
+/* 게시판 제목 = 전체 글로 돌아가는 링크 */
+.bhome{color:inherit;text-decoration:none}.bhome:hover{color:#da291c}
+/* 댓글 추천 하트 */
+.cma .cv{display:inline-flex;align-items:center;gap:4px}.cma .cv svg{width:15px;height:15px;transition:transform .2s}.cma .cv b{font:700 13px var(--cd);min-width:0}
+.cma .cv.on{color:#da291c}.cma .cv.on svg{transform:scale(1.12)}.cma .cv:disabled{cursor:default;opacity:.55}.cma .cv:disabled:hover{background:none;color:var(--mute)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 본인에게만 보이는 등급 표시 (이름은 데이터에서 와요) */
+.b-x{background:linear-gradient(135deg,#f3d77a,#c9a227 55%,#9c7a12);color:#3a2a00}.nk.t-x{color:#a8841a}.t-x .bav{background:#c9a24a;color:#fff}
+@media(prefers-color-scheme:dark){.nk.t-x{color:#e5c15a}}
+/* 게시판 탭: 옆으로 밀어서 보기 (휴대폰 · 좁은 화면) */
+@media(max-width:900px){
+  .btop{flex-wrap:nowrap}   /* 세로로 쌓을 땐 줄바꿈을 끄면 탭 줄이 화면 너비를 넘지 않아요 */
+  .btabs{scroll-snap-type:x proximity;scroll-padding-inline:var(--pad);gap:6px}
+  .btabs button{scroll-snap-align:start;min-height:38px;padding:0 15px;font-size:14px}
+  .btabs.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+}
