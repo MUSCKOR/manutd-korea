@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>musc.kr</title></head><body>
+<script>
+/* 한 번 로그인 다리: united.musc.kr 이 안 보이게 이 페이지를 열면, musc.kr 의 로그인(게시판과 같은 자리)을 함께 써요.
+   - 로그인 표(access token)는 united.musc.kr 한 곳에만 보내요. 다른 주소가 이 페이지를 열면 아무것도 하지 않아요.
+   - 새 표로 바꾸는 일(refresh)은 여기서만 해요. 다시 쓰기 표(refresh token)는 밖으로 내보내지 않아요. */
+(function () {
+  var UNITED = 'https://united.musc.kr';
+  if (window.parent === window) return;
+  var SB = 'https://eaauksaeshuuvdocxgpq.supabase.co', SBKEY = 'sb_publishable_w5uA06IK2FC5WTh02mLCEw_crOIQSFr';
+  var SKEY = 'sb-eaauksaeshuuvdocxgpq-auth-token';
+  function sbPost(path, body, token) {
+    var h = { apikey: SBKEY, 'Content-Type': 'application/json' };
+    if (token) h.Authorization = 'Bearer ' + token;
+    return fetch(SB + path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (er) {}
+        if (!r.ok) { var e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  function getSess() { try { return JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (er) { return null; } }
+  function putSess(s) {
+    try {
+      if (s && s.access_token) { if (!s.expires_at) s.expires_at = Math.floor(Date.now() / 1000) + (s.expires_in || 3600); localStorage.setItem(SKEY, JSON.stringify(s)); }
+      else localStorage.removeItem(SKEY);
+    } catch (er) {}
+  }
+  var refreshing = null;
+  function fresh() {
+    var s = getSess(), now = Date.now() / 1000;
+    if (!s || !s.access_token) return Promise.resolve(null);
+    if ((s.expires_at || 0) - now > 300) return Promise.resolve(s);
+    if (!s.refresh_token) { putSess(null); return Promise.resolve(null); }
+    if (!refreshing) refreshing = sbPost('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
+      .then(function (n) { putSess(n); return getSess(); },
+            function (er) {
+              if (er.status === 400 || er.status === 401) {
+                var t = getSess();   // 다른 탭(게시판)이 먼저 새 표로 바꿨으면 그걸 써요
+                if (t && t.refresh_token !== s.refresh_token) return t;
+                putSess(null); return null;
+              }
+              return (s.expires_at || 0) > now ? s : null;
+            })
+      .then(function (v) { refreshing = null; return v; });
+    return refreshing;
+  }
+  function send(m) { window.parent.postMessage(m, UNITED); }   // 주소를 못 박아 보내요: 부모가 united.musc.kr 이 아니면 브라우저가 버려요
+  function tok() { return fresh().then(function (s) { send({ sso: 'tok', token: s ? s.access_token : null, exp: s ? s.expires_at : 0 }); }); }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== UNITED || e.source !== window.parent) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.sso === 'get') tok();
+    else if (d.sso === 'put') {   // united.musc.kr 에서 로그인했어요 → 여기(musc.kr)에도 같은 로그인을 둬요
+      var s = d.s;
+      if (s && typeof s.access_token === 'string' && typeof s.refresh_token === 'string' && s.user && typeof s.user.id === 'string') putSess(s);
+      tok();
+    }
+    else if (d.sso === 'logout') {
+      var o = getSess(); putSess(null);
+      if (o && o.access_token) sbPost('/auth/v1/logout?scope=local', {}, o.access_token).catch(function () {});
+      tok();
+    }
+  });
+  window.addEventListener('storage', function (e) { if (e.key === SKEY) tok(); });   // musc.kr 다른 탭에서 로그인 · 로그아웃
+  try { localStorage.getItem(SKEY); send({ sso: 'hello' }); } catch (er) {}   // 저장을 못 쓰는 브라우저면 조용히 있어요 → UNITED 가 혼자 로그인을 맡아요
+})();
+</script>
+</body></html>
