@@ -258,7 +258,7 @@ const draw={
     $('#tiers').innerHTML=`<div class="ptiles">${ps.map(p=>`<a class="ptile" href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b><small>${esc(label[p.tier||'official']||'공식 파트너')}</small></span><span class="more">${esc(where(p.url))} ↗</span></a>`).join('')}
       <a class="ptile next" href="/contact?kind=${encodeURIComponent('파트너십')}"><span class="pl">${NEXT}</span><span class="pn"><b>다음 파트너를 모셔요</b><small>스폰서십 · 행사 협업 · 회원 혜택</small></span><span class="more">함께하기 →</span></a></div>`;
     /* everyone who has made an event with us: picture, their link, and the events (one card per name) */
-    const cr=new Map();for(const e of [...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date)))for(const w of e.with||[]){if(!w||!w.name)continue;
+    const cr=new Map();for(const e of [...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date)))for(const w of e.with||[]){if(!w||!w.name||ps.some(p=>p.name===w.name))continue;  /* season partners already have their own tiles above */
       const c=cr.get(w.name)||{...w,evs:[]};c.logo=c.logo||w.logo;c.url=c.url||w.url;c.evs.push(e);cr.set(w.name,c)}
     const host=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':/primevideo\.com$/.test(h)?'프라임 비디오':h.replace(/^www\./,'')}catch(er){return ''}};
     if(cr.size){$('#credits').hidden=false;$('#creditList').className='pcrs';

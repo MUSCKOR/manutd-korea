@@ -1,6 +1,5 @@
 {
  "_help": "홈페이지 글과 사진 목록이에요. 이 파일만 고치면 사이트 내용이 바뀌어요. 따옴표(\")와 쉼표(,)를 지우지 않게 조심하세요.",
-
  "portal": {
   "_help": "회원 앱 UNITED 주소예요. url을 비우면 UNITED 버튼이 사라져요. events/tickets/membership은 뒤에 붙는 주소(예: /?tab=membership).",
   "name": "UNITED",
@@ -9,27 +8,36 @@
   "tickets": "",
   "membership": "/?tab=membership"
  },
-
  "facts": [
-  {"big": "2026.07", "small": "공식 서포터즈 클럽 출범"},
-  {"big": "+2.8K", "small": "인스타그램 팔로워"}
+  {
+   "big": "2026.07",
+   "small": "공식 서포터즈 클럽 출범"
+  },
+  {
+   "big": "+2.8K",
+   "small": "인스타그램 팔로워"
+  }
  ],
-
  "_stats_help": "행사 페이지 맨 위 숫자예요. 단체관람을 하면 숫자를 올려 주세요.",
-
  "stats": [
-  {"big": "4회", "small": "단체관람"},
-  {"big": "1회", "small": "합동 단체관람"},
-  {"big": "2026.08.22", "small": "첫 단체관람"}
+  {
+   "big": "4회",
+   "small": "단체관람"
+  },
+  {
+   "big": "1회",
+   "small": "합동 단체관람"
+  },
+  {
+   "big": "2026.08.22",
+   "small": "첫 단체관람"
+  }
  ],
-
  "contact": {
   "_help": "문의 양식이 메일을 보내는 구글 스크립트 주소(…/exec). 비워 두면 문의 버튼이 메일 앱을 열어요.",
   "endpoint": ""
  },
-
  "_events_help": "행사 기록이에요. 새 행사는 맨 위에 추가하세요. 다가오는 행사는 \"status\": \"upcoming\", 신청 주소는 \"apply\"에 넣으면 '신청하기' 버튼이 생겨요. 끝나면 \"past\"로 바꾸면 기록으로 남아요. 유튜브는 \"youtube\": {\"id\": \"영상ID\", \"start\": 시작초}.",
-
  "events": [
   {
    "date": "2026-12-19",
@@ -40,8 +48,46 @@
    "place": "카페 니벨크랙 · 동교로18길 31 1층",
    "desc": "박싱 데이를 앞두고 여는 자선 팝업. 맨유 팬을 위한 특별 음료, 유니폼과 굿즈, 공식 서포터즈 멤버십 카드 현장 발급, 공식 쿠지까지 준비했어요. 수익금은 전액 JS파운데이션(박지성 재단)에 기부해요.",
    "cover": "Dgrof4Ig8gD",
-   "posts": ["Dgrof4Ig8gD"],
-   "with": [{"name": "카페 니벨크랙", "url": "https://www.instagram.com/cafe_nivelcrack/", "logo": "assets/partners/cafe-nivelcrack.webp"}, {"name": "TITO 티토풋볼", "url": "https://www.instagram.com/tito_football_official/", "logo": "assets/partners/tito-football.webp"}, {"name": "콜렉터스룸", "url": "https://www.instagram.com/collectorsroom.seoul/", "logo": "assets/partners/collectors-room.webp"}, {"name": "88mmo", "url": "https://www.instagram.com/88mmo/", "logo": "assets/partners/88mmo.webp"}, {"name": "사커스페이스", "url": "https://www.instagram.com/soccer_space.official/", "logo": "assets/partners/soccer-space.webp"}, {"name": "그래비티 유니버스", "url": "https://www.instagram.com/gravity_uni_verse/", "logo": "assets/partners/gravity-universe.webp"}, {"name": "페볼러스", "url": "https://www.instagram.com/feballasfootball/", "logo": "assets/partners/feballas.webp"}]
+   "posts": [
+    "Dgrof4Ig8gD"
+   ],
+   "with": [
+    {
+     "name": "카페 니벨크랙",
+     "url": "https://www.instagram.com/cafe_nivelcrack/",
+     "logo": "assets/partners/cafe-nivelcrack.webp"
+    },
+    {
+     "name": "TITO 티토풋볼",
+     "url": "https://www.instagram.com/tito_football_official/",
+     "logo": "assets/partners/tito-football.webp"
+    },
+    {
+     "name": "콜렉터스룸",
+     "url": "https://www.instagram.com/collectorsroom.seoul/",
+     "logo": "assets/partners/collectors-room.webp"
+    },
+    {
+     "name": "88mmo",
+     "url": "https://www.instagram.com/88mmo/",
+     "logo": "assets/partners/88mmo.webp"
+    },
+    {
+     "name": "사커스페이스",
+     "url": "https://www.instagram.com/soccer_space.official/",
+     "logo": "assets/partners/soccer-space.webp"
+    },
+    {
+     "name": "그래비티 유니버스",
+     "url": "https://www.instagram.com/gravity_uni_verse/",
+     "logo": "assets/partners/gravity-universe.webp"
+    },
+    {
+     "name": "페볼러스",
+     "url": "https://www.instagram.com/feballasfootball/",
+     "logo": "assets/partners/feballas.webp"
+    }
+   ]
   },
   {
    "date": "2026-11-22",
@@ -51,14 +97,42 @@
    "opponent": "리버풀",
    "time": "11월 22일 (일) 23:50",
    "place": "광화문 인근 펍",
-   "guests": ["에이핑크 오하영"],
+   "guests": [
+    "에이핑크 오하영"
+   ],
    "desc": "말도 안 되는 시간에도 모여 주신 팬분들, 기네스 코리아, 그리고 깜짝 등장한 특급 게스트와 함께한 라이벌전.",
    "note": "결과는 아쉬웠지만, 새벽을 함께 버틴 밤.",
    "cover": "DgKYguZE_1G",
-   "youtube": {"id": "q71AW3_HBYE", "start": 179, "title": "리버풀 팬분들 출입을 정중히 사양합니다", "by": "오하빵 Ohhabbang"},
-   "posts": ["DgbrI2-TQd6", "DgKYguZE_1G", "Df00fsUzKeh", "Dfjg7qnH1A-"],
-   "with": [{"name": "기네스 코리아", "url": "https://www.instagram.com/guinnesskorea/", "logo": "assets/partners/guinness.webp"}, {"name": "아마존 프라임 비디오 ‘All or Nothing’", "url": "https://www.primevideo.com/-/ko/collection/IncludedwithPrime", "logo": "assets/partners/all-or-nothing.webp"}],
-   "buttons": [{"text": "현장 영상 보기", "url": "https://www.instagram.com/manutd.kor/reel/DgbrI2-TQd6/"}]
+   "youtube": {
+    "id": "q71AW3_HBYE",
+    "start": 179,
+    "title": "리버풀 팬분들 출입을 정중히 사양합니다",
+    "by": "오하빵 Ohhabbang"
+   },
+   "posts": [
+    "DgbrI2-TQd6",
+    "DgKYguZE_1G",
+    "Df00fsUzKeh",
+    "Dfjg7qnH1A-"
+   ],
+   "with": [
+    {
+     "name": "기네스 코리아",
+     "url": "https://www.instagram.com/guinnesskorea/",
+     "logo": "assets/partners/guinness.webp"
+    },
+    {
+     "name": "아마존 프라임 비디오 ‘All or Nothing’",
+     "url": "https://www.primevideo.com/-/ko/collection/IncludedwithPrime",
+     "logo": "assets/partners/all-or-nothing.webp"
+    }
+   ],
+   "buttons": [
+    {
+     "text": "현장 영상 보기",
+     "url": "https://www.instagram.com/manutd.kor/reel/DgbrI2-TQd6/"
+    }
+   ]
   },
   {
    "date": "2026-10-31",
@@ -69,25 +143,117 @@
    "opponent": "첼시",
    "time": "10월 31일 (토) 21:30 킥오프",
    "place": "레코드피자",
-   "guests": ["핫소스 김선응"],
+   "guests": [
+    "핫소스 김선응"
+   ],
    "desc": "첼시 공식 서포터즈 클럽과 한자리에서 함께 본 첫 합동 단체관람. 핫소스 김선응 님 덕분에 끝까지 웃음이 끊이지 않았던 밤.",
    "cover": "DfRn9YwExyl",
-   "posts": ["DfWHUrzhcub", "DfRn9YwExyl", "Deq_zXzzzQH"],
-   "with": [{"name": "첼시 공식 서포터즈 클럽 대한민국", "url": "https://www.instagram.com/chelseafckorea/", "logo": "assets/partners/chelsea-korea.webp", "fit": "contain"}],
-   "buttons": [{"text": "현장 영상 보기", "url": "https://www.instagram.com/manutd.kor/reel/DfWHUrzhcub/"}]
+   "posts": [
+    "DfWHUrzhcub",
+    "DfRn9YwExyl",
+    "Deq_zXzzzQH"
+   ],
+   "with": [
+    {
+     "name": "첼시 공식 서포터즈 클럽 대한민국",
+     "url": "https://www.instagram.com/chelseafckorea/",
+     "logo": "assets/partners/chelsea-korea.webp",
+     "fit": "contain"
+    }
+   ],
+   "buttons": [
+    {
+     "text": "현장 영상 보기",
+     "url": "https://www.instagram.com/manutd.kor/reel/DfWHUrzhcub/"
+    }
+   ]
   },
-  {"date": "2026-10-17", "status": "past", "type": "행사", "title": "붉은 주말, 오프사이드의 맨유전", "time": "10월 17일 (토) – 18일 (일)", "place": "오프사이드", "desc": "로즈 더비 주말 이틀 동안 오프사이드에서 연 맨체스터 유나이티드전. 이번 시즌 유니폼과 굿즈, 빈티지 유니폼 할인에 풀 마킹 유니폼 추첨, 멤버십 회원 인증 선물까지 함께한 주말.", "cover": "DeYeRTKgIAZ", "posts": ["DeYeRTKgIAZ", "DeVlgk6zqm9", "DewQAn_krop", "DeGNCatEy_A"]},
-  {"date": "2026-09-13", "status": "past", "type": "단체관람", "title": "맨체스터 더비, 늦은 밤을 함께", "opponent": "맨체스터 시티", "time": "9월 13일 (일) 밤 · 00:30 킥오프", "place": "레코드피자", "desc": "자정을 넘긴 킥오프에도 한자리에 모여 함께 응원한 맨체스터 더비.", "cover": "DdTjsE9k2sb", "posts": ["DdTjsE9k2sb", "DdO0qVFE3HI", "Dc5By3lz030"]},
-  {"date": "2026-08-22", "status": "past", "type": "단체관람", "title": "개막전, 공식 서포터즈의 첫 인사", "opponent": "헐 시티", "desc": "대한민국 공식 서포터즈가 처음으로 인사하고 멤버십을 소개한 프리미어리그 개막전 단체관람.", "cover": "DcdNyGJk1zg", "posts": ["DcdNyGJk1zg", "DcVsCKPk3Zp", "Db8HRu8zCAP"]}
+  {
+   "date": "2026-10-17",
+   "status": "past",
+   "type": "행사",
+   "title": "붉은 주말, 오프사이드의 맨유전",
+   "time": "10월 17일 (토) – 18일 (일)",
+   "place": "오프사이드",
+   "desc": "로즈 더비 주말 이틀 동안 오프사이드에서 연 맨체스터 유나이티드전. 이번 시즌 유니폼과 굿즈, 빈티지 유니폼 할인에 풀 마킹 유니폼 추첨, 멤버십 회원 인증 선물까지 함께한 주말.",
+   "cover": "DeYeRTKgIAZ",
+   "posts": [
+    "DeYeRTKgIAZ",
+    "DeVlgk6zqm9",
+    "DewQAn_krop",
+    "DeGNCatEy_A"
+   ],
+   "with": [
+    {
+     "name": "오프사이드",
+     "url": "https://www.instagram.com/offfside.official/",
+     "logo": "assets/partners/offside.webp"
+    }
+   ]
+  },
+  {
+   "date": "2026-09-13",
+   "status": "past",
+   "type": "단체관람",
+   "title": "맨체스터 더비, 늦은 밤을 함께",
+   "opponent": "맨체스터 시티",
+   "time": "9월 13일 (일) 밤 · 00:30 킥오프",
+   "place": "레코드피자",
+   "desc": "자정을 넘긴 킥오프에도 한자리에 모여 함께 응원한 맨체스터 더비.",
+   "cover": "DdTjsE9k2sb",
+   "posts": [
+    "DdTjsE9k2sb",
+    "DdO0qVFE3HI",
+    "Dc5By3lz030"
+   ],
+   "with": [
+    {
+     "name": "레코드피자",
+     "url": "https://www.recordpizza.co.kr/",
+     "logo": "assets/partners/recordpizza.webp"
+    }
+   ]
+  },
+  {
+   "date": "2026-08-22",
+   "status": "past",
+   "type": "단체관람",
+   "title": "개막전, 공식 서포터즈의 첫 인사",
+   "opponent": "헐 시티",
+   "desc": "대한민국 공식 서포터즈가 처음으로 인사하고 멤버십을 소개한 프리미어리그 개막전 단체관람.",
+   "cover": "DcdNyGJk1zg",
+   "posts": [
+    "DcdNyGJk1zg",
+    "DcVsCKPk3Zp",
+    "Db8HRu8zCAP"
+   ],
+   "with": [
+    {
+     "name": "오퍼스",
+     "url": "https://www.instagram.com/opusbar88/",
+     "logo": "assets/partners/opus.webp"
+    }
+   ],
+   "place": "오퍼스"
+  }
  ],
-
  "_partners_help": "스폰서·파트너·협력 업체예요. tier는 main(메인 스폰서) / official(공식 파트너) / supplier(협력 업체). 로고는 assets/partners 폴더에 넣고 \"logo\": \"assets/partners/파일이름.png\". perk을 쓰면 멤버십 페이지 '회원 혜택'에 나와요. 예: {\"name\": \"회사 이름\", \"tier\": \"official\", \"logo\": \"assets/partners/logo.png\", \"url\": \"https://...\", \"perk\": \"회원 10% 할인\"}",
-
  "partners": [
-  {"name": "레코드피자", "tier": "official", "logo": "assets/partners/recordpizza.webp", "url": "https://www.recordpizza.co.kr/"},
-  {"name": "오프사이드", "tier": "official", "logo": "assets/partners/offside.webp", "url": "https://www.instagram.com/offfside.official/"}
+  {
+   "name": "레코드피자",
+   "tier": "official",
+   "logo": "assets/partners/recordpizza.webp",
+   "url": "https://www.recordpizza.co.kr/",
+   "perk": "상시 10% 할인"
+  },
+  {
+   "name": "오프사이드",
+   "tier": "official",
+   "logo": "assets/partners/offside.webp",
+   "url": "https://www.instagram.com/offfside.official/",
+   "perk": "현장 맨유 상품 상시 10% 할인"
+  }
  ],
-
  "posts": [
   {
    "id": "Dgrof4Ig8gD",
@@ -97,11 +263,46 @@
    "title": "맨유 행방의 갈림길이 걸린 박싱 데이를 앞두고,",
    "text": "간절한 팬심을 담은 선한 영향력을 퍼뜨리고자 준비했습니다.\n\nRED DEVILS CHARITY POP-UP ❤️‍🔥\n\n지친 맨유 팬들의 목을 달콤하게 축여줄 특별한 음료 한 잔🥤\n잃어버린 맨유의 자부심을 되찾아 줄 유니폼과 굿즈들 ⚽️\n다양한 혜택과 활동이 포함된 공식 서포터즈 멤버십 카드 현장 발급\n엄청난 상품이 걸린 공식 서포터즈 쿠지 ✈️\n그리고 아직 공개되지 않은 추가 부스까지 ❓❓❓\n\n연말 선물 같은 풍부한 콘텐츠가 준비되어 있습니다.\n행사를 통해 모금된 수익금은 전액 JS파운데이션(박지성 재단)에 기부 예정입니다🎅🎁\n\n카페 니벨크랙 @cafe_nivelcrack\n동교로18길 31 1층\n12월 19일 (토요일) 11:00~18:00\n\n@offfside.official @gravity_uni_verse @tito_football_official @88mmo @collectorsroom.seoul @soccer_space.official @feballasfootball @m…"
   },
-  {"id": "DfbwhSnNxlt", "type": "reel", "date": "2026-11-07", "category": "콘텐츠", "title": "그만 가져가.. 🥲", "text": ""},
-  {"id": "DfWHUrzhcub", "type": "reel", "date": "2026-11-05", "category": "단체관람", "title": "핫소스와 함께해서 더욱 HOT했던 단체관람 현장🔥 그 뜨거운 열기를 영…", "text": ""},
-  {"id": "DfULWk5TsvS", "type": "p", "date": "2026-11-04", "category": "콘텐츠", "title": "FIFTY FIVE DAYS OF WAITING…", "text": "😭"},
-  {"id": "DewQAn_krop", "type": "p", "date": "2026-10-21", "category": "공지", "title": "붉은 주말 풀 마킹 유니폼 당첨자 발표", "text": "Manchester United 붉은 주말 이벤트의 풀 마킹 유니폼 당첨자를 발표했어요. 당첨자께는 오프사이드가 개별 DM으로 안내해 드려요.\n\nwith. @manutd.kor @gravity_uni_verse\n\n📸 @offfside.official"},
-  {"id": "De1SU1LzSkf", "type": "p", "date": "2026-10-23", "category": "콘텐츠", "title": "STAY STRONG! BELIEVE AS ONE!", "text": "뭉치지 못하면 결국 모든 걸 잃는다."},
+  {
+   "id": "DfbwhSnNxlt",
+   "type": "reel",
+   "date": "2026-11-07",
+   "category": "콘텐츠",
+   "title": "그만 가져가.. 🥲",
+   "text": ""
+  },
+  {
+   "id": "DfWHUrzhcub",
+   "type": "reel",
+   "date": "2026-11-05",
+   "category": "단체관람",
+   "title": "핫소스와 함께해서 더욱 HOT했던 단체관람 현장🔥 그 뜨거운 열기를 영…",
+   "text": ""
+  },
+  {
+   "id": "DfULWk5TsvS",
+   "type": "p",
+   "date": "2026-11-04",
+   "category": "콘텐츠",
+   "title": "FIFTY FIVE DAYS OF WAITING…",
+   "text": "😭"
+  },
+  {
+   "id": "DewQAn_krop",
+   "type": "p",
+   "date": "2026-10-21",
+   "category": "공지",
+   "title": "붉은 주말 풀 마킹 유니폼 당첨자 발표",
+   "text": "Manchester United 붉은 주말 이벤트의 풀 마킹 유니폼 당첨자를 발표했어요. 당첨자께는 오프사이드가 개별 DM으로 안내해 드려요.\n\nwith. @manutd.kor @gravity_uni_verse\n\n📸 @offfside.official"
+  },
+  {
+   "id": "De1SU1LzSkf",
+   "type": "p",
+   "date": "2026-10-23",
+   "category": "콘텐츠",
+   "title": "STAY STRONG! BELIEVE AS ONE!",
+   "text": "뭉치지 못하면 결국 모든 걸 잃는다."
+  },
   {
    "id": "Deq_zXzzzQH",
    "type": "p",
@@ -126,7 +327,14 @@
    "title": "붉은 주말이 다가옵니다.",
    "text": "로즈 더비를 맞아 10월 17일과 18일, 양일간\n오프사이드에서 맨체스터 유나이티드전을 진행합니다.\n\n이번 시즌 유니폼과 굿즈는 물론,\n맨유 빈티지 유니폼까지 전 품목 10% 할인 혜택을 제공합니다.\n\n방문 후 @manutd.kor @offfside.official @gravity_uni_verse 를 태그하고 스토리 업로드까지 완료하시면, 추첨을 통해 이번 시즌 풀 마킹 유니폼을 드립니다 🔥\n\n방문 후 멤버십 회원 인증만 하셔도 선물을 드립니다 ❤️\n많은 관심과 참여 부탁드립니다."
   },
-  {"id": "DeUZPZNTWBG", "type": "p", "date": "2026-10-11", "category": "콘텐츠", "title": "THE SPARK IS BACK 🧨", "text": ""},
+  {
+   "id": "DeUZPZNTWBG",
+   "type": "p",
+   "date": "2026-10-11",
+   "category": "콘텐츠",
+   "title": "THE SPARK IS BACK 🧨",
+   "text": ""
+  },
   {
    "id": "DeLvrG-TZK1",
    "type": "p",
@@ -159,9 +367,30 @@
    "title": "일상 속 퀄컴의 혁신을 직접 경험할 수 있는 특별한 하루, ✨Qualc…",
    "text": "축구와 맨체스터 유나이티드를 사랑하는 분들이라면 퀄컴보다는 ‘스냅드래곤’이라는 이름이 더 익숙할 것 같은데요!\n\n맨유 메인 유니폼 중앙에 크게 자리한 불꽃 로고를 가진 브랜드가 바로 퀄컴의 스냅드래곤입니다!\n\n오는 ⭐11월 12일(목)⭐ 퀄컴코리아에서 최신 기술을 직접 경험하고 퀄컴과 스냅드래곤이 그려가는 미래를 미리 만나볼 수 있는 오프라인 행사 <Qualcomm in your life 2026>를 진행합니다.\n\n특히, 스냅드래곤이 축구 필드에서 맨유의 스폰서로 함께하고 있는 만큼 이번 행사에는 퀄컴 칩셋이 탑재된 로봇들의 축구 경기 데모를 직접 체험해 볼 수 있는 특별한 세션부터, 럭키드로우를 통해 맨체스터 유나이티드 공식 저지를 증정하는 이벤트까지 다양한 프로그램이 준비되어 있습니다⚽🎁\n\n맨유 최대 스폰서사인 스냅드래곤이 만들어가는 차세대 AI 기술부터 축구와 함께 즐기는 특별한 경험까지! <Qualcomm in your life 2026>에서 미리 만나보세요😉\n\n✨행사 개요…"
   },
-  {"id": "DdQv-LyTeBh", "type": "p", "date": "2026-09-14", "category": "콘텐츠", "title": "HERE WE GO SOON! 🍕", "text": ""},
-  {"id": "DdO0qVFE3HI", "type": "p", "date": "2026-09-13", "category": "콘텐츠", "title": "새 게시물", "text": ""},
-  {"id": "Dc5By3lz030", "type": "p", "date": "2026-09-05", "category": "콘텐츠", "title": "많은 관심 부탁드립니다 ❤️", "text": ""},
+  {
+   "id": "DdQv-LyTeBh",
+   "type": "p",
+   "date": "2026-09-14",
+   "category": "콘텐츠",
+   "title": "HERE WE GO SOON! 🍕",
+   "text": ""
+  },
+  {
+   "id": "DdO0qVFE3HI",
+   "type": "p",
+   "date": "2026-09-13",
+   "category": "콘텐츠",
+   "title": "새 게시물",
+   "text": ""
+  },
+  {
+   "id": "Dc5By3lz030",
+   "type": "p",
+   "date": "2026-09-05",
+   "category": "콘텐츠",
+   "title": "많은 관심 부탁드립니다 ❤️",
+   "text": ""
+  },
   {
    "id": "Dcs1ZsfE_0g",
    "type": "p",
@@ -170,34 +399,194 @@
    "title": "MUSC SOUTH KOREA 멤버십 카드 디자인을 공개합니다.",
    "text": "현재 프로필 링크를 통해 MUSC SOUTH KOREA 멤버십 가입자를 모집하고 있습니다. 맨체스터 유나이티드 공식 멤버십을 보유하고 계신 분이라면, 멤버십 인증 후 국내 멤버십에 무료로 가입하실 수 있습니다.\n\n현재 공개된 혜택뿐만 아니라, 회원분들께 더 다양한 경험과 혜택을 제공해 드릴 수 있도록 추가적인 멤버십 혜택도 지속적으로 기획하고 있습니다. 맨체스터 유나이티드를 사랑하는 팬 여러분의\n많은 관심과 참여 부탁드립니다.\n\nGGMU❤️"
   },
-  {"id": "DcixGV8TaEl", "type": "p", "date": "2026-08-27", "category": "콘텐츠", "title": "여러분의 목소리로 함께 만들어가는 MUSC SOUTH KOREA가 되겠…", "text": ""},
-  {"id": "DcdNyGJk1zg", "type": "p", "date": "2026-08-25", "category": "단체관람", "title": "함께해주신 모든 분들께 다시 한 번 진심으로 감사드립니다! GGMU❤️", "text": ""},
-  {"id": "DcVsCKPk3Zp", "type": "p", "date": "2026-08-22", "category": "콘텐츠", "title": "새 게시물", "text": ""},
-  {"id": "Db8HRu8zCAP", "type": "p", "date": "2026-08-12", "category": "콘텐츠", "title": "많은 관심 부탁드립니다 ❤️", "text": "모든 문의사항 @manutd.kor DM"},
-  {"id": "Db8HN5dzg6s", "type": "p", "date": "2026-08-12", "category": "콘텐츠", "title": "많은 관심 부탁드립니다 ❤️", "text": "모든 문의사항 @manutd.kor DM"},
-  {"id": "DbXGOFLzQKV", "type": "p", "date": "2026-07-29", "category": "공지", "title": "MUSC SOUTH KOREA 디자인팀 모집이 마감되었습니다. 많은 분…", "text": ""},
-  {"id": "DYCKMsJTs6E", "type": "reel", "date": "2026-05-07", "category": "인터뷰", "title": "⠀", "text": "귀여운 꼬마 맨유팬 인터뷰!\n⠀"},
-  {"id": "DXv-4xROiwz", "type": "reel", "date": "2026-04-30", "category": "콘텐츠", "title": "⠀", "text": "박지성 눈물의 그 남자를 만나봤습니다!\n⠀\nmanchesterunitedfc mufc ogfc 맨유 맨체스터유나이티드"},
-  {"id": "DXWKLSBOLiv", "type": "reel", "date": "2026-04-20", "category": "콘텐츠", "title": "⠀", "text": "???: 평생 응원해라.\n\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"},
-  {"id": "DXWJm-KOGxC", "type": "reel", "date": "2026-04-20", "category": "콘텐츠", "title": "⠀", "text": "한국이 좋은 리오의 한마디!\n\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"},
-  {"id": "DXVuBHaR5ff", "type": "reel", "date": "2026-04-20", "category": "콘텐츠", "title": "⠀", "text": "너네가 좋아하는것보다 내가 너네를 더 좋아해 from.사랑의 바보\n⠀\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"},
-  {"id": "DXVtk64xlk-", "type": "reel", "date": "2026-04-20", "category": "콘텐츠", "title": "⠀", "text": "직접 만든 스티커보고 빵 터진 에브라!!!❤️\n⠀\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"},
-  {"id": "DgbrI2-TQd6", "type": "reel", "date": "2026-12-01", "category": "단체관람", "title": "리버풀전 단관 후기", "text": "게스트분들의 유튜브로 먼저 공개됐던 리버풀전 단체관람 현장. 공식 서포터즈가 직접 담은 현장 스케치를 공개합니다.\n늦은 시간까지 함께해 주신 모든 분들께 감사드립니다."},
-  {"id": "DgKYguZE_1G", "type": "p", "date": "2026-11-25", "category": "단체관람", "title": "월요일 새벽의 단체관람 현장", "text": "말도 안 되는 시간에도 모여주신 팬분들, 그리고 깜짝 등장한 특급 게스트.\n맨유 공식 다큐멘터리에 한 컷이라도 더 담기길 바라며 카메라까지 총동원했던 현장입니다."},
-  {"id": "Df00fsUzKeh", "type": "p", "date": "2026-11-16", "category": "단체관람", "title": "노스웨스트 더비 단체관람 안내", "text": "아마존 프라임 비디오 ‘All or Nothing’ 시리즈와 함께하는 노스웨스트 더비 단체관람.\n11월 22일 (일) 23:50, 광화문 인근 펍. 참가비 25,000원, 멤버십 회원 20,000원. 40명."},
-  {"id": "Dfq112GOiva", "type": "p", "date": "2026-11-12", "category": "콘텐츠", "title": "Thank you. 16", "text": "1️⃣6️⃣ ❤️"},
-  {"id": "Dfjg7qnH1A-", "type": "p", "date": "2026-11-10", "category": "공지", "title": "노스웨스트 더비, All or Nothing과 함께", "text": "맨체스터 유나이티드 vs 리버풀. 치열한 라이벌전 단체관람이 아마존 프라임 비디오의 ‘All or Nothing’ 시리즈와 함께합니다."},
-  {"id": "DffAiZGBYAs", "type": "p", "date": "2026-11-08", "category": "콘텐츠", "title": "BACK FOR MORE.", "text": "리그 승리 정조준. 확실한 반등을 위하여."},
-  {"id": "DfRn9YwExyl", "type": "p", "date": "2026-11-03", "category": "단체관람", "title": "첼시전 합동 단관 후기", "text": "아쉬운 패배 속에서도 핫소스 선응님 덕분에 끝까지 웃음을 잃지 않았던 첼시전 단관 현장.\n함께해 주신 모든 분들께 다시 한번 진심으로 감사드립니다. GGMU"},
-  {"id": "DdTjsE9k2sb", "type": "p", "date": "2026-09-15", "category": "단체관람", "title": "맨시티전 단관 후기", "text": "늦은 시간에도 함께해 주신 여러분께 다시 한 번 진심으로 감사드립니다. GGMU!"},
-  {"id": "DazsjtXRqMU", "type": "p", "date": "2026-07-15", "category": "공지", "title": "대한민국 공식 서포터즈 클럽 출범", "text": "‘대한민국 맨체스터 유나이티드 공식 서포터즈’가 Manchester United 구단의 공식 파트너로서 대한민국에 정식 상륙했습니다.\n파편화되어 있던 국내 맨유 팬들을 하나로 모으고, 국내 해외축구 커뮤니티의 활성화를 이끄는 기폭제가 되겠습니다."}
+  {
+   "id": "DcixGV8TaEl",
+   "type": "p",
+   "date": "2026-08-27",
+   "category": "콘텐츠",
+   "title": "여러분의 목소리로 함께 만들어가는 MUSC SOUTH KOREA가 되겠…",
+   "text": ""
+  },
+  {
+   "id": "DcdNyGJk1zg",
+   "type": "p",
+   "date": "2026-08-25",
+   "category": "단체관람",
+   "title": "함께해주신 모든 분들께 다시 한 번 진심으로 감사드립니다! GGMU❤️",
+   "text": ""
+  },
+  {
+   "id": "DcVsCKPk3Zp",
+   "type": "p",
+   "date": "2026-08-22",
+   "category": "콘텐츠",
+   "title": "새 게시물",
+   "text": ""
+  },
+  {
+   "id": "Db8HRu8zCAP",
+   "type": "p",
+   "date": "2026-08-12",
+   "category": "콘텐츠",
+   "title": "많은 관심 부탁드립니다 ❤️",
+   "text": "모든 문의사항 @manutd.kor DM"
+  },
+  {
+   "id": "Db8HN5dzg6s",
+   "type": "p",
+   "date": "2026-08-12",
+   "category": "콘텐츠",
+   "title": "많은 관심 부탁드립니다 ❤️",
+   "text": "모든 문의사항 @manutd.kor DM"
+  },
+  {
+   "id": "DbXGOFLzQKV",
+   "type": "p",
+   "date": "2026-07-29",
+   "category": "공지",
+   "title": "MUSC SOUTH KOREA 디자인팀 모집이 마감되었습니다. 많은 분…",
+   "text": ""
+  },
+  {
+   "id": "DYCKMsJTs6E",
+   "type": "reel",
+   "date": "2026-05-07",
+   "category": "인터뷰",
+   "title": "⠀",
+   "text": "귀여운 꼬마 맨유팬 인터뷰!\n⠀"
+  },
+  {
+   "id": "DXv-4xROiwz",
+   "type": "reel",
+   "date": "2026-04-30",
+   "category": "콘텐츠",
+   "title": "⠀",
+   "text": "박지성 눈물의 그 남자를 만나봤습니다!\n⠀\nmanchesterunitedfc mufc ogfc 맨유 맨체스터유나이티드"
+  },
+  {
+   "id": "DXWKLSBOLiv",
+   "type": "reel",
+   "date": "2026-04-20",
+   "category": "콘텐츠",
+   "title": "⠀",
+   "text": "???: 평생 응원해라.\n\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"
+  },
+  {
+   "id": "DXWJm-KOGxC",
+   "type": "reel",
+   "date": "2026-04-20",
+   "category": "콘텐츠",
+   "title": "⠀",
+   "text": "한국이 좋은 리오의 한마디!\n\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"
+  },
+  {
+   "id": "DXVuBHaR5ff",
+   "type": "reel",
+   "date": "2026-04-20",
+   "category": "콘텐츠",
+   "title": "⠀",
+   "text": "너네가 좋아하는것보다 내가 너네를 더 좋아해 from.사랑의 바보\n⠀\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"
+  },
+  {
+   "id": "DXVtk64xlk-",
+   "type": "reel",
+   "date": "2026-04-20",
+   "category": "콘텐츠",
+   "title": "⠀",
+   "text": "직접 만든 스티커보고 빵 터진 에브라!!!❤️\n⠀\n에브라를 빵 터뜨린 스티커를 받고 싶다면 4/19 (일) 경기장에서 맹나현을 찾아오세요!\n⠀"
+  },
+  {
+   "id": "DgbrI2-TQd6",
+   "type": "reel",
+   "date": "2026-12-01",
+   "category": "단체관람",
+   "title": "리버풀전 단관 후기",
+   "text": "게스트분들의 유튜브로 먼저 공개됐던 리버풀전 단체관람 현장. 공식 서포터즈가 직접 담은 현장 스케치를 공개합니다.\n늦은 시간까지 함께해 주신 모든 분들께 감사드립니다."
+  },
+  {
+   "id": "DgKYguZE_1G",
+   "type": "p",
+   "date": "2026-11-25",
+   "category": "단체관람",
+   "title": "월요일 새벽의 단체관람 현장",
+   "text": "말도 안 되는 시간에도 모여주신 팬분들, 그리고 깜짝 등장한 특급 게스트.\n맨유 공식 다큐멘터리에 한 컷이라도 더 담기길 바라며 카메라까지 총동원했던 현장입니다."
+  },
+  {
+   "id": "Df00fsUzKeh",
+   "type": "p",
+   "date": "2026-11-16",
+   "category": "단체관람",
+   "title": "노스웨스트 더비 단체관람 안내",
+   "text": "아마존 프라임 비디오 ‘All or Nothing’ 시리즈와 함께하는 노스웨스트 더비 단체관람.\n11월 22일 (일) 23:50, 광화문 인근 펍. 참가비 25,000원, 멤버십 회원 20,000원. 40명."
+  },
+  {
+   "id": "Dfq112GOiva",
+   "type": "p",
+   "date": "2026-11-12",
+   "category": "콘텐츠",
+   "title": "Thank you. 16",
+   "text": "1️⃣6️⃣ ❤️"
+  },
+  {
+   "id": "Dfjg7qnH1A-",
+   "type": "p",
+   "date": "2026-11-10",
+   "category": "공지",
+   "title": "노스웨스트 더비, All or Nothing과 함께",
+   "text": "맨체스터 유나이티드 vs 리버풀. 치열한 라이벌전 단체관람이 아마존 프라임 비디오의 ‘All or Nothing’ 시리즈와 함께합니다."
+  },
+  {
+   "id": "DffAiZGBYAs",
+   "type": "p",
+   "date": "2026-11-08",
+   "category": "콘텐츠",
+   "title": "BACK FOR MORE.",
+   "text": "리그 승리 정조준. 확실한 반등을 위하여."
+  },
+  {
+   "id": "DfRn9YwExyl",
+   "type": "p",
+   "date": "2026-11-03",
+   "category": "단체관람",
+   "title": "첼시전 합동 단관 후기",
+   "text": "아쉬운 패배 속에서도 핫소스 선응님 덕분에 끝까지 웃음을 잃지 않았던 첼시전 단관 현장.\n함께해 주신 모든 분들께 다시 한번 진심으로 감사드립니다. GGMU"
+  },
+  {
+   "id": "DdTjsE9k2sb",
+   "type": "p",
+   "date": "2026-09-15",
+   "category": "단체관람",
+   "title": "맨시티전 단관 후기",
+   "text": "늦은 시간에도 함께해 주신 여러분께 다시 한 번 진심으로 감사드립니다. GGMU!"
+  },
+  {
+   "id": "DazsjtXRqMU",
+   "type": "p",
+   "date": "2026-07-15",
+   "category": "공지",
+   "title": "대한민국 공식 서포터즈 클럽 출범",
+   "text": "‘대한민국 맨체스터 유나이티드 공식 서포터즈’가 Manchester United 구단의 공식 파트너로서 대한민국에 정식 상륙했습니다.\n파편화되어 있던 국내 맨유 팬들을 하나로 모으고, 국내 해외축구 커뮤니티의 활성화를 이끄는 기폭제가 되겠습니다."
+  }
  ],
-
  "interviews": [
-  {"id": "DfwcEMgBOsd", "date": "2026-11-15", "guest": "핫소스 김선응", "text": "맨유를 응원하게 된 계기부터 올 시즌 예상 순위, 힘든 시간을 보내는 팬들에게 전하는 응원까지."},
-  {"id": "DgH70A9T0xj", "date": "2026-11-24", "guest": "맹피셜", "text": "포체티노 감독의 첫 경기 분석과 반등의 실마리, 그리고 단체관람 후기까지."},
-  {"id": "DgUc1BmTiLI", "date": "2026-11-29", "guest": "에이핑크 오하영", "text": "맨유 팬들에게 비타민 같은 존재. 같은 마음으로 함께해 주는 오하영님의 이야기."}
+  {
+   "id": "DfwcEMgBOsd",
+   "date": "2026-11-15",
+   "guest": "핫소스 김선응",
+   "text": "맨유를 응원하게 된 계기부터 올 시즌 예상 순위, 힘든 시간을 보내는 팬들에게 전하는 응원까지."
+  },
+  {
+   "id": "DgH70A9T0xj",
+   "date": "2026-11-24",
+   "guest": "맹피셜",
+   "text": "포체티노 감독의 첫 경기 분석과 반등의 실마리, 그리고 단체관람 후기까지."
+  },
+  {
+   "id": "DgUc1BmTiLI",
+   "date": "2026-11-29",
+   "guest": "에이핑크 오하영",
+   "text": "맨유 팬들에게 비타민 같은 존재. 같은 마음으로 함께해 주는 오하영님의 이야기."
+  }
  ],
-
  "hiddenPosts": []
 }
