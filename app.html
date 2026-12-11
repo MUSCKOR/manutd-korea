@@ -91,7 +91,13 @@
     if (!s.refresh_token) { putSess(null); return Promise.resolve(null); }
     if (!refreshing) refreshing = sbPost('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
       .then(function (n) { putSess(n); return getSess(); },
-            function (er) { if (er.status === 400 || er.status === 401) { putSess(null); return null; } return (s.expires_at || 0) > now ? s : null; })
+            function (er) {
+              if (er.status === 400 || er.status === 401) {
+                var t = getSess();   // 다른 탭이 먼저 새 표로 바꿨으면 그걸 써요
+                if (t && t.refresh_token !== s.refresh_token) return t;
+                putSess(null); return null;
+              }
+              return (s.expires_at || 0) > now ? s : null; })
       .then(function (v) { refreshing = null; return v; });
     return refreshing;
   }
@@ -138,6 +144,11 @@
   }
   // 앱(UNITED)에 로그인 표 건네기: 처음 말을 건 앱 화면에만, 그 주소로만 보내요
   var appWin = null, appOrigin = '', pushTimer = 0;
+  // 이 화면 안의 앱(구글 iframe 두 겹)에서 온 메시지인지: 다른 구글 앱 창은 저장값을 읽거나 쓸 수 없어요
+  function fromApp(e) {
+    var w = e.source; if (!w) return false;
+    try { return w === app.contentWindow || w.parent === app.contentWindow || w.parent.parent === app.contentWindow; } catch (er) { return false; }
+  }
   function isApp(e) {
     if (!e.source) return false;
     if (appWin) return e.source === appWin && e.origin === appOrigin;
@@ -183,7 +194,8 @@
       else withdraw().then(function (r) { appWin.postMessage({ united: 'withdrawn', ok: true, united_unlinked: !!(r && r.united) }, appOrigin); pushAuth(); },
                            function (er) { appWin.postMessage({ united: 'withdrawn', ok: false, error: er.message }, appOrigin); });
     }
-    else if (d.united === 'getStore' && e.source) e.source.postMessage({ united: 'store', data: storeAll() }, e.origin);
+    else if ((d.united === 'getStore' || d.united === 'set') && !fromApp(e)) return;
+    else if (d.united === 'getStore') e.source.postMessage({ united: 'store', data: storeAll() }, e.origin);
     else if (d.united === 'set' && typeof d.key === 'string' && /^shed\.[\w.-]{1,40}$/.test(d.key)) {
       try {
         if (d.value === null || d.value === undefined) { localStorage.removeItem(PRE + d.key); return; }

@@ -8,7 +8,8 @@ const sb=supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{flowType:'pkce',persistS
 
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const app=$('#bapp'),userBox=$('#buser');
+const app=$('#bapp');
+let TABFADE=null;addEventListener('resize',()=>TABFADE&&TABFADE(),{passive:true});   /* 한 번만 달아요 (목록을 그릴 때마다 늘지 않게) */
 const BOARDS={notice:'공지',free:'자유',review:'단관 후기',away:'직관·원정',qna:'질문'};
 const TABS=[['all','전체'],['notice','공지'],['free','자유'],['review','단관 후기'],['away','직관·원정'],['qna','질문'],['best','개념글']];
 const PER=20,MAX_SIDE=1600;
@@ -68,7 +69,6 @@ const signIn=provider=>sb.auth.signInWithOAuth({provider,options:{redirectTo:loc
 const logout=async()=>{await sb.auth.signOut();ME=null;location.replace('/board')};
 
 function gateLogin(){
-  userBox.hidden=true;
   app.innerHTML=`<div class="bgate"><div class="gcard2">
     <img src="assets/logo-red.webp" alt="" width="72" height="72">
     <h2>회원 게시판</h2>
@@ -81,10 +81,16 @@ function gateLogin(){
 }
 
 function step(n,title,body){
-  return `<div class="bgate"><div class="gcard2 wide"><ol class="bsteps">${['별명 정하기','멤버 확인','게시판'].map((s,i)=>`<li class="${i<n?'done':i===n?'on':''}"><b>${i+1}</b>${s}</li>`).join('')}</ol><h2>${title}</h2>${body}</div></div>`;
+  return `<div class="bgate"><div class="gcard2 wide"><ol class="bsteps">${['멤버 확인','별명 정하기','게시판'].map((s,i)=>`<li class="${i<n?'done':i===n?'on':''}"><b>${i+1}</b>${s}</li>`).join('')}</ol><h2>${title}</h2>${body}</div></div>`;
 }
+/* 별명을 쓰는 동안 바로 확인: 쓸 수 있는지 / 이미 쓰고 있는지 (멈춘 뒤 0.4초) */
+function nickLive(inp,m,same){let t=0,seq=0;
+  inp.addEventListener('input',()=>{clearTimeout(t);const n=inp.value.trim(),my=++seq;
+    if(n.length<4||(same&&n===same)){m.hidden=true;return}
+    t=setTimeout(async()=>{const {data,error}=await sb.rpc('board_nick_check',{p_nick:n});if(my!==seq||error)return;
+      m.className='cmsg '+(data?'err':'ok');m.textContent=data||'쓸 수 있는 별명이에요';m.hidden=false},400)})}
 function gateNick(){
-  app.innerHTML=step(0,'게시판에서 쓸 별명을 정해 주세요',`
+  app.innerHTML=step(1,'게시판에서 쓸 별명을 정해 주세요',`
     <form class="cform bform" id="nf" novalidate>
       <label><span class="row2">별명<small id="nc">0 / 8</small></span><input name="n" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) 레드데빌07"></label>
       <p class="sub">4~8자 · 한글, 영문, 숫자 · 한 번 정하면 30일 동안 바꿀 수 없어요. 별명 옆에는 멤버십 등급 색이 함께 보여요.</p>
@@ -94,12 +100,13 @@ function gateNick(){
   const f=$('#nf'),inp=f.n,m=$('#nm');
   inp.addEventListener('input',()=>{$('#nc').textContent=`${inp.value.length} / 8`;m.hidden=true});
   $('#lo').addEventListener('click',logout);
+  nickLive(inp,m);
   f.addEventListener('submit',async e=>{e.preventDefault();const n=inp.value.trim();
     const bad=n.length<4||n.length>8?'별명은 4~8자로 지어 주세요':!/^[가-힣A-Za-z0-9]+$/.test(n)?'별명은 한글, 영문, 숫자만 쓸 수 있어요':'';
     if(bad){m.textContent=bad;m.hidden=false;inp.focus();return}
     const b=f.querySelector('[type=submit]');busy(b,true);
     const {error}=await sb.rpc('board_set_nickname',{p_nick:n});busy(b,false);
-    if(error){m.textContent=errText(error);m.hidden=false;inp.focus();return}
+    if(error){m.className='cmsg err';m.textContent=errText(error);m.hidden=false;inp.focus();return}
     await loadMe();route();
   });
   inp.focus();
@@ -108,60 +115,55 @@ function gateNick(){
 const GKEY='musc_general',gget=()=>{try{return localStorage.getItem(GKEY)==='1'}catch(e){return false}},gset=v=>{try{v?localStorage.setItem(GKEY,'1'):localStorage.removeItem(GKEY)}catch(e){}};
 function gateGeneral(){
   gset(1);
-  if(ME.member_name)return gateGeneralDone();
-  app.innerHTML=step(1,'일반 회원으로 함께해요',`
-    <p class="lead2">${esc(ME.nickname)}님, 멤버십이 없어도 공식 서포터즈 일반 회원으로 시작할 수 있어요. 회원 게시판은 멤버십 회원 전용이라 지금은 열리지 않아요.</p>
+  const nm=ME.member_name;
+  app.innerHTML=`<div class="bgate"><div class="gcard2 wide"><h2>${nm?`${esc(nm)}님은 `:''}일반 회원이에요</h2>
+    ${ME.request_status==='rejected'?`<p class="cmsg err">지난 멤버 확인은 되지 않았어요${ME.request_note?`: ${esc(ME.request_note)}`:''}. 「이미 멤버십이 있어요」에서 다시 확인할 수 있어요.</p>`:''}
+    <p class="lead2">멤버십이 없어도 공식 서포터즈 일반 회원이에요. 단체관람 · 행사 신청은 회원 앱 UNITED에서 지금 계정 그대로 할 수 있어요. 회원 게시판은 멤버십 회원 전용이에요.</p>
     ${GLIST}
-    <form class="cform bform" id="gf" novalidate>
-      <label>본명 <small class="sub">단체관람 · 행사 신청과 입장 확인에 써요. 다른 회원에게는 보이지 않아요.</small><input name="nm" maxlength="20" autocomplete="name" placeholder="예) 홍길동" required></label>
-      <p class="cmsg err" id="gm" hidden role="alert"></p>
-      <div class="row2"><span class="gmb"><button class="btn" type="submit">일반 회원으로 시작하기</button><a class="btn sec2" href="/membership">멤버십 알아보기</a></span><a class="more" href="#" id="havemem">이미 멤버십이 있어요 →</a></div>
-    </form>`);
+    ${nm?'':`<form class="cform bform" id="gf" novalidate>
+      <label>본명 <small class="sub">(선택) UNITED 카드 · 행사 입장 확인에 써요. 다른 회원에게는 보이지 않아요.</small><span class="row2"><input name="nm" maxlength="20" autocomplete="name" placeholder="예) 홍길동"><button class="btn sec2 sm" type="submit">저장</button></span></label>
+      <p class="cmsg err" id="gm" hidden role="alert"></p></form>`}
+    <div class="row2"><span class="gmb"><a class="btn" href="/join">멤버십 신청하기</a><a class="btn sec2" href="https://united.musc.kr" target="_blank" rel="noopener">UNITED 열기 ↗</a></span><a class="more" href="#" id="havemem">이미 멤버십이 있어요 →</a></div>
+  </div></div>`;
   $('#havemem').addEventListener('click',e=>{e.preventDefault();gset(0);gateMember()});
-  const f=$('#gf'),m=$('#gm');
+  const f=$('#gf');if(!f)return;const m=$('#gm');
   f.nm.addEventListener('input',()=>{m.hidden=true});
   f.addEventListener('submit',async e=>{e.preventDefault();
-    const nm=f.nm.value.replace(/\s+/g,' ').trim();
-    if(nm.length<2){m.textContent='본명을 2자 이상 적어 주세요.';m.hidden=false;f.nm.focus();return}
+    const v=f.nm.value.replace(/\s+/g,' ').trim();
+    if(v.length<2){m.textContent='본명을 2자 이상 적어 주세요.';m.hidden=false;f.nm.focus();return}
     const bt=f.querySelector('[type=submit]');busy(bt,true);
-    const {error}=await sb.rpc('board_set_my_name',{p_name:nm});busy(bt,false);
+    const {error}=await sb.rpc('board_set_my_name',{p_name:v});busy(bt,false);
     if(error){m.textContent=errText(error);m.hidden=false;f.nm.focus();return}
-    await loadMe();gateGeneralDone(true);
+    await loadMe();toast('본명을 저장했어요.');gateGeneral();
   });
-  f.nm.focus();
 }
 const GLIST=`<div class="gm">
       <div><h3>일반 회원도 돼요</h3><ul><li>UNITED에서 단체관람 · 행사 신청</li><li>내 티켓 (입구에서 QR로 입장)</li><li>일반회원 카드 · 쿠폰</li><li>소식 · 경기 일정 · 행사 기록</li></ul></div>
       <div class="on"><h3>멤버십 회원만 돼요</h3><ul><li>회원 게시판 읽기 · 쓰기</li><li>단체관람 회원가</li><li>파트너 회원 혜택</li><li>BLACK · RED 멤버십 카드</li></ul></div>
     </div>`;
-function gateGeneralDone(fresh){
-  app.innerHTML=step(1,`${esc(ME.member_name)}님, 일반 회원이에요`,`
-    <p class="lead2">${fresh?'일반 회원으로 시작했어요. ':''}단체관람 · 행사 신청은 회원 앱 UNITED에서 해요. 지금 로그인한 계정 그대로 들어가면 이름도 같이 이어져요.</p>
-    ${GLIST}
-    <p class="sub">멤버십은 언제든 가입할 수 있어요. 홈페이지에서 신청하고 카드가 발급되면 이 게시판이 저절로 열려요.</p>
-    <div class="row2"><span class="gmb"><a class="btn" href="https://united.musc.kr" target="_blank" rel="noopener">UNITED에서 신청하기 ↗</a><a class="btn sec2" href="/join">멤버십 신청하기</a></span><a class="more" href="#" id="havemem">이미 멤버십이 있어요 →</a></div>`);
-  $('#havemem').addEventListener('click',e=>{e.preventDefault();gset(0);gateMember()});
-}
 function gateMember(){
   const st=ME.request_status;
-  if(gget()&&st!=='pending'&&st!=='rejected')return gateGeneral();
+  if(location.hash==='#member'){gset(0);history.replaceState(null,'',location.pathname)}   /* 계정 창의 「멤버십이 있어요」 → 바로 확인 화면 */
+  if(gget()&&st!=='pending')return gateGeneral();
   if(st==='pending'){
-    app.innerHTML=step(1,'운영진이 확인하고 있어요',`
-      <p class="lead2">${esc(ME.nickname)}님, UNITED 연결이 잠깐 어려워서 운영진이 대신 확인하고 있어요.<br>${ME.request_at?`${esc(full(ME.request_at))}에 신청했어요. `:''}보통 하루 안에 끝나요.</p>
+    app.innerHTML=step(0,'운영진이 확인하고 있어요',`
+      <p class="lead2">UNITED 연결이 잠깐 어려워서 운영진이 대신 확인하고 있어요.<br>${ME.request_at?`${esc(full(ME.request_at))}에 신청했어요. `:''}보통 하루 안에 끝나요.</p>
       <p class="sub">확인이 끝나면 이 화면이 저절로 게시판으로 바뀌어요. 궁금한 점은 <a href="/contact">문의</a>로 남겨 주세요.</p>
       <div class="row2"><button class="btn" type="button" id="rf">다시 확인하기</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div>`);
-    $('#rf').addEventListener('click',async e=>{busy(e.target,true);await loadMe().catch(fail);busy(e.target,false);if(ME.reader)route();else toast('아직 확인 중이에요.')});
+    const again=async()=>{await loadMe().catch(()=>{});if(!ME||ME.reader||ME.request_status!=='pending'){route();return true}return false};
+    liveTimer=setInterval(()=>{if(!document.hidden)again()},60000);
+    $('#rf').addEventListener('click',async e=>{busy(e.target,true);const moved=await again();if(!moved){busy(e.target,false);toast('아직 확인 중이에요.')}});
     $('#lo').addEventListener('click',logout);return;
   }
-  app.innerHTML=step(1,'멤버십 회원인지 확인할게요',`
+  app.innerHTML=step(0,'멤버십 회원인지 확인할게요',`
     ${st==='rejected'?`<p class="cmsg err">지난 신청은 확인되지 않았어요${ME.request_note?`: ${esc(ME.request_note)}`:''}. 내용을 다시 확인해 주세요.</p>`:''}
     <form class="cform bform" id="mf" novalidate>
       <label>멤버십 번호 <small class="sub">카드에 있는 번호의 가운데 4자리</small>
         <span class="mno"><b aria-hidden="true">XXXX-</b><input name="no" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="0000" aria-label="멤버십 번호 가운데 4자리" required><b aria-hidden="true">-2026</b></span></label>
       <label>생년월일<input name="bd" type="date" min="1920-01-01" max="${new Date(Date.now()+9*36e5).toISOString().slice(0,10)}" required></label>
-      <p class="sub">UNITED에 등록한 멤버십 정보와 맞춰 보고, 맞으면 바로 등급이 정해져요. 생년월일은 확인에만 쓰고 저장하지 않아요. 별명은 ${esc(ME.nickname)}이에요.</p>
+      <p class="sub">UNITED에 등록한 멤버십 정보와 맞춰 보고, 맞으면 바로 등급이 정해져요. 생년월일은 확인에만 쓰고 저장하지 않아요. 확인되면 게시판에서 쓸 별명을 정해요.</p>
       <p class="cmsg err" id="mm" hidden role="alert"></p>
-      <div class="row2"><button class="btn" type="submit">회원 확인하기</button><a class="more" href="#" id="nomem">멤버십이 아직 없어요 →</a></div>
+      <div class="row2"><button class="btn" type="submit">회원 확인하기</button><a class="more" href="#" id="nomem">멤버십이 없어요 · 일반 회원으로 →</a></div>
     </form>`);
   $('#nomem').addEventListener('click',e=>{e.preventDefault();gateGeneral()});
   const f=$('#mf'),m=$('#mm'),say=(t,good)=>{m.innerHTML=t;m.className='cmsg '+(good?'ok':'err');m.hidden=false};
@@ -172,10 +174,10 @@ function gateMember(){
     if(!/^\d{4}$/.test(no)){say('멤버십 번호 가운데 4자리를 숫자로 넣어 주세요.');f.no.focus();return}
     if(!bd){say('생년월일을 골라 주세요.');f.bd.focus();return}
     const b=f.querySelector('[type=submit]');busy(b,true,'UNITED에서 확인하는 중…');
-    const {data,error}=await sb.rpc('board_request_member',{p_no:no,p_name:'',p_birth:bd});busy(b,false);
+    const {data,error}=await sb.rpc('board_request_member',{p_no:no,p_name:ME.member_name||'',p_birth:bd});busy(b,false);
     if(error){say(esc(errText(error)));return}
     const s=data&&data.status;
-    if(s==='approved'){toast(`멤버 확인이 끝났어요. ${data.tier} 회원으로 시작해요!`);await loadMe();route();return}
+    if(s==='approved'){toast(data.tier==='STAFF'?'멤버 확인이 끝났어요. 운영진으로 시작해요!':`멤버 확인이 끝났어요. ${data.tier} 회원으로 시작해요!`);await loadMe();route();return}
     if(s==='pending'){await loadMe();route();return}
     say({
       nomatch:'멤버십 번호와 생년월일이 맞지 않아요. 카드의 가운데 4자리와 UNITED에 등록한 생년월일을 다시 확인해 주세요.',
@@ -197,7 +199,7 @@ async function loadMe(){
   ME=data;drawUser();
 }
 /* my name, tier and alerts live in the account button at the top of every page (site.js); it only needs to hear about changes */
-function drawUser(){userBox.hidden=true;dispatchEvent(new CustomEvent('musc:me',{detail:{me:ME}}))}
+function drawUser(){dispatchEvent(new CustomEvent('musc:me',{detail:{me:ME}}))}
 
 /* banners for banned / expired members */
 function banners(){
@@ -217,8 +219,8 @@ addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='
 function route(){
   clearInterval(liveTimer);liveTimer=null;NAV++;dirty=false;lastHash=location.hash;
   if(!ME)return gateLogin();
+  if(!ME.reader)return gateMember();   /* 멤버십 먼저: 없으면 바로 일반 회원, 별명 단계는 멤버만 */
   if(!ME.nickname)return gateNick();
-  if(!ME.reader)return gateMember();
   const {parts,params}=parseHash();
   window.scrollTo({top:0});
   if(parts[0]==='p'&&+parts[1])return viewPost(+parts[1]);
@@ -256,7 +258,7 @@ async function list(tab,params){
   {const tb=app.querySelector('.btabs'),on=tb.querySelector('[aria-pressed=true]');
     const fade=()=>tb.classList.toggle('more',tb.scrollLeft+tb.clientWidth<tb.scrollWidth-4);
     if(on&&on.offsetLeft+on.offsetWidth>tb.clientWidth)tb.scrollLeft=on.offsetLeft-(tb.clientWidth-on.offsetWidth)/2;
-    tb.addEventListener('scroll',fade,{passive:true});addEventListener('resize',fade,{passive:true});fade()}
+    tb.addEventListener('scroll',fade,{passive:true});TABFADE=fade;fade()}
   app.querySelector('.btabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t==='all'?'#/':`#/b/${b.dataset.t}`)});
   app.querySelector('.bsearch').addEventListener('submit',e=>{e.preventDefault();const v=e.target.q.value.trim();go(`#/${tab==='all'?'':`b/${tab}`}${v?`?q=${encodeURIComponent(v)}`:''}`)});
 
@@ -552,10 +554,11 @@ async function mePage(){
   bindAvatar();
   const f=$('#nf2');
   f.n.addEventListener('input',()=>{$('#nc2').textContent=`${f.n.value.length} / 8`;$('#nm2').hidden=true});
+  nickLive(f.n,$('#nm2'),ME.nickname);
   f.addEventListener('submit',async e=>{e.preventDefault();const n=f.n.value.trim();if(n===ME.nickname)return;
     if(!await ask({title:`‘${n}’(으)로 바꿀까요?`,text:'바꾸면 30일 동안 다시 바꿀 수 없어요.',ok:'바꾸기'}))return;
     const b=f.querySelector('[type=submit]');busy(b,true);const {error}=await sb.rpc('board_set_nickname',{p_nick:n});busy(b,false);
-    if(error){$('#nm2').textContent=errText(error);$('#nm2').hidden=false;return}
+    if(error){$('#nm2').className='cmsg err';$('#nm2').textContent=errText(error);$('#nm2').hidden=false;return}
     await loadMe();toast('별명을 바꿨어요.');mePage()});
   const {data,error}=await sb.from('board_posts').select('id,board,title,secret,pinned,must_read,locked,live,hidden,views,up,comments,best,created_at,image,nickname,badge,mine').eq('mine',true).order('id',{ascending:false}).limit(30);
   const ml=$('#mylist');if(!ml||my!==NAV)return;

@@ -336,7 +336,7 @@ const session=async()=>{
   if((s.expires_at||0)*1000>Date.now()+60000)return s;
   if(OWN_LOGIN||!s.refresh_token)return null;   /* login lasts an hour; renew it quietly like the admin page does */
   renewing=renewing||fetch(`${SUPA.url}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})})
-    .then(r=>{if(r.status===400||r.status===401)localStorage.removeItem(SESSION_KEY);return r.ok?r.json():null}).then(n=>{if(n&&n.access_token){localStorage.setItem(SESSION_KEY,JSON.stringify(n));return n}return null}).catch(()=>null);
+    .then(r=>{if(r.status===400||r.status===401){/* 다른 탭이 먼저 새 표로 바꿨으면 지우지 않아요 */let t=null;try{t=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(er){}if(t&&t.refresh_token!==s.refresh_token&&t.access_token)return {access_token:t.access_token,__keep:t};localStorage.removeItem(SESSION_KEY)}return r.ok?r.json():null}).then(n=>{if(n&&n.__keep)return n.__keep;if(n&&n.access_token){localStorage.setItem(SESSION_KEY,JSON.stringify(n));return n}return null}).catch(()=>null);
   return renewing;
 };
 const authed=(s,path,opt={})=>supa(path,{...opt,headers:{Authorization:`Bearer ${s.access_token}`,...(opt.headers||{})}});
@@ -355,7 +355,7 @@ const acct={box:null,s:null,me:null,open:false,
   async load(haveMe){
     const s=await session();this.s=s;
     if(!s){this.me=null;return this.paint()}
-    if(!haveMe){const r=await authed(s,'board_me?select=*').then(r=>r.ok?r.json():null).catch(()=>null);this.me=r&&r[0]||null;
+    if(!haveMe){const r=await authed(s,'board_me?select=*').then(r=>r.ok?r.json():r.status===401?[]:null).catch(()=>null);this.me=r&&r[0]||null;
       /* 계정이 지워졌는데 로그인만 남은 경우: 이 브라우저에서도 로그아웃 */
       if(Array.isArray(r)&&!r.length){localStorage.removeItem(SESSION_KEY);this.s=null}}
     this.paint()},
@@ -373,8 +373,8 @@ const acct={box:null,s:null,me:null,open:false,
     const p=this.box.querySelector('.acct-p');p.hidden=!on;if(on)this.panel()},
   panel(){
     const p=this.box.querySelector('.acct-p'),me=this.me,k=me&&me.badge?(ACCT_T[me.badge]?String(me.badge).toLowerCase():'x'):'';
-    const tier=!me?'':me.badge==='STAFF'?'운영진':me.tier?`${ACCT_T[me.tier]||esc(me.tier)}${me.badge==='EXPIRED'?' · 기간 끝남':me.tier_until?` · ${String(me.tier_until).replaceAll('-','.')}까지`:''}`:'회원 확인 전';
-    const next=!me||!me.nickname?'<a class="btn sm" href="/board">게시판 시작하기</a>':!me.reader?'<a class="btn sm" href="/board">멤버십 확인하기</a>':'';
+    const tier=!me?'':me.badge==='STAFF'?'운영진':me.tier?`${ACCT_T[me.tier]||esc(me.tier)}${me.badge==='EXPIRED'?' · 기간 끝남':me.tier_until?` · ${String(me.tier_until).replaceAll('-','.')}까지`:''}`:me.request_status==='pending'?'멤버 확인 중':'일반 회원';
+    const next=!me||!me.reader?'<a class="btn sm" href="/join">멤버십 신청하기</a><a class="btn sec2 sm" href="/board#member">멤버십이 있어요</a>':!me.nickname?'<a class="btn sm" href="/board">게시판 시작하기</a>':'';
     const real=me&&me.member_name;
     p.innerHTML=`<div class="acct-h${k?' t-'+k:''}">${me&&me.writer?`<a class="acct-ph" href="/board#/me" title="프로필 사진 바꾸기">${this.av(me.avatar,me.nickname||this.name())}<i aria-hidden="true">✎</i></a>`:this.av(me&&me.avatar,me&&me.nickname||this.name())}<div>${me&&me.nickname?`<span class="nk${k?' t-'+k:''}">${esc(me.nickname)}${me.badge?`<i class="bdg b-${k}">${ACCT_T[me.badge]||esc(me.badge)}</i>`:''}</span>`:`<b>${esc(this.name())}</b>`}<small>${esc(this.s.user&&this.s.user.email||'')}</small></div></div>
       <dl class="acct-i"><div><dt>이름</dt><dd>${esc(real||this.name())}${real?'':'<small>로그인 이름</small>'}</dd></div><div><dt>별명</dt><dd>${me&&me.nickname?esc(me.nickname):'아직 없어요'}</dd></div><div><dt>등급</dt><dd>${tier}</dd></div></dl>
