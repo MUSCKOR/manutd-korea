@@ -113,29 +113,14 @@ function gateNick(){
 }
 /* no membership yet: say plainly what a 일반 회원 can and can't do, and remember the choice */
 const GKEY='musc_general',gget=()=>{try{return localStorage.getItem(GKEY)==='1'}catch(e){return false}},gset=v=>{try{v?localStorage.setItem(GKEY,'1'):localStorage.removeItem(GKEY)}catch(e){}};
-function gateGeneral(){
+/* 일반 회원: 고르면 그걸로 끝 (홈으로). 다시 게시판에 오면 짧은 안내만 */
+function gateGeneral(chose){
   gset(1);
-  const nm=ME.member_name;
-  app.innerHTML=`<div class="bgate"><div class="gcard2 wide"><h2>${nm?`${esc(nm)}님은 `:''}일반 회원이에요</h2>
-    ${ME.request_status==='rejected'?`<p class="cmsg err">지난 멤버 확인은 되지 않았어요${ME.request_note?`: ${esc(ME.request_note)}`:''}. 「이미 멤버십이 있어요」에서 다시 확인할 수 있어요.</p>`:''}
-    <p class="lead2">멤버십이 없어도 공식 서포터즈 일반 회원이에요. 단체관람 · 행사 신청은 회원 앱 UNITED에서 지금 계정 그대로 할 수 있어요. 회원 게시판은 멤버십 회원 전용이에요.</p>
-    ${GLIST}
-    ${nm?'':`<form class="cform bform" id="gf" novalidate>
-      <label>본명 <small class="sub">(선택) UNITED 카드 · 행사 입장 확인에 써요. 다른 회원에게는 보이지 않아요.</small><span class="row2"><input name="nm" maxlength="20" autocomplete="name" placeholder="예) 홍길동"><button class="btn sec2 sm" type="submit">저장</button></span></label>
-      <p class="cmsg err" id="gm" hidden role="alert"></p></form>`}
-    <div class="row2"><span class="gmb"><a class="btn" href="/join">멤버십 신청하기</a><a class="btn sec2" href="https://united.musc.kr" target="_blank" rel="noopener">UNITED 열기 ↗</a></span><a class="more" href="#" id="havemem">이미 멤버십이 있어요 →</a></div>
-  </div></div>`;
+  if(chose){location.replace('/');return}
+  app.innerHTML=`<div class="bgate"><div class="gcard2 wide"><h2>${ME.member_name?`${esc(ME.member_name)}님은 `:''}일반 회원이에요</h2>
+    <p class="lead2">회원 게시판은 멤버십 회원 전용이에요.</p>
+    <div class="row2"><a class="btn" href="/">홈으로</a><a class="more" href="#" id="havemem">이미 멤버십이 있어요 →</a></div></div></div>`;
   $('#havemem').addEventListener('click',e=>{e.preventDefault();gset(0);gateMember()});
-  const f=$('#gf');if(!f)return;const m=$('#gm');
-  f.nm.addEventListener('input',()=>{m.hidden=true});
-  f.addEventListener('submit',async e=>{e.preventDefault();
-    const v=f.nm.value.replace(/\s+/g,' ').trim();
-    if(v.length<2){m.textContent='본명을 2자 이상 적어 주세요.';m.hidden=false;f.nm.focus();return}
-    const bt=f.querySelector('[type=submit]');busy(bt,true);
-    const {error}=await sb.rpc('board_set_my_name',{p_name:v});busy(bt,false);
-    if(error){m.textContent=errText(error);m.hidden=false;f.nm.focus();return}
-    await loadMe();toast('본명을 저장했어요.');gateGeneral();
-  });
 }
 const GLIST=`<div class="gm">
       <div><h3>일반 회원도 돼요</h3><ul><li>UNITED에서 단체관람 · 행사 신청</li><li>내 티켓 (입구에서 QR로 입장)</li><li>일반회원 카드 · 쿠폰</li><li>소식 · 경기 일정 · 행사 기록</li></ul></div>
@@ -165,7 +150,7 @@ function gateMember(){
       <p class="cmsg err" id="mm" hidden role="alert"></p>
       <div class="row2"><button class="btn" type="submit">회원 확인하기</button><a class="more" href="#" id="nomem">멤버십이 없어요 · 일반 회원으로 →</a></div>
     </form>`);
-  $('#nomem').addEventListener('click',e=>{e.preventDefault();gateGeneral()});
+  $('#nomem').addEventListener('click',e=>{e.preventDefault();gateGeneral(true)});
   const f=$('#mf'),m=$('#mm'),say=(t,good)=>{m.innerHTML=t;m.className='cmsg '+(good?'ok':'err');m.hidden=false};
   f.no.addEventListener('input',()=>{const v=f.no.value.replace(/\D/g,'').slice(0,4);if(v!==f.no.value)f.no.value=v;m.hidden=true});
   f.no.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'');if(t.length===12){e.preventDefault();f.no.value=t.slice(4,8)}});
