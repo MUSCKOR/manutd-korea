@@ -336,7 +336,7 @@ const session=async()=>{
 const authed=(s,path,opt={})=>supa(path,{...opt,headers:{Authorization:`Bearer ${s.access_token}`,...(opt.headers||{})}});
 
 /* account button beside Instagram on every page: 로그인, or my name, nickname, tier, my posts and comment alerts */
-const ACCT_T={RED:'RED',BLACK:'BLACK',GOLD:'GOLD',STAFF:'운영진',EXPIRED:'기간 끝남'};
+const ACCT_T={RED:'RED',BLACK:'BLACK',STAFF:'운영진',EXPIRED:'기간 끝남'};
 const acct={box:null,s:null,me:null,open:false,
   mount(){const nr=$('.nav .nr');if(!nr)return;this.box=document.createElement('div');this.box.className='acct';
     const ig=nr.querySelector('.ig');ig?ig.after(this.box):nr.prepend(this.box);

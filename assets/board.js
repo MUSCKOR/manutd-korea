@@ -30,7 +30,7 @@ let tt;const toast=(m,bad)=>{let t=$('#btoast');if(!t){document.body.insertAdjac
   t.textContent=m;t.className='btoast on'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='btoast',bad?5200:2600)};
 const fail=er=>{console.error(er);toast(errText(er),1)};
 /* nickname with tier colour and a small badge */
-const BADGE={RED:'RED',BLACK:'BLACK',GOLD:'GOLD',STAFF:'STAFF',EXPIRED:'만료'};
+const BADGE={RED:'RED',BLACK:'BLACK',STAFF:'STAFF',EXPIRED:'만료'};
 /* round profile photo, or the first letter of the nickname when there is none */
 const av=(path,name,cls='')=>`<span class="bav${cls?' '+cls:''}" aria-hidden="true">${path?`<img src="${esc(AV_PREFIX+path)}" alt="" loading="lazy" decoding="async">`:esc([...(name||'?')][0])}</span>`;
 const nick=(n,b)=>{const k=b?String(b).toLowerCase():'';return `<span class="nk${k?' t-'+k:''}">${esc(n||'알 수 없음')}${b?`<i class="bdg b-${k}">${BADGE[b]||esc(b)}</i>`:''}</span>`};
@@ -264,7 +264,7 @@ async function viewPost(id){
   const canVote=ME.writer&&!p.mine;
   app.innerHTML=`${banners()}<article class="bpost">
     <a class="bback" href="#/${BOARDS[p.board]?`b/${p.board}`:''}">← ${esc(BOARDS[p.board]||'목록')}</a>
-    <div class="bflags"><span class="bb2">${esc(BOARDS[p.board]||'')}</span>${p.live?'<span class="lv">LIVE</span>':''}${p.pinned?'<span class="fl">고정</span>':''}${p.must_read?'<span class="fl red">필독</span>':''}${p.best?'<span class="fl gold">개념글</span>':''}${p.secret?`<span class="fl">${I.lock}비밀글</span>`:''}${p.locked?'<span class="fl">댓글 잠금</span>':''}</div>
+    <div class="bflags"><span class="bb2">${esc(BOARDS[p.board]||'')}</span>${p.live?'<span class="lv">LIVE</span>':''}${p.pinned?'<span class="fl">고정</span>':''}${p.must_read?'<span class="fl red">필독</span>':''}${p.best?'<span class="fl best">개념글</span>':''}${p.secret?`<span class="fl">${I.lock}비밀글</span>`:''}${p.locked?'<span class="fl">댓글 잠금</span>':''}</div>
     <h2>${locked?'비밀글이에요':esc(p.title)}</h2>
     <div class="bmeta">${av(p.avatar,p.nickname,'sm')}${nick(p.nickname,p.badge)}<span>${esc(full(p.created_at))}${p.edited_at?' · 수정됨':''}</span><span>조회 ${p.views}</span></div>
     ${p.hidden?`<div class="bban grey"><b>가려진 글이에요.</b> ${esc(p.hidden_reason||'')} 글쓴이와 운영진에게만 보여요.</div>`:''}

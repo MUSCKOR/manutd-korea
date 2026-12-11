@@ -260,3 +260,6 @@
 .pager .sub{margin-left:auto;font-size:13px}
 .mxi{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px;font-size:14px}
 .mxi dt{color:var(--mute);font-weight:600}.mxi dd{margin:0;overflow-wrap:anywhere}
+/* 관리 화면에서만 쓰는 등급 색 */
+.b-gold{background:linear-gradient(135deg,#f3d77a,#c9a227 55%,#9c7a12);color:#3a2a00}.nk.t-gold{color:#a8841a}.t-gold .bav{background:#c9a24a;color:#fff}
+@media(prefers-color-scheme:dark){.nk.t-gold{color:#e5c15a}}
