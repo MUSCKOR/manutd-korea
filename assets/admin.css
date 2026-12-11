@@ -267,3 +267,4 @@
 .mxsave{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 6px;padding:14px 16px;border-radius:6px;background:var(--tile)}
 .mxsave .btn{min-width:120px}
 .mx.dirty .mxsave{background:color-mix(in srgb,#da291c 9%,transparent)}.mx.dirty .mxsave .sub{color:#c4161c;font-weight:600}
+.rqa .uok{font-size:13px;font-weight:600;color:var(--win,#16824a);align-self:center}.rqa small.redt{align-self:center;max-width:320px}

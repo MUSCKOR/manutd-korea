@@ -104,8 +104,23 @@ function gateNick(){
   });
   inp.focus();
 }
+/* no membership yet: say plainly what a 일반 회원 can and can't do, and remember the choice */
+const GKEY='musc_general',gget=()=>{try{return localStorage.getItem(GKEY)==='1'}catch(e){return false}},gset=v=>{try{v?localStorage.setItem(GKEY,'1'):localStorage.removeItem(GKEY)}catch(e){}};
+function gateGeneral(){
+  gset(1);
+  app.innerHTML=step(1,'일반 회원으로 함께해요',`
+    <p class="lead2">${esc(ME.nickname)}님, 멤버십이 없어도 공식 서포터즈 일반 회원이에요. 회원 게시판은 멤버십 회원 전용이라 지금은 열리지 않아요.</p>
+    <div class="gm">
+      <div><h3>일반 회원도 돼요</h3><ul><li>UNITED에서 단체관람 · 행사 신청</li><li>내 티켓 (입구에서 QR로 입장)</li><li>일반회원 카드 · 쿠폰</li><li>소식 · 경기 일정 · 행사 기록</li></ul></div>
+      <div class="on"><h3>멤버십 회원만 돼요</h3><ul><li>회원 게시판 읽기 · 쓰기</li><li>단체관람 회원가</li><li>파트너 회원 혜택</li><li>BLACK · RED 멤버십 카드</li></ul></div>
+    </div>
+    <p class="sub">멤버십은 언제든 가입할 수 있어요. 홈페이지에서 신청하고 카드가 발급되면 이 게시판이 저절로 열려요.</p>
+    <div class="row2"><span class="gmb"><a class="btn" href="https://united.musc.kr" target="_blank" rel="noopener">UNITED 열기 ↗</a><a class="btn sec2" href="/membership">멤버십 알아보기</a></span><a class="more" href="#" id="havemem">이미 멤버십이 있어요 →</a></div>`);
+  $('#havemem').addEventListener('click',e=>{e.preventDefault();gset(0);gateMember()});
+}
 function gateMember(){
   const st=ME.request_status;
+  if(gget()&&st!=='pending'&&st!=='rejected')return gateGeneral();
   if(st==='pending'){
     app.innerHTML=step(1,'운영진이 확인하고 있어요',`
       <p class="lead2">${esc(ME.nickname)}님, UNITED 연결이 잠깐 어려워서 운영진이 대신 확인하고 있어요.<br>${ME.request_at?`${esc(full(ME.request_at))}에 신청했어요. `:''}보통 하루 안에 끝나요.</p>
@@ -122,8 +137,9 @@ function gateMember(){
       <label>생년월일<input name="bd" type="date" min="1920-01-01" max="${new Date(Date.now()+9*36e5).toISOString().slice(0,10)}" required></label>
       <p class="sub">UNITED에 등록한 멤버십 정보와 맞춰 보고, 맞으면 바로 등급이 정해져요. 생년월일은 확인에만 쓰고 저장하지 않아요. 별명은 ${esc(ME.nickname)}이에요.</p>
       <p class="cmsg err" id="mm" hidden role="alert"></p>
-      <div class="row2"><button class="btn" type="submit">회원 확인하기</button><a class="more" href="/join">멤버십이 아직 없다면 →</a></div>
+      <div class="row2"><button class="btn" type="submit">회원 확인하기</button><a class="more" href="#" id="nomem">멤버십이 아직 없어요 →</a></div>
     </form>`);
+  $('#nomem').addEventListener('click',e=>{e.preventDefault();gateGeneral()});
   const f=$('#mf'),m=$('#mm'),say=(t,good)=>{m.innerHTML=t;m.className='cmsg '+(good?'ok':'err');m.hidden=false};
   f.no.addEventListener('input',()=>{const v=f.no.value.replace(/\D/g,'').slice(0,4);if(v!==f.no.value)f.no.value=v;m.hidden=true});
   f.no.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text').replace(/\D/g,'');if(t.length===12){e.preventDefault();f.no.value=t.slice(4,8)}});
