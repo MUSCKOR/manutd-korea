@@ -268,3 +268,4 @@
 .mxsave .btn{min-width:120px}
 .mx.dirty .mxsave{background:color-mix(in srgb,#da291c 9%,transparent)}.mx.dirty .mxsave .sub{color:#c4161c;font-weight:600}
 .rqa .uok{font-size:13px;font-weight:600;color:var(--win,#16824a);align-self:center}.rqa small.redt{align-self:center;max-width:320px}
+.bdg.b-uni{background:#eef4ff;color:#1d4ed8}

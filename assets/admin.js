@@ -396,7 +396,7 @@ const APP_ST={wait:'입금 대기',paid:'입금 확인',approved:'승인',issued
 const avUrl=a=>`${SUPA_URL}/storage/v1/object/public/avatar/${a}`;
 const banned=m=>!!banText(m);
 /* filters: what the admin wants to find most — people who signed up but hold no membership */
-const MFIL=[['all','전체',()=>true],['none','멤버십 없음',m=>!m.tier&&!m.is_staff],['applied','신청 중',m=>!m.tier&&['wait','paid','approved'].includes(m.app_status)],
+const MFIL=[['all','전체',()=>true],['none','멤버십 없음',m=>!m.tier&&!m.is_staff],['general','일반 회원',m=>!m.tier&&!m.is_staff&&!m.admin_account&&!!(m.member_name||m.united_at)],['united','UNITED 씀',m=>!!m.united_at],['applied','신청 중',m=>!m.tier&&['wait','paid','approved'].includes(m.app_status)],
   ['RED','RED',m=>m.badge==='RED'],['BLACK','BLACK',m=>m.badge==='BLACK'],['GOLD','GOLD',m=>m.badge==='GOLD'],['STAFF','STAFF',m=>m.is_staff],
   ['EXPIRED','만료',m=>m.badge==='EXPIRED'],['ban','정지',banned],['flag','확인 필요',m=>!!m.nick_flag||!!m.avatar_new]];
 let mf='all',mpage=0;const PER=15;const FULL_NO=/^\d{4}-\d{4}-\d{4}$/;
@@ -420,7 +420,7 @@ function drawMembers(){
   $('#memCount').textContent=MEM.length?MEM.length+'명':'';
   const pages=Math.max(1,Math.ceil(list.length/PER));mpage=Math.min(mpage,pages-1);
   drawPager(pages,list.length);
-  $('#mbody').innerHTML=list.slice(mpage*PER,mpage*PER+PER).map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(avUrl(m.avatar))}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.admin_account?' <i class="bdg b-staff">운영진</i>':''}${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:m.login_name?`<br><small class="sub" title="멤버십 이름이 없어서 UNITED 카드에는 이 로그인 이름이 나와요">${esc(m.login_name)} (${esc(prov(m))} 이름)</small>`:''}${m.nick_flag?`<br><small class="redt">별명에 금지어 “${esc(m.nick_flag)}”</small>`:''}${m.avatar_new?'<br><small class="redt">새 프로필 사진 확인 전</small>':''}</span></span></td>
+  $('#mbody').innerHTML=list.slice(mpage*PER,mpage*PER+PER).map(m=>`<tr data-id="${m.id}"><td><span class="mwho"><span class="mav" aria-hidden="true">${m.avatar?`<img src="${esc(avUrl(m.avatar))}" alt="" loading="lazy">`:esc([...(m.nickname||'?')][0])}</span><span><b>${esc(m.nickname||'(별명 없음)')}</b>${m.admin_account?' <i class="bdg b-staff">운영진</i>':''}${m.united_at?' <i class="bdg b-uni" title="UNITED 앱도 써요">UNITED ✓</i>':''}${m.member_name?`<br><small class="sub">${esc(m.member_name)}</small>`:m.login_name?`<br><small class="sub" title="멤버십 이름이 없어서 UNITED 카드에는 이 로그인 이름이 나와요">${esc(m.login_name)} (${esc(prov(m))} 이름)</small>`:''}${m.nick_flag?`<br><small class="redt">별명에 금지어 “${esc(m.nick_flag)}”</small>`:''}${m.avatar_new?'<br><small class="redt">새 프로필 사진 확인 전</small>':''}</span></span></td>
     <td>${memCell(m)}</td><td>${m.tier_until?fdate(m.tier_until):'-'}</td><td class="nw">${esc(m.member_no||'-')}${m.member_no&&!FULL_NO.test(m.member_no)?'<br><small class="redt">전체 번호 넣어 주세요</small>':''}</td>
     <td><span class="sub">${esc(prov(m))}</span></td>
     <td>${m.warnings?`경고 ${m.warnings}`:''}${m.warnings&&banText(m)?'<br>':''}${banText(m)?`<b class="redt">${esc(banText(m))}</b>`:''}${!m.warnings&&!banText(m)?'<span class="sub">-</span>':''}</td>

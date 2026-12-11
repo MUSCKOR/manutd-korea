@@ -355,7 +355,9 @@ const acct={box:null,s:null,me:null,open:false,
   async load(haveMe){
     const s=await session();this.s=s;
     if(!s){this.me=null;return this.paint()}
-    if(!haveMe){const r=await authed(s,'board_me?select=*').then(r=>r.ok?r.json():[]).catch(()=>[]);this.me=r[0]||null}
+    if(!haveMe){const r=await authed(s,'board_me?select=*').then(r=>r.ok?r.json():null).catch(()=>null);this.me=r&&r[0]||null;
+      /* 계정이 지워졌는데 로그인만 남은 경우: 이 브라우저에서도 로그아웃 */
+      if(Array.isArray(r)&&!r.length){localStorage.removeItem(SESSION_KEY);this.s=null}}
     this.paint()},
   av(path,label){return `<span class="bav" aria-hidden="true">${path?`<img src="${esc(`${SUPA.url}/storage/v1/object/public/avatar/${path}`)}" alt="" decoding="async">`:esc([...(label||'?')][0]||'?')}</span>`},
   name(){const m=(this.s&&this.s.user&&this.s.user.user_metadata)||{};return m.name||m.full_name||m.nickname||m.preferred_username||((this.s&&this.s.user&&this.s.user.email)||'').split('@')[0]||'회원'},

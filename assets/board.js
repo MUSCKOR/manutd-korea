@@ -191,7 +191,10 @@ function gateMember(){
 /* ---------- header: me + notifications ---------- */
 async function loadMe(){
   const {data,error}=await sb.from('board_me').select('*').maybeSingle();
-  if(error)throw error;ME=data;drawUser();
+  if(error)throw error;
+  /* 계정이 지워졌는데 로그인만 남은 경우: 로그아웃하고 다시 로그인하게 */
+  if(!data){const {data:{session}}=await sb.auth.getSession();if(session){await sb.auth.signOut({scope:'local'}).catch(()=>{});toast('지워진 계정의 로그인이 남아 있어서 로그아웃했어요. 다시 로그인해 주세요.')}}
+  ME=data;drawUser();
 }
 /* my name, tier and alerts live in the account button at the top of every page (site.js); it only needs to hear about changes */
 function drawUser(){userBox.hidden=true;dispatchEvent(new CustomEvent('musc:me',{detail:{me:ME}}))}
