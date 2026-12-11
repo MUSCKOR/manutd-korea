@@ -306,7 +306,7 @@ footer{background:var(--tile);color:var(--mute);font-size:14px;padding:56px var(
 .tag.joint{background:#034694;color:#fff;border-color:#034694}
 .vhead h2{font-size:clamp(28px,3.4vw,40px);margin:10px 0 14px;letter-spacing:-.02em}
 .vhead p{color:var(--mute);line-height:1.7;max-width:34em}
-#voc .cform{background:var(--bg,#fff)}
+#voc .cform{background:var(--bg,#fff);padding:clamp(22px,3vw,36px);border-radius:var(--r3);box-shadow:0 0 0 1px var(--line)}#voc .cform textarea{min-height:180px}
 #voc .cgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start}
 @media(max-width:900px){#voc .cgrid{grid-template-columns:minmax(0,1fr)}}
 
@@ -977,3 +977,9 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 .sec.alt .perks.four .perk{background:var(--bg)}.sec.alt .perks.four .perk .ic{background:var(--tile)}
 .dapply{display:flex;width:100%;margin:14px 0 4px}
 .post .badge-r.apply{left:auto;right:10px;background:#fff;color:#c4161c}
+/* 문서 표: 휴대폰에서는 옆으로 밀지 않고 줄마다 카드처럼 */
+@media(max-width:640px){.doc table.stack{display:block;white-space:normal;overflow:visible;font-size:15px}.doc table.stack thead{display:none}.doc table.stack tbody,.doc table.stack tr,.doc table.stack td{display:block}
+.doc table.stack tr{padding:14px 0;border-bottom:1px solid var(--line)}.doc table.stack tr:first-child{border-top:2px solid var(--ink)}.doc table.stack td{padding:4px 0;border:0}
+.doc table.stack td::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:12px;font-weight:600;color:var(--mute)}.doc table.stack td:first-child{font-size:17px;font-weight:700;padding-bottom:6px}.doc table.stack td:first-child::before{display:none}}
+.cform .agree a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media(min-width:641px){.doc td:first-child{width:9.5em;font-weight:600;color:var(--ink)}}

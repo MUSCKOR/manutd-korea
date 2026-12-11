@@ -105,6 +105,10 @@ const postCard=(p,i)=>`<button class="post" type="button" data-i="${i}" data-id=
 const fromRow=r=>({id:r.id,source:r.source,type:r.type==='post'?'p':r.type,date:r.date,category:r.category,title:r.title,text:r.body,images:r.images||[],img:(r.images||[])[0]||(r.source==='site'?((r.link_meta||{}).image||''):r.id),pinned:r.pinned,link:r.link||null,lm:r.link_meta||null,apply:r.apply_url||null});
 const bindPosts=(el,list)=>el.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openPost(list[+b.dataset.i])});
 
+/* 개인정보처리방침 같은 문서 표: 휴대폰에서는 줄마다 카드처럼 (칸 이름을 붙여서) */
+document.querySelectorAll('.doc table').forEach(t=>{const h=[...t.querySelectorAll('thead th')].map(th=>th.textContent.trim());if(!h.length)return;
+  t.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>h[i]&&td.setAttribute('data-label',h[i])));t.classList.add('stack')});
+
 /* UNITED: buttons appear once club.json has its address */
 const portal=()=>{const o=C.portal||{};
   document.querySelectorAll('[data-portal]').forEach(a=>{if(o.url){a.href=url(o.url+(o[a.dataset.portal]||''));a.hidden=false}});
