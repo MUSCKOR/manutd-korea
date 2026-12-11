@@ -488,15 +488,18 @@ $('#mbody').addEventListener('click',async e=>{
     b.setAttribute('aria-expanded','true');
     tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="7"><div class="mxg">
       <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
-        <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF (게시판 관리)</label><button type="button" class="btn sm" data-op="save">저장</button></div>
+        <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF (게시판 관리)</label></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
         ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}
-        <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label><button type="button" class="btn sm" data-op="mname">이름 저장</button></div>
-        <div class="mxf"><label>멤버십 번호<input data-k="mno" maxlength="14" inputmode="numeric" value="${esc(m.member_no||'')}" placeholder="0000-0000-2026" autocomplete="off"></label><button type="button" class="btn sm" data-op="mno">번호 저장</button>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div>
+        <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="멤버십 이름" autocomplete="off"></label></div>
+        <div class="mxf"><label>멤버십 번호<input data-k="mno" maxlength="14" inputmode="numeric" value="${esc(m.member_no||'')}" placeholder="0000-0000-2026" autocomplete="off"></label>${m.avatar?'<button type="button" class="mbtn red" data-op="unphoto">사진 내리기</button>':''}</div>
+        <div class="mxsave"><button type="button" class="btn" data-op="saveall">저장</button><span class="sub" data-k="dirty">등급 · 유효 기간 · STAFF · 이름 · 멤버십 번호를 한 번에 저장해요.</span></div>
         <h4>계정</h4>${m.id===me.id?'<p class="sub">지금 로그인한 내 계정이라 지울 수 없어요.</p>':m.admin_account?'<p class="sub">운영진 계정은 여기서 지울 수 없어요.</p>':'<div class="mxf"><button type="button" class="mbtn red" data-op="del">회원 삭제</button><span class="sub">로그인 계정 · 글 · 댓글 · 사진 · 멤버십 신청서가 모두 지워지고 되돌릴 수 없어요.</span></div>'}</div>
       <div><h4>정보</h4><dl class="mxi"><dt>로그인</dt><dd>${esc(prov(m))}${m.email?` · ${esc(m.email)}`:''}</dd><dt>가입</dt><dd>${m.created_at?ftime(m.created_at):'-'}</dd><dt>최근 접속</dt><dd>${m.last_login?`${esc(ago(m.last_login))} <span class="sub">(${ftime(m.last_login)})</span>`:'기록 없음'}</dd><dt>글 · 댓글</dt><dd>글 ${m.posts} · 댓글 ${m.comments}</dd></dl>
         <h4>기록</h4><div class="mxh" data-k="hist"><p class="sub">불러오는 중…</p></div></div></div></td></tr>`);
     const mx=tr.nextElementSibling;
+    mx.addEventListener('input',e=>{if(!e.target.closest('[data-k=tier],[data-k=until],[data-k=staff],[data-k=mname],[data-k=mno]'))return;mx.classList.add('dirty');mx.querySelector('[data-k=dirty]').textContent='저장하지 않은 변경이 있어요. 저장을 눌러 주세요.'});
+    mx.addEventListener('change',e=>{if(e.target.matches('[data-k=tier],[data-k=until],[data-k=staff]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
     const [h,s]=await Promise.all([sb.from('board_nick_history').select('*').eq('user_id',m.id).order('at',{ascending:false}),sb.from('board_sanctions').select('*').eq('user_id',m.id).order('at',{ascending:false})]);
     if(!mx||!mx.isConnected)return;  /* closed or redrawn while loading */
     const box=mx.querySelector('[data-k=hist]');if(!box)return;
@@ -506,13 +509,22 @@ $('#mbody').addEventListener('click',async e=>{
     return}
   const row=b.closest('tr.mx');const v=k=>row.querySelector(`[data-k=${k}]`);
   let error,msg;
-  if(op==='save'){const tier=v('tier').value||null;({error}=await sb.rpc('board_set_member',{p_user:m.id,p_tier:tier,p_until:tier?v('until').value:null,p_staff:v('staff').checked}));msg='저장했어요.'}
+  if(op==='saveall'){
+    const tier=v('tier').value||null,until=tier?v('until').value:null,staff=v('staff').checked,nm=v('mname').value.trim(),raw=v('mno').value.trim(),d=raw.replace(/\D/g,'');
+    if(tier&&!until){toast('유효 기간을 골라 주세요.',1);v('until').focus();return}
+    if(raw&&d.length!==12){toast('멤버십 번호는 0000-0000-2026처럼 숫자 12자리로 넣어 주세요.',1);v('mno').focus();return}
+    const jobs=[],done=[];
+    if(tier!==(m.tier||null)||(tier&&until!==m.tier_until)||staff!==!!m.is_staff){jobs.push(sb.rpc('board_set_member',{p_user:m.id,p_tier:tier,p_until:until,p_staff:staff}));done.push('등급')}
+    if(nm!==(m.member_name||'')){jobs.push(sb.rpc('board_set_member_name',{p_user:m.id,p_name:nm||null}));done.push('이름')}
+    if(raw!==(m.member_no||'')){jobs.push(sb.rpc('board_set_member_no',{p_user:m.id,p_no:raw||null}));done.push('멤버십 번호')}
+    if(!jobs.length){toast('바뀐 내용이 없어요.');return}
+    b.disabled=true;b.textContent='저장 중…';
+    const rs=await Promise.all(jobs);b.disabled=false;b.textContent='저장';
+    const bad=rs.findIndex(r=>r.error);
+    if(bad>=0){fail(`${done[bad]}을(를) 저장하지 못했어요.`,rs[bad].error);return}
+    msg=`${done.join(' · ')} 저장했어요.`}
   if(op==='warn'){const r=prompt(`${m.nickname||'회원'}님에게 보낼 경고 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'warn',p_days:null,p_reason:r.trim()}));msg='경고를 보냈어요.'}
   if(op==='ban'){const d=+v('days').value;const r=prompt(`${m.nickname||'회원'}님 ${d?d+'일':'영구'} 정지 사유`);if(!r||!r.trim())return;({error}=await sb.rpc('board_sanction',{p_user:m.id,p_kind:'ban',p_days:d,p_reason:r.trim()}));msg='정지했어요.'}
-  if(op==='mname'){const nm=v('mname').value.trim();({error}=await sb.rpc('board_set_member_name',{p_user:m.id,p_name:nm||null}));msg=nm?'이름을 저장했어요.':'이름을 비웠어요. 멤버십 신청서 이름이 있으면 그걸 보여 줘요.'}
-  if(op==='mno'){const raw=v('mno').value.trim(),d=raw.replace(/\D/g,'');
-    if(raw&&d.length!==12){toast('멤버십 번호는 0000-0000-2026처럼 숫자 12자리로 넣어 주세요.',1);v('mno').focus();return}
-    ({error}=await sb.rpc('board_set_member_no',{p_user:m.id,p_no:raw||null}));msg=raw?'멤버십 번호를 저장했어요.':'멤버십 번호를 비웠어요.'}
   if(op==='unphoto'){if(!confirm(`${m.nickname||'회원'}님의 프로필 사진을 내릴까요? 회원에게 알림이 가요.`))return;({error}=await sb.rpc('board_clear_avatar',{p_user:m.id}));
     if(!error){const {data:f}=await sb.storage.from('avatar').list(m.id,{limit:20});const ps=(f||[]).map(o=>`${m.id}/${o.name}`);if(ps.length)await sb.storage.from('avatar').remove(ps)}msg='사진을 내렸어요.'}
   if(op==='del'){const who=m.nickname||m.email||'이 회원';

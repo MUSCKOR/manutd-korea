@@ -263,3 +263,7 @@
 /* 관리 화면에서만 쓰는 등급 색 */
 .b-gold{background:linear-gradient(135deg,#f3d77a,#c9a227 55%,#9c7a12);color:#3a2a00}.nk.t-gold{color:#a8841a}.t-gold .bav{background:#c9a24a;color:#fff}
 @media(prefers-color-scheme:dark){.nk.t-gold{color:#e5c15a}}
+/* 회원 관리: 한 번에 저장 */
+.mxsave{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 6px;padding:14px 16px;border-radius:6px;background:var(--tile)}
+.mxsave .btn{min-width:120px}
+.mx.dirty .mxsave{background:color-mix(in srgb,#da291c 9%,transparent)}.mx.dirty .mxsave .sub{color:#c4161c;font-weight:600}
