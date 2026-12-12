@@ -200,7 +200,7 @@
       else if (d.united === 'login') login(d.provider, q);
       else if (d.united === 'logout') logout().then(pushAuth);
       else withdraw().then(function (r) { appWin.postMessage({ united: 'withdrawn', ok: true, united_unlinked: !!(r && r.united) }, appOrigin); pushAuth(); },
-                           function (er) { appWin.postMessage({ united: 'withdrawn', ok: false, error: er.message }, appOrigin); });
+                           function (er) { var m = String(er && er.message || ''); appWin.postMessage({ united: 'withdrawn', ok: false, error: /[가-힣]/.test(m) ? m : '탈퇴하지 못했어요. 잠시 뒤 다시 시도해 주세요.' }, appOrigin); });
     }
     else if ((d.united === 'getStore' || d.united === 'set') && !fromApp(e)) return;
     else if (d.united === 'getStore') e.source.postMessage({ united: 'store', data: storeAll() }, e.origin);
