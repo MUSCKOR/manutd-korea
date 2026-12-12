@@ -317,10 +317,12 @@ const draw={
       const btn=v.querySelector('[type=submit]');btn.disabled=true;btn.textContent='보내는 중…';
       const d={topic:topic||'기타',body:vb.value.trim()};
       try{/* kept in Supabase (admin page › VOC); a mail copy too once the contact script is connected */
-        const r=await supa('voc',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(d)});if(!r.ok)throw new Error(r.status);
+        const r=await supa('voc',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(d)});
+        if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(/wait|busy/.test(j.message||'')?j.message:String(r.status))}
         const ep=(C.contact||{}).endpoint;if(ep)fetch(ep,{method:'POST',body:new URLSearchParams({form:'voc',...d})}).catch(()=>{});
         v.reset();topic='';tpaint();vc.textContent='0 / 2000';vmsg('소중한 의견 고마워요. 운영진이 모두 읽고 다음 활동에 반영할게요.',1)}
-      catch(er){vmsg('',0);$('#vmsg').innerHTML='보내지 못했어요. 잠시 후 다시 시도하거나 <a href="'+VOC_FORM+'" target="_blank" rel="noopener">구글 폼으로 보내 주세요 ↗</a>'}
+      catch(er){if(er.message==='wait'||er.message==='busy'){vmsg(er.message==='wait'?'방금 의견을 여러 번 보내셨어요. 10분 뒤에 다시 보내 주세요.':'지금 의견이 많이 몰렸어요. 10분 뒤에 다시 보내 주세요.',0);return}
+        vmsg('',0);$('#vmsg').innerHTML='보내지 못했어요. 잠시 후 다시 시도하거나 <a href="'+VOC_FORM+'" target="_blank" rel="noopener">구글 폼으로 보내 주세요 ↗</a>'}
       finally{btn.disabled=false;btn.textContent='의견 보내기'}});
   }
 };
@@ -336,7 +338,7 @@ const session=async()=>{
   if((s.expires_at||0)*1000>Date.now()+60000)return s;
   if(OWN_LOGIN||!s.refresh_token)return null;   /* login lasts an hour; renew it quietly like the admin page does */
   renewing=renewing||fetch(`${SUPA.url}/auth/v1/token?grant_type=refresh_token`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})})
-    .then(r=>{if(r.status===400||r.status===401){/* 다른 탭이 먼저 새 표로 바꿨으면 지우지 않아요 */let t=null;try{t=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(er){}if(t&&t.refresh_token!==s.refresh_token&&t.access_token)return {access_token:t.access_token,__keep:t};localStorage.removeItem(SESSION_KEY)}return r.ok?r.json():null}).then(n=>{if(n&&n.__keep)return n.__keep;if(n&&n.access_token){localStorage.setItem(SESSION_KEY,JSON.stringify(n));return n}return null}).catch(()=>null);
+    .then(r=>{if(r.status===400||r.status===401){/* 다른 탭이 먼저 새 표로 바꿨으면 지우지 않아요 */let t=null;try{t=JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(er){}if(t&&t.refresh_token!==s.refresh_token&&t.access_token)return {access_token:t.access_token,__keep:t};localStorage.removeItem(SESSION_KEY)}return r.ok?r.json():null}).then(n=>{if(n&&n.__keep)return n.__keep;if(n&&n.access_token){localStorage.setItem(SESSION_KEY,JSON.stringify(n));return n}return null}).catch(()=>null).finally(()=>{renewing=null});
   return renewing;
 };
 const authed=(s,path,opt={})=>supa(path,{...opt,headers:{Authorization:`Bearer ${s.access_token}`,...(opt.headers||{})}});
@@ -369,9 +371,10 @@ const acct={box:null,s:null,me:null,open:false,
     this.box.innerHTML=`<button class="acct-b${k?' t-'+k:''}" type="button" aria-haspopup="true" aria-expanded="${this.open}" aria-label="내 정보${un?` · 새 알림 ${un}개`:''}">${this.av(me.avatar,label)}${un?`<i class="dot">${un>99?'99+':un}</i>`:''}</button><div class="acct-p" role="dialog" aria-label="내 정보" ${this.open?'':'hidden'}></div>`;
     this.box.querySelector('.acct-b').addEventListener('click',()=>this.toggle());
     if(this.open)this.panel()},
-  toggle(on=!this.open){this.open=on;const b=this.box&&this.box.querySelector('.acct-b');if(!b)return;b.setAttribute('aria-expanded',String(on));
-    const p=this.box.querySelector('.acct-p');p.hidden=!on;if(on)this.panel()},
-  panel(){
+  toggle(on=!this.open){const was=this.open;this.open=on;const b=this.box&&this.box.querySelector('.acct-b');if(!b)return;b.setAttribute('aria-expanded',String(on));
+    const p=this.box.querySelector('.acct-p');p.hidden=!on;if(on)this.panel(!was)},
+  /* fresh: 막 열었을 때만 알림을 새로 받아요. 열린 채 다시 그릴 때는 안 읽은 수가 바뀐 경우에만 */
+  panel(fresh){
     const p=this.box.querySelector('.acct-p'),me=this.me,k=me&&me.badge?(ACCT_T[me.badge]?String(me.badge).toLowerCase():'x'):'';
     const tier=!me?'':me.badge==='STAFF'?'운영진':me.tier?`${ACCT_T[me.tier]||esc(me.tier)}${me.badge==='EXPIRED'?' · 기간 끝남':me.tier_until?` · ${String(me.tier_until).replaceAll('-','.')}까지`:''}`:me.request_status==='pending'?'멤버 확인 중':'일반 회원';
     const next=!me||!me.reader?'<a class="btn sm" href="/join">멤버십 신청하기</a><a class="btn sec2 sm" href="/board#member">멤버십이 있어요</a>':!me.nickname?'<a class="btn sm" href="/board">게시판 시작하기</a>':'';
@@ -379,27 +382,33 @@ const acct={box:null,s:null,me:null,open:false,
     p.innerHTML=`<div class="acct-h${k?' t-'+k:''}">${me&&me.writer?`<a class="acct-ph" href="/board#/me" title="프로필 사진 바꾸기">${this.av(me.avatar,me.nickname||this.name())}<i aria-hidden="true">✎</i></a>`:this.av(me&&me.avatar,me&&me.nickname||this.name())}<div>${me&&me.nickname?`<span class="nk${k?' t-'+k:''}">${esc(me.nickname)}${me.badge?`<i class="bdg b-${k}">${ACCT_T[me.badge]||esc(me.badge)}</i>`:''}</span>`:`<b>${esc(this.name())}</b>`}<small>${esc(this.s.user&&this.s.user.email||'')}</small></div></div>
       <dl class="acct-i"><div><dt>이름</dt><dd>${esc(real||this.name())}${real?'':'<small>로그인 이름</small>'}</dd></div><div><dt>별명</dt><dd>${me&&me.nickname?esc(me.nickname):'아직 없어요'}</dd></div><div><dt>등급</dt><dd>${tier}</dd></div></dl>
       ${next}
-      ${me&&me.reader?`<nav class="acct-l"><a href="/board#/me">내가 쓴 글</a><a href="/board">게시판</a>${me.writer?'<a href="/board#/write">글쓰기</a>':''}</nav>
-      <section class="acct-n" aria-label="알림"><div class="acct-nh"><b>알림</b>${me.unread?'<button type="button" data-all>모두 읽음</button>':''}</div><div class="acct-nl"><p class="sub">불러오는 중…</p></div></section>`:''}
+      ${me&&me.reader?`<nav class="acct-l"><a href="/board#/me">내가 쓴 글</a><a href="/board">게시판</a>${me.writer?'<a href="/board#/write">글쓰기</a>':''}</nav>`:''}
+      ${me?`<section class="acct-n" aria-label="알림"><div class="acct-nh"><b>알림</b>${me.unread?'<button type="button" data-all>모두 읽음</button>':''}</div><div class="acct-nl"><p class="sub">불러오는 중…</p></div></section>`:''}
       <button class="acct-out" type="button">로그아웃</button>`;
     p.querySelector('.acct-out').addEventListener('click',()=>this.logout());
     const all=p.querySelector('[data-all]');all&&all.addEventListener('click',()=>this.read(null));
-    if(me&&me.reader)this.notes(p.querySelector('.acct-nl'))},
+    if(me){const nl=p.querySelector('.acct-nl');if(!fresh&&this.nr&&this.nu===(me.unread||0))this.drawNotes(nl);else this.notes(nl)}},
   async notes(el){
-    const r=await authed(this.s,'board_notifications?select=id,kind,post_id,text,read,created_at&order=id.desc&limit=8').then(r=>r.ok?r.json():null).catch(()=>null);
+    const s=await session();if(!s){el.innerHTML='<p class="sub">알림을 불러오지 못했어요.</p>';return}
+    const un=(this.me&&this.me.unread)||0;
+    const r=await authed(s,'board_notifications?select=id,kind,post_id,text,read,created_at&order=id.desc&limit=8').then(r=>r.ok?r.json():null).catch(()=>null);
     if(!r){el.innerHTML='<p class="sub">알림을 불러오지 못했어요.</p>';return}
+    this.nr=r;this.nu=un;this.drawNotes(el)},
+  drawNotes(el){const r=this.nr||[];
     el.innerHTML=r.map(n=>`<a class="acct-ni${n.read?'':' new'}" href="/board#${n.post_id?`/p/${n.post_id}`:'/me'}" data-id="${n.id}"><span>${esc(n.text)}</span><time>${esc(new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'2-digit',day:'2-digit'}).format(new Date(n.created_at)).replace(/\.\s?/g,'.').replace(/\.$/,''))}</time></a>`).join('')||'<p class="sub">내 글에 댓글이 달리면 여기에 알려 드려요.</p>';
     el.onclick=e=>{const a=e.target.closest('.acct-ni');if(a&&a.classList.contains('new'))this.read([+a.dataset.id]);this.toggle(false)}},
   read(ids){if(!this.s)return;
-    authed(this.s,'rpc/board_read',{method:'POST',keepalive:true,body:JSON.stringify({p_ids:ids})}).catch(()=>{});
+    /* 서버가 읽음 처리를 못 했으면 안 읽은 수를 서버에서 다시 받아요 */
+    session().then(s=>s&&authed(s,'rpc/board_read',{method:'POST',keepalive:true,body:JSON.stringify({p_ids:ids})})).then(r=>{if(r&&!r.ok)this.load()}).catch(()=>{});
     if(this.me){this.me.unread=ids?Math.max(0,(this.me.unread||0)-ids.length):0}
+    if(this.nr){for(const n of this.nr)if(!ids||ids.includes(n.id))n.read=true;this.nu=(this.me&&this.me.unread)||0}
     /* update what's on screen; reloading the list here could come back before the server saved */
     const un=(this.me&&this.me.unread)||0,b=this.box&&this.box.querySelector('.acct-b');
     if(b){const d=b.querySelector('.dot');if(d){if(un)d.textContent=un>99?'99+':un;else d.remove()}b.setAttribute('aria-label',`내 정보${un?` · 새 알림 ${un}개`:''}`)}
     const p=this.box&&this.box.querySelector('.acct-p');
     if(p){p.querySelectorAll('.acct-ni.new').forEach(a=>{if(!ids||ids.includes(+a.dataset.id))a.classList.remove('new')});if(!un){const x=p.querySelector('[data-all]');x&&x.remove()}}},
-  async logout(){const s=this.s;if(s)await fetch(`${SUPA.url}/auth/v1/logout`,{method:'POST',headers:{apikey:SUPA.key,Authorization:`Bearer ${s.access_token}`}}).catch(()=>{});
-    localStorage.removeItem(SESSION_KEY);location.reload()}
+  async logout(){const s=this.s;if(s)await fetch(`${SUPA.url}/auth/v1/logout?scope=local`,{method:'POST',headers:{apikey:SUPA.key,Authorization:`Bearer ${s.access_token}`}}).catch(()=>{});
+    localStorage.removeItem(SESSION_KEY);localStorage.removeItem('musc_general');location.reload()}
 };
 acct.mount();
 

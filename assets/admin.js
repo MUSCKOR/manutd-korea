@@ -71,6 +71,7 @@ function route(first){
   for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.dataset.tab===tab);
   if(tab==='log')loadLog();
   if(tab==='inq'&&!first)loadInq();
+  if(tab==='voc'&&!first)loadVoc();
   if(tab==='members'){if(!first)loadRequests();loadMembers()}
   if(tab==='apps'&&!first)loadApps();
   if(tab==='board'){if(!first)loadReports();loadWords()}
@@ -258,6 +259,8 @@ ef.addEventListener('submit',async e=>{
   busy=true;const btn=$('#esave');btn.disabled=true;
   const id=cur?cur.id:newId(date);
   try{
+    if(cur){const {data:now,error:ce}=await sb.from('news').select('updated_at').eq('id',id).maybeSingle();if(ce)throw ce;
+      if(now&&now.updated_at!==cur.updated_at&&!confirm('다른 운영진이 이 글을 먼저 고쳤어요. 내 내용으로 덮어쓸까요?'))return}
     const images=[];let k=0;
     for(const p of photos){
       if(!p.file){images.push(p.url);continue}
@@ -576,7 +579,9 @@ async function loadWords(){
 }
 $('#wadd').addEventListener('submit',async e=>{e.preventDefault();const w=e.target.w.value.trim();if(!w)return;
   if(WORDS.includes(w)){toast('이미 있는 말이에요.',1);return}
-  const {error}=await sb.from('banned_words').insert({word:w});if(error){fail('더하지 못했어요.',error);return}
+  const btn=e.target.querySelector('button[type=submit]');if(btn&&btn.disabled)return;if(btn)btn.disabled=true;
+  const {error}=await sb.from('banned_words').insert({word:w});if(btn)btn.disabled=false;
+  if(error){if(error.code==='23505'||/duplicate key/i.test(error.message||'')){toast('이미 있는 금지어예요.',1);loadWords();return}fail('더하지 못했어요.',error);return}
   e.target.reset();log('금지어 추가',w);loadWords()});
 $('#words').addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;
   if(!confirm(`‘${w}’를 금지어에서 뺄까요?`))return;
@@ -587,9 +592,10 @@ $('#words').addEventListener('click',async e=>{const b=e.target.closest('[data-w
 const AST={wait:'입금 대기',paid:'입금 확인',approved:'승인 · 카드 준비',issued:'카드 발급 완료',cancelled:'신청 취소',rejected:'반려'};
 const AFIL=[['live','진행 중'],['wait','입금 대기'],['paid','입금 확인'],['approved','승인'],['issued','발급 완료'],['closed','취소 · 반려'],['all','전체']];
 let APPS=[],CFG=null,af='live';
+const SUGGEST={};  /* 「번호 만들기」로 받은 번호: 목록을 다시 그려도 남아요 */
 const won=n=>(+n||0).toLocaleString('ko-KR')+'원';
 /* UNITED 가 실패를 알려 줄 때: 아는 것은 우리말로, 모르는 것은 코드 · 원인 그대로 */
-const UERR={nokey:'UNITED 열쇠가 Vault에 없어요.',key:'UNITED 열쇠가 맞지 않아요. UNITED 쪽 열쇠와 같은지 확인해 주세요.',net:'UNITED에 닿지 않았어요. 잠시 후 다시 눌러 주세요.',http:'UNITED에 닿지 않았어요. 잠시 후 다시 눌러 주세요.',dup:'UNITED에 같은 번호(다른 생일)나 같은 사람(다른 번호)이 이미 있어요.',void:'UNITED에서 운영진이 취소한 번호라 다시 넣지 않아요.',bad:'UNITED가 내용 모양이 이상하다고 해요.'};
+const UERR={nokey:'UNITED 열쇠가 Vault에 없어요.',key:'UNITED 열쇠가 맞지 않아요. UNITED 쪽 열쇠와 같은지 확인해 주세요.',net:'UNITED에 닿지 않았어요. 잠시 후 다시 눌러 주세요.',http:'UNITED에 닿지 않았어요. 잠시 후 다시 눌러 주세요.',dup:'UNITED에 같은 번호(다른 생일)나 같은 사람(다른 번호)이 이미 있어요.',void:'UNITED에서 운영진이 취소한 번호라 다시 넣지 않아요.',bad:'UNITED가 내용 모양이 이상하다고 해요.',not_issued:'카드 발급 완료 상태에서만 UNITED에 넣을 수 있어요.'};
 const uerr=(d,what)=>(UERR[d&&d.error]||`UNITED에서 ${what} 못했어요. (${(d&&d.error)||'알 수 없음'})`)+(d&&d.detail?` (${d.detail})`:'');
 async function loadApps(){
   const [a,s]=await Promise.all([sb.from('membership_admin').select('*').order('created_at',{ascending:false}),sb.from('site_settings').select('value').eq('key','membership').maybeSingle()]);
@@ -615,7 +621,7 @@ function drawApps(){
     const act={
       wait:`<button type="button" class="btn sm" data-op="paid">입금 확인</button><button type="button" class="btn sec2 sm" data-op="rejected">반려</button>`,
       paid:`<button type="button" class="btn sm" data-op="approved">${off?'구단 명단 확인 · 승인':'승인'}</button><button type="button" class="btn sec2 sm" data-op="wait">입금 대기로</button><button type="button" class="btn sec2 sm" data-op="rejected">반려</button>`,
-      approved:`<label>UNITED 멤버십 번호<input data-k="no" placeholder="0000-0000-0000" value="${esc(x.member_no||'')}" inputmode="numeric" maxlength="14"></label>${x.birth?'<button type="button" class="btn sec2 sm" data-op="mkno" title="생일로 UNITED에 새 번호를 받아 와요">번호 만들기</button>':''}<button type="button" class="btn sm" data-op="issued">카드 발급 완료</button><button type="button" class="btn sec2 sm" data-op="paid">승인 취소</button>`,
+      approved:`<label>UNITED 멤버십 번호<input data-k="no" placeholder="0000-0000-0000" value="${esc(SUGGEST[x.id]||x.member_no||x.pr_member_no||'')}" inputmode="numeric" maxlength="14">${x.pr_member_no&&!x.member_no&&!SUGGEST[x.id]?'<small class="sub">이미 쓰던 번호예요</small>':''}</label>${x.birth?'<button type="button" class="btn sec2 sm" data-op="mkno" title="생일로 UNITED에 새 번호를 받아 와요">번호 만들기</button>':''}<button type="button" class="btn sm" data-op="issued">카드 발급 완료</button><button type="button" class="btn sec2 sm" data-op="paid">승인 취소</button>`,
       issued:`${x.united_at?`<span class="uok">UNITED 명단 ✓ <small class="sub">${ftime(x.united_at)}</small></span>`:`<button type="button" class="btn sm" data-op="touni">UNITED 명단에 넣기</button>${x.united_err?`<small class="redt">지난번 실패: ${esc(x.united_err)}</small>`:''}`}<button type="button" class="btn sec2 sm" data-op="approved">발급 취소</button>`,
       cancelled:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`,
       rejected:`<button type="button" class="btn sec2 sm" data-op="wait">다시 열기</button>`}[x.status]||'';
@@ -650,20 +656,22 @@ $('#alist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
     const {data,error}=await sb.rpc('membership_suggest_no',{p_id:x.id});b.disabled=false;b.textContent=t0;
     if(error){if(/PGRST202|Could not find the function|membership_suggest_no/i.test(error.message||error.code||''))toast('번호 만들기 SQL(027)을 아직 실행하지 않았어요.',1);else fail('번호를 만들지 못했어요.',error);return}
     if(!data||!data.ok){toast(data&&data.error==='dup'?'UNITED가 이미 쓰는 번호를 줬어요. 한 번 더 눌러 주세요.':uerr(data,'번호를 받지'),1);return}
-    inp.value=data.memberNo;inp.focus();toast(`${data.memberNo} 번호를 만들었어요. 확인하고 「카드 발급 완료」를 눌러 주세요.`);return}
+    inp.value=SUGGEST[x.id]=data.memberNo;inp.focus();toast(`${data.memberNo} 번호를 만들었어요. 확인하고 「카드 발급 완료」를 눌러 주세요.`);return}
   if(op==='touni'){b.disabled=true;b.textContent='보내는 중…';const r=await toUnited(x);if(!r)b.disabled=false,b.textContent='UNITED 명단에 넣기';else loadApps();return}
   let msg=null,no=null;
   if(op==='rejected'){msg=prompt('반려 사유를 적어 주세요. 신청한 분 화면에 그대로 보여요.\n예) 구단 공식 멤버십 명단에서 확인되지 않아요');if(msg===null)return;msg=msg.trim();if(!msg){toast('반려 사유를 적어 주세요.',1);return}}
   if(op==='paid'&&x.status==='wait'&&!confirm(`${x.name_ko} 이름으로 ${won(x.fee)} 입금을 확인했나요?`))return;
   if(op==='issued'){no=card.querySelector('[data-k=no]').value.trim();
-    if(no&&!/^\d{4}-\d{4}-\d{4}$/.test(no)){toast('멤버십 번호는 0000-0000-0000 모양으로 넣어 주세요.',1);return}
+    if(!no){toast('멤버십 번호를 넣어 주세요. 「번호 만들기」로 받을 수 있어요.',1);return}
+    if(!/^\d{4}-\d{4}-\d{4}$/.test(no)){toast('멤버십 번호는 0000-0000-0000 모양으로 넣어 주세요.',1);return}
     msg=x.receive==='post'?'카드를 우편으로 보냈어요.':'카드가 준비됐어요. 받는 날은 따로 안내해 드려요.'}
   if(['wait','paid','approved'].includes(op)&&['cancelled','rejected','issued'].includes(x.status))msg='';
-  b.disabled=true;const {error}=await sb.rpc('membership_set',{p_id:x.id,p_status:op,p_message:msg,p_member_no:no||null});b.disabled=false;
-  if(error){fail('처리하지 못했어요.',error);return}
-  toast({paid:'입금 확인으로 넘겼어요.',approved:'승인했어요.',issued:no?'카드 발급 완료! 게시판 등급도 같이 열렸어요.':'카드 발급 완료로 넘겼어요.',wait:'입금 대기로 돌렸어요.',rejected:'반려했어요.'}[op]||'바꿨어요.');
-  if(op==='issued'&&(no||x.member_no))await toUnited({...x,status:'issued'},true);
-  loadApps();
+  b.disabled=true;const {data,error}=await sb.rpc('membership_set',{p_id:x.id,p_status:op,p_message:msg,p_member_no:no||null,p_from:x.status});
+  if(error){b.disabled=false;if(/다른 운영진이 먼저/.test(error.message||'')){toast(error.message,1);loadApps();return}fail('처리하지 못했어요.',error);return}
+  const tierOff=op==='issued'&&data&&data.tier_set===false,tierMsg='카드 발급 완료로 넘겼어요. 다만 게시판 등급은 열리지 않았어요(같은 번호의 다른 회원이 있거나 운영진 · 특별 등급이에요).';
+  toast(tierOff?tierMsg:{paid:'입금 확인으로 넘겼어요.',approved:'승인했어요.',issued:'카드 발급 완료! 게시판 등급도 같이 열렸어요.',wait:'입금 대기로 돌렸어요.',rejected:'반려했어요.'}[op]||'바꿨어요.',tierOff);
+  if(op==='issued'){delete SUGGEST[x.id];if(await toUnited({...x,status:'issued'},true)&&tierOff)toast(tierMsg+' UNITED 명단에는 넣었어요.',1)}
+  b.disabled=false;loadApps();
 });
 $('#alist').addEventListener('change',async e=>{const el=e.target;if(el.dataset.k!=='note')return;const x=APPS.find(a=>String(a.id)===el.closest('.ap').dataset.id);
   const {error}=await sb.rpc('membership_note',{p_id:x.id,p_note:el.value});if(error){fail('메모를 저장하지 못했어요.',error);return}x.note=el.value.trim()||null;toast('메모를 저장했어요.')});

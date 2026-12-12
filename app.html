@@ -83,7 +83,7 @@
       else localStorage.removeItem(SKEY);
     } catch (er) {}
   }
-  var refreshing = null;
+  var refreshing = null, netWait = false;   // netWait: 인터넷이 끊겨 표를 못 바꿨어요 → 로그인은 그대로 두고 30초 뒤에 다시
   function fresh() {   // 남은 시간이 5분보다 적으면 새 표로 바꿔요 (동시에 두 번 바꾸지 않게 하나로 묶어요)
     var s = getSess(), now = Date.now() / 1000;
     if (!s || !s.access_token) return Promise.resolve(null);
@@ -97,6 +97,7 @@
                 if (t && t.refresh_token !== s.refresh_token) return t;
                 putSess(null); return null;
               }
+              if (!er.status) netWait = true;   // HTTP 답이 없어요(인터넷 끊김): 저장한 로그인은 지우지 않아요
               return (s.expires_at || 0) > now ? s : null; })
       .then(function (v) { refreshing = null; return v; });
     return refreshing;
@@ -108,7 +109,7 @@
     if (!code && !err) return fresh();
     var saved = null; try { saved = JSON.parse(localStorage.getItem(VKEY) || 'null'); localStorage.removeItem(VKEY); } catch (er) {}
     history.replaceState(null, '', BACK + ((saved && saved.q) || ''));
-    if (err || !saved || !saved.v) { authNote = err ? '로그인하지 못했어요' : ''; return fresh(); }
+    if (err || !saved || !saved.v) { authNote = err ? '로그인하지 못했어요' : '로그인하지 못했어요. 다시 시도해 주세요'; return fresh(); }   // ?code 인데 저장한 확인값이 없으면(다른 브라우저 · 지워짐) 알려요
     return sbPost('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: saved.v })
       .then(function (s) { putSess(s); return getSess(); }, function () { authNote = '로그인하지 못했어요. 다시 시도해 주세요'; return fresh(); });
   })();
@@ -159,6 +160,10 @@
     clearTimeout(pushTimer);
     if (!appWin) return;
     fresh().then(function (s) {
+      var wait = netWait; netWait = false;
+      clearTimeout(pushTimer);
+      // 표가 끝났는데 인터넷이 끊겨 못 바꿨으면: 앱을 로그아웃시키지 않고 30초 뒤에 다시 해 봐요
+      if (!s && wait && getSess()) { pushTimer = setTimeout(pushAuth, 30000); return; }
       appWin.postMessage({ united: 'auth', token: s ? s.access_token : null, exp: s ? s.expires_at : 0, note: authNote || undefined }, appOrigin);
       authNote = '';
       if (s) pushTimer = setTimeout(pushAuth, Math.max(60, s.expires_at - Date.now() / 1000 - 240) * 1000);   // 끝나기 4분 전에 새 표로
@@ -166,6 +171,9 @@
   }
   // 다른 탭에서 로그인 · 로그아웃하면 여기 앱에도 알려요
   window.addEventListener('storage', function (e) { if (e.key === SKEY) pushAuth(); });
+  // 인터넷이 돌아오거나 화면으로 돌아오면 표를 다시 확인해서 건네요
+  window.addEventListener('online', function () { authReady.then(pushAuth); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') authReady.then(pushAuth); });
   var q = /^\?tab=(membership|matchday)$/.test(location.search) ? location.search : '';
   var app = document.getElementById('app'), splash = document.getElementById('splash');
   document.getElementById('direct').href = 'https://united.musc.kr/' + q;

@@ -18,6 +18,7 @@ const errText=er=>{const m=String((er&&er.message)||er||'');
   if(/mime|type.*not supported/i.test(m))return 'JPG, PNG, PDF 파일만 올릴 수 있어요.';
   if(/size|too large|413/i.test(m))return '파일이 너무 커요. 5MB 아래로 올려 주세요.';
   if(/permission denied|row-level security/i.test(m))return '올릴 수 없었어요. 새로고침하고 다시 로그인해 주세요.';
+  if((er&&er.code)==='23505'||/duplicate key/i.test(m))return '이미 이번 시즌 신청서가 있어요. 화면을 새로 불러올게요.';
   return m||'잠시 후 다시 시도해 주세요.'};
 let tt;const toast=(m,bad)=>{let t=$('#btoast');if(!t){document.body.insertAdjacentHTML('beforeend','<div class="btoast" id="btoast" role="status" aria-live="polite"></div>');t=$('#btoast')}
   t.textContent=m;t.className='btoast on'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>t.className='btoast',bad?5200:2600)};
@@ -28,6 +29,7 @@ const I={
   google:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>'
 };
 let INFO={},MY={apps:[]},USER=null;
+let PROOF_UP=null;  /* {file,path}: 증빙은 올라갔는데 신청서가 실패했을 때, 다시 보낼 땐 그 파일을 그대로 써요 */
 
 const signIn=provider=>sb.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+'/join',...(provider==='google'?{queryParams:{prompt:'select_account'}}:{})}});
 const logout=async()=>{await sb.auth.signOut();location.replace('/join')};
@@ -108,7 +110,8 @@ function statusView(a){
 }
 function pastList(skip){
   const L={cancelled:'취소',rejected:'반려',wait:'입금 대기',paid:'입금 확인',approved:'승인',issued:'발급 완료'};
-  const old=(MY.apps||[]).filter(a=>a.id!==skip&&(['cancelled','rejected'].includes(a.status)||a.season!==INFO.season));
+  /* 화면에 크게 보이는 신청(skip)만 빼고 모두: 신청 화면 · 닫힘 화면에서는 진행 중인 신청이 없으니 지난 신청만 남아요 */
+  const old=(MY.apps||[]).filter(a=>a.id!==skip);
   if(!old.length)return '';
   return `<details class="jterms" style="width:100%"><summary>지난 신청 ${old.length}건</summary><ul>${old.map(a=>`<li>${esc(a.season)} · ${a.kind==='official'?'RED':'BLACK'} · ${L[a.status]||esc(a.status)} · ${full(a.created_at)}${a.message?` · ${esc(a.message)}`:''}</li>`).join('')}</ul></details>`;
 }
@@ -202,7 +205,7 @@ function form(){
     if(!ok){toast('사진이나 PDF 파일만 올릴 수 있어요.',1);e.target.value='';return}
     if(file.type==='application/pdf'&&file.size>5*1024*1024){toast('PDF는 5MB까지 올릴 수 있어요.',1);e.target.value='';return}
     if(file.size>30*1024*1024){toast('파일이 너무 커요.',1);e.target.value='';return}
-    proof=file;$('#pfn').textContent=file.name});
+    proof=file;PROOF_UP=null;$('#pfn').textContent=file.name});
   $('#findAddr').addEventListener('click',findAddr);
   f.addEventListener('submit',async e=>{e.preventDefault();m.hidden=true;
     const el=f.elements,off=el.kind.value==='official',post=el.receive.value==='post';
@@ -219,7 +222,8 @@ function form(){
     if(!el.a1.checked||!el.a2.checked)return say('주의 사항 확인과 개인정보 동의에 체크해 주세요.',el.a1.checked?el.a2:el.a1);
     const b=$('#jsub');busy(b,true,'보내는 중…');let path=null;
     try{
-      if(off){b.textContent='증빙 올리는 중…';
+      if(off&&PROOF_UP&&PROOF_UP.file===proof)path=PROOF_UP.path;
+      else if(off){b.textContent='증빙 올리는 중…';
         const blob=proof.type==='application/pdf'?proof:await shrink(proof).catch(()=>{throw new Error('이 사진은 열 수 없어요. 캡처한 JPG나 PNG로 올려 주세요.')});
         if(!blob)throw new Error('이 사진은 열 수 없어요. 캡처한 JPG나 PNG로 올려 주세요.');
         const ext=blob.type==='application/pdf'?'pdf':blob.type==='image/png'?'png':'jpg';
@@ -227,14 +231,17 @@ function form(){
         path=`${USER.id}/${Date.now().toString(36)}.${ext}`;
         const up=await sb.storage.from('proof').upload(path,blob,{contentType:blob.type,upsert:false});
         if(up.error){path=null;throw up.error}
+        PROOF_UP={file:proof,path};
       }
       b.textContent='신청서 보내는 중…';
       const {data:res,error}=await sb.rpc('membership_apply',{p:{kind:el.kind.value,official_no:off?el.official_no.value:'',proof:path||'',
         name_ko:el.name_ko.value,name_en:el.name_en.value,birth:el.birth.value,phone:el.phone.value,player:el.player.value,
         receive:el.receive.value,zip:post?el.zip.value:'',address:post?el.address.value:'',agree:'true'}});
       if(error)throw error;
+      PROOF_UP=null;
       toast(res&&+res.fee>0?'신청서를 받았어요. 아래 계좌로 입금해 주세요.':'신청서를 받았어요. 확인한 뒤 승인해 드려요.');await boot();scrollTo({top:0,behavior:'smooth'});
-    }catch(er){console.error(er);say(errText(er))}
+    }catch(er){console.error(er);const t=errText(er);say(t);
+      if(/이미 이번 시즌 신청서/.test(t)){toast(t,1);boot()}}   /* 다른 창에서 이미 냈어요: 그 신청을 보여 줘요 */
     finally{const bb=$('#jsub');if(bb)busy(bb,false)}
   });
 }
@@ -274,7 +281,8 @@ async function boot(){
   const {data,error}=await sb.rpc('membership_my');
   if(error){app.innerHTML=`<p class="empty">${esc(errText(error))}</p>`;return}
   MY=data||{apps:[]};
-  const cur=(MY.apps||[]).find(a=>a.season===INFO.season&&!['cancelled','rejected'].includes(a.status));
+  /* 아직 끝나지 않은 신청은 시즌과 상관없이 먼저 보여요. 없으면 이번 시즌 신청 */
+  const apps=MY.apps||[],cur=apps.find(a=>['wait','paid','approved'].includes(a.status))||apps.find(a=>a.season===INFO.season&&!['cancelled','rejected'].includes(a.status));
   if(cur)return statusView(cur);
   if(!INFO.open)return closed();
   form();

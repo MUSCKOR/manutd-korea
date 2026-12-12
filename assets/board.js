@@ -15,7 +15,7 @@ const TABS=[['all','전체'],['notice','공지'],['free','자유'],['review','�
 const PER=20,MAX_SIDE=1600;
 const IMG_PREFIX=`${SUPA_URL}/storage/v1/object/public/board/`;
 const AV_PREFIX=`${SUPA_URL}/storage/v1/object/public/avatar/`;
-let ME=null,liveTimer=null,dirty=false,lastHash=location.hash,mustShown=false,NAV=0; /* NAV: 화면을 옮길 때마다 +1 → 늦게 온 응답이 새 화면을 덮지 않게 */
+let ME=null,liveTimer=null,dirty=false,lastHash=location.hash,mustShown=false,NAV=0,outLater=false; /* outLater: 쓰던 글이 있을 때 로그인이 끝나면, 글쓰기 화면을 떠날 때 로그인 화면으로 */ /* NAV: 화면을 옮길 때마다 +1 → 늦게 온 응답이 새 화면을 덮지 않게 */
 
 /* ---------- small helpers ---------- */
 const KP=d=>{const o={};for(const p of new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(d)))o[p.type]=p.value;return o};
@@ -65,8 +65,9 @@ function ask({title,text='',input=null,choices=null,ok='확인',danger=false,can
 }
 
 /* ---------- login and the first-time steps ---------- */
-const signIn=provider=>sb.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+'/board',...(provider==='google'?{queryParams:{prompt:'select_account'}}:{})}});
-const logout=async()=>{await sb.auth.signOut();ME=null;location.replace('/board')};
+/* 공유받은 글 주소(#/p/…)는 로그인하고 돌아와서도 열어 줘요 */
+const signIn=provider=>{try{location.hash&&location.hash!=='#'?sessionStorage.setItem('musc_back',location.hash):sessionStorage.removeItem('musc_back')}catch(e){}return sb.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+'/board',...(provider==='google'?{queryParams:{prompt:'select_account'}}:{})}})};
+const logout=async()=>{gset(0);await sb.auth.signOut();ME=null;location.replace('/board')};
 
 function gateLogin(){
   app.innerHTML=`<div class="bgate"><div class="gcard2">
@@ -93,7 +94,7 @@ function gateNick(){
   app.innerHTML=step(1,'게시판에서 쓸 별명을 정해 주세요',`
     <form class="cform bform" id="nf" novalidate>
       <label><span class="row2">별명<small id="nc">0 / 8</small></span><input name="n" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) 레드데빌07"></label>
-      <p class="sub">4~8자 · 한글, 영문, 숫자 · 한 번 정하면 30일 동안 바꿀 수 없어요. 별명 옆에는 멤버십 등급 색이 함께 보여요.</p>
+      <p class="sub">4~8자 · 한글, 영문, 숫자 · 한 번 정하면 30일 동안 바꿀 수 없어요.</p>
       <p class="cmsg err" id="nm" hidden role="alert"></p>
       <div class="row2"><button class="btn" type="submit">이 별명으로 할게요</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div>
     </form>`);
@@ -111,8 +112,8 @@ function gateNick(){
   });
   inp.focus();
 }
-/* no membership yet: say plainly what a 일반 회원 can and can't do, and remember the choice */
-const GKEY='musc_general',gget=()=>{try{return localStorage.getItem(GKEY)==='1'}catch(e){return false}},gset=v=>{try{v?localStorage.setItem(GKEY,'1'):localStorage.removeItem(GKEY)}catch(e){}};
+/* no membership yet: say plainly what a 일반 회원 can and can't do, and remember the choice (계정마다: 값은 그 계정 id) */
+const GKEY='musc_general',gget=()=>{try{return !!(ME&&ME.id)&&localStorage.getItem(GKEY)===String(ME.id)}catch(e){return false}},gset=v=>{try{v&&ME&&ME.id?localStorage.setItem(GKEY,String(ME.id)):localStorage.removeItem(GKEY)}catch(e){}};
 /* 일반 회원: 고르면 그걸로 끝 (홈으로). 다시 게시판에 오면 짧은 안내만 */
 function gateGeneral(chose){
   gset(1);
@@ -122,10 +123,6 @@ function gateGeneral(chose){
     <div class="row2"><a class="btn" href="/">홈으로</a><a class="more" href="#" id="havemem">이미 멤버십이 있어요 →</a></div></div></div>`;
   $('#havemem').addEventListener('click',e=>{e.preventDefault();gset(0);gateMember()});
 }
-const GLIST=`<div class="gm">
-      <div><h3>일반 회원도 돼요</h3><ul><li>UNITED에서 단체관람 · 행사 신청</li><li>내 티켓 (입구에서 QR로 입장)</li><li>일반회원 카드 · 쿠폰</li><li>소식 · 경기 일정 · 행사 기록</li></ul></div>
-      <div class="on"><h3>멤버십 회원만 돼요</h3><ul><li>회원 게시판 읽기 · 쓰기</li><li>단체관람 회원가</li><li>파트너 회원 혜택</li><li>BLACK · RED 멤버십 카드</li></ul></div>
-    </div>`;
 function gateMember(){
   const st=ME.request_status;
   if(location.hash==='#member'){gset(0);history.replaceState(null,'',location.pathname)}   /* 계정 창의 「멤버십이 있어요」 → 바로 확인 화면 */
@@ -186,10 +183,11 @@ async function loadMe(){
 /* my name, tier and alerts live in the account button at the top of every page (site.js); it only needs to hear about changes */
 function drawUser(){dispatchEvent(new CustomEvent('musc:me',{detail:{me:ME}}))}
 
-/* banners for banned / expired members */
+/* banners for banned / expired members. 영구 정지는 banned_until 이 'infinity' 글자로 와요 */
+const banUntil=b=>!b?0:/^infinity$/i.test(b)?Infinity:Date.parse(b);
 function banners(){
-  if(!ME)return '';const out=[];
-  if(ME.banned_until&&new Date(ME.banned_until)>new Date())out.push(`<div class="bban"><b>게시판 이용이 정지된 상태예요.</b> ${/^infinity$/i.test(ME.banned_until)||new Date(ME.banned_until).getFullYear()>9000?'영구 정지예요.':`${esc(full(ME.banned_until))}까지 글과 댓글을 쓸 수 없어요.`}${ME.ban_reason?` 사유: ${esc(ME.ban_reason)}`:''} 읽기는 계속할 수 있어요.</div>`);
+  if(!ME)return '';const out=[];const bu=banUntil(ME.banned_until);
+  if(bu>Date.now())out.push(`<div class="bban"><b>게시판 이용이 정지된 상태예요.</b> ${bu===Infinity||new Date(bu).getFullYear()>9000?'영구 정지예요.':`${esc(full(ME.banned_until))}까지 글과 댓글을 쓸 수 없어요.`}${ME.ban_reason?` 사유: ${esc(ME.ban_reason)}`:''} 읽기는 계속할 수 있어요.</div>`);
   else if(ME.badge==='EXPIRED')out.push(`<div class="bban grey"><b>멤버십 기간이 끝났어요.</b> 지금은 읽기만 할 수 있어요. <a href="/membership">멤버십 다시 가입하기 →</a></div>`);
   return out.join('');
 }
@@ -203,6 +201,7 @@ addEventListener('hashchange',()=>{
 addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 function route(){
   clearInterval(liveTimer);liveTimer=null;NAV++;dirty=false;lastHash=location.hash;
+  if(outLater){outLater=false;ME=null}
   if(!ME)return gateLogin();
   if(!ME.reader)return gateMember();   /* 멤버십 먼저: 없으면 바로 일반 회원, 별명 단계는 멤버만 */
   if(!ME.nickname)return gateNick();
@@ -282,7 +281,7 @@ async function mustRead(){
   const n=(data||[]).find(x=>!seen.includes(x.id));if(!n)return;
   const okd=await ask({title:`필독 · ${n.title||'공지'}`,text:`<span class="bmust">${autolink((n.body||'').slice(0,600))}${(n.body||'').length>600?'…':''}</span>`,ok:'확인했어요',cancel:'전체 보기'});
   localStorage.setItem('musc-board-read',JSON.stringify([...seen,n.id].slice(-50)));
-  if(okd===null)go(`#/p/${n.id}`);
+  if(okd===null&&$('#bask').returnValue==='no')go(`#/p/${n.id}`);   /* 「전체 보기」만 글로 가요. Esc는 닫기만 */
 }
 
 /* ---------- one post ---------- */
@@ -364,7 +363,7 @@ async function viewPost(id){
 }
 const loadComments=id=>sb.from('board_comments').select('*').eq('post_id',id).order('id');
 function commentBox(p){
-  const why=!ME.writer?(ME.badge==='EXPIRED'?'멤버십 기간이 끝나 댓글을 쓸 수 없어요.':ME.banned_until?'이용 정지 중이라 댓글을 쓸 수 없어요.':'지금은 댓글을 쓸 수 없어요.'):p.locked&&!ME.staff?'댓글이 잠긴 글이에요.':'';
+  const why=!ME.writer?(banUntil(ME.banned_until)>Date.now()?'이용 정지 중이라 댓글을 쓸 수 없어요.':ME.badge==='EXPIRED'?'멤버십 기간이 끝나 댓글을 쓸 수 없어요.':'지금은 댓글을 쓸 수 없어요.'):p.locked&&!ME.staff?'댓글이 잠긴 글이에요.':'';
   if(why)return `<p class="cnone">${why}</p>`;
   return `<form class="cbox" id="cbox" data-parent=""><div class="cre" id="cre" hidden></div><textarea name="b" maxlength="1000" rows="3" placeholder="따뜻한 응원과 의견을 남겨 주세요." required></textarea><div class="row2"><small class="sub" id="ccn">0 / 1000</small><button class="btn sm" type="submit">등록</button></div></form>`;
 }
@@ -516,13 +515,14 @@ async function mePage(){
   const next=ME.nickname_at?new Date(new Date(ME.nickname_at).getTime()+30*864e5):null;
   const canNick=ME.staff||!next||next<=new Date();
   const tier=ME.badge==='STAFF'?'운영진':ME.tier?`${ME.tier}${ME.badge==='EXPIRED'?' (만료)':''}`:'-';
+  const banned=banUntil(ME.banned_until)>Date.now(),avx=ME.avatar?'<button class="btn sec2 sm" type="button" id="avx">사진 지우기</button>':'';
   app.innerHTML=`${banners()}<div class="bme-g">
     <section class="card bmecard">
       <a class="bback" href="#/">← 게시판</a>
       <div class="bphoto">${av(ME.avatar,ME.nickname,'xl')}<div>
         <div class="bmen">${nick(ME.nickname,ME.badge)}</div>
-        ${ME.writer?`<div class="row2"><label class="btn sec2 sm" for="avf">${ME.avatar?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="avf" accept="image/jpeg,image/png,image/webp,image/heic" hidden>${ME.avatar?'<button class="btn sec2 sm" type="button" id="avx">사진 지우기</button>':''}</div>
-        <p class="sub" id="avm">정사각형으로 맞춰 올려요 · 하루 3번까지${ME.avatar_today?` (오늘 ${ME.avatar_today}번 바꿈)`:''}</p>`:'<p class="sub">멤버십이 유효한 회원은 프로필 사진을 올릴 수 있어요.</p>'}
+        ${ME.writer?`<div class="row2"><label class="btn sec2 sm" for="avf">${ME.avatar?'사진 바꾸기':'사진 올리기'}</label><input type="file" id="avf" accept="image/jpeg,image/png,image/webp,image/heic" hidden>${avx}</div>
+        <p class="sub" id="avm">정사각형으로 맞춰 올려요 · 하루 3번까지${ME.avatar_today?` (오늘 ${ME.avatar_today}번 바꿈)`:''}</p>`:`${ME.avatar?`<div class="row2">${avx}</div>`:''}<p class="sub">${banned?'이용 정지 중에는 프로필 사진을 올릴 수 없어요.':'멤버십이 유효한 회원은 프로필 사진을 올릴 수 있어요.'}</p>`}
       </div></div>
       <dl class="bdl">${ME.member_name?`<dt>이름</dt><dd>${esc(ME.member_name)}</dd>`:''}<dt>등급</dt><dd>${esc(tier)}</dd><dt>유효 기간</dt><dd>${ME.tier_until?esc(String(ME.tier_until).replaceAll('-','.'))+'까지':'-'}</dd><dt>멤버십 번호</dt><dd>${esc(ME.member_no||'-')}</dd>${ME.warnings?`<dt>경고</dt><dd>${ME.warnings}회</dd>`:''}</dl>
       <form class="cform bform" id="nf2" novalidate>
@@ -531,7 +531,7 @@ async function mePage(){
         <p class="cmsg err" id="nm2" hidden role="alert"></p>
         <div class="row2"><button class="btn sm" type="submit" ${canNick?'':'disabled'}>별명 저장</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div>
       </form>
-      <p class="sub bout">게시판 탈퇴와 내 정보 삭제는 <a href="/contact">문의</a> 또는 contact@musc.kr로 요청해 주세요.</p>
+      <p class="sub bout">탈퇴는 회원 앱 <a href="https://united.musc.kr" target="_blank" rel="noopener">UNITED</a> › 내 정보에서 할 수 있어요.</p>
     </section>
     <section class="bmine"><h3>내가 쓴 글</h3><div class="blist" id="mylist"><div class="bskel"></div></div></section>
   </div>`;
@@ -564,14 +564,14 @@ async function clearOldAvatars(keep){
   if(old.length)await sb.storage.from('avatar').remove(old);
 }
 function bindAvatar(){
-  const inp=$('#avf'),x=$('#avx'),m=$('#avm');if(!inp)return;
+  const inp=$('#avf'),x=$('#avx'),m=$('#avm');if(!inp&&!x)return;
   const say=(t,bad)=>{m.textContent=t;m.classList.toggle('err',!!bad)};
   const done=async t=>{await loadMe();toast(t);mePage()};
-  inp.addEventListener('change',async()=>{
+  inp&&inp.addEventListener('change',async()=>{
     const file=inp.files[0];inp.value='';if(!file)return;
     if(file.size>25*1024*1024){say('25MB보다 작은 사진을 골라 주세요.',1);return}
     if((ME.avatar_today||0)>=3){say('사진은 하루에 3번까지 바꿀 수 있어요. 내일 다시 시도해 주세요.',1);return}
-    say('사진 올리는 중…');let name=null;
+    say('사진 올리는 중…');let name=null;inp.disabled=true;
     try{
       let b;try{b=await avatarBlob(file)}catch(er){throw new Error('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요.')}
       name=`${ME.id}/${Date.now()}.${b.type==='image/webp'?'webp':'jpg'}`;
@@ -581,6 +581,7 @@ function bindAvatar(){
       await clearOldAvatars(name).catch(()=>{});
       await done('프로필 사진을 바꿨어요.');
     }catch(er){if(name)sb.storage.from('avatar').remove([name]);say(errText(er),1)}
+    finally{inp.disabled=false}
   });
   x&&x.addEventListener('click',async()=>{
     if(!await ask({title:'프로필 사진을 지울까요?',text:'별명 첫 글자로 돌아가요.',ok:'지우기',danger:true}))return;
@@ -598,9 +599,18 @@ async function boot(){
     const h=await sb.rpc('board_hello');if(h.error)throw h.error;
     await loadMe();
     if(!ME){gateLogin();return}
+    let back=null;try{back=sessionStorage.getItem('musc_back');sessionStorage.removeItem('musc_back')}catch(e){}
+    if(back&&ME.reader&&location.hash!==back){location.hash=back;return}   /* hashchange 가 그 글을 열어요 */
     route();
-  }catch(er){console.error(er);app.innerHTML=`<div class="bgone"><p>${esc(errText(er))}</p><button class="btn sm" type="button" onclick="location.reload()">새로고침</button></div>`}
+  }catch(er){console.error(er);
+    /* 지워진 계정: 이 브라우저의 로그인도 지우고 처음 화면으로 */
+    if(er&&(er.code==='42501'||/지워진 계정/.test(er.message||''))){ME=null;await sb.auth.signOut({scope:'local'}).catch(()=>{});toast(errText(er),1);gateLogin();return}
+    app.innerHTML=`<div class="bgone"><p>${esc(errText(er))}</p><div class="row2"><button class="btn sm" type="button" onclick="location.reload()">새로고침</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div></div>`;
+    $('#lo').addEventListener('click',logout)}
 }
-sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&ME){ME=null;gateLogin()}});
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN')outLater=false;
+  if(ev==='SIGNED_OUT'&&ME){
+    if(dirty){outLater=true;toast('로그인이 끝났어요. 쓰던 글은 그대로 있어요. 다시 로그인한 뒤 올려 주세요.',1);return}   /* 쓰던 글은 지우지 않아요 */
+    ME=null;gateLogin()}});
 boot();
 })();
