@@ -119,7 +119,8 @@
 
  "partners": [
   {"name": "레코드피자", "tier": "official", "logo": "assets/partners/recordpizza.webp", "url": "https://www.recordpizza.co.kr/", "perk": "상시 10% 할인"},
-  {"name": "오프사이드", "tier": "official", "logo": "assets/partners/offside.webp", "url": "https://www.instagram.com/offfside.official/", "perk": "현장 맨유 상품 상시 10% 할인"}
+  {"name": "오프사이드", "tier": "official", "logo": "assets/partners/offside.webp", "url": "https://www.instagram.com/offfside.official/", "perk": "현장 맨유 상품 상시 10% 할인"},
+  {"name": "SEOUL TONIC", "tier": "official", "logo": "assets/partners/seoul-tonic.webp", "url": "https://www.instagram.com/seoul_tonic/"}
  ],
 
  "posts": [
