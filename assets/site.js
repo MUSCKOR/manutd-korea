@@ -269,12 +269,12 @@ const draw={
     const ps=partners();
     /* this season's sponsors: same-size logo tiles, each linking to the brand */
     const where=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':'홈페이지'}catch(er){return ''}};
-    const tile=p=>`<a class="ptile"${ed('partner',p)} href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b>${p.perk?`<small>멤버 혜택 · ${esc(p.perk)}</small>`:''}</span><span class="more">${esc(where(p.url))} ↗</span></a>`;
+    const tile=p=>`<a class="ptile"${ed('partner',p)} href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy" onload="if(this.naturalWidth/this.naturalHeight>1.3)this.classList.add('wide')">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b>${p.perk?`<small>멤버 혜택 · ${esc(p.perk)}</small>`:''}</span><span class="more">${esc(where(p.url))} ↗</span></a>`;
     /* the closer the tie, the bigger the tile: sponsors large, past places small, fan pages as little round pictures */
     const pic1=(p,fit)=>p.logo?`<img src="${pic(p.logo)}" alt="" loading="lazy"${fit==='contain'?' class="ct"':''} onload="if(this.naturalWidth/this.naturalHeight<1.3)this.classList.add('sq')" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.closest('[data-n]').dataset.n}))">`:`<b>${esc(p.name.slice(0,2))}</b>`;
     const link=(p,cls,key,inner)=>{const a=`class="${cls}"${key} data-n="${esc(p.name.slice(0,2))}"`;return p.url?`<a ${a} href="${url(p.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div ${a}>${inner}</div>`};
     const mini=(p,key,sub)=>link(p,'pmini',key,`<span class="pl">${pic1(p,p.fit)}</span><b>${esc(p.name)}</b>${sub?`<small>${esc(sub)}</small>`:''}`);
-    $('#tiers').innerHTML=TIERS.map(([k,name])=>[name,ps.filter(p=>tierOf(p)===k)]).filter(g=>g[1].length).map(([name,l])=>`<div class="ptg"><h3>${name}</h3><div class="ptiles">${l.map(tile).join('')}</div></div>`).join('');
+    $('#tiers').innerHTML=TIERS.map(([k,name])=>[name,ps.filter(p=>tierOf(p)===k),k]).filter(g=>g[1].length).map(([name,l,k])=>`<div class="ptg"><h3>${name}</h3><div class="ptiles${k==='supplier'?' four':''}">${l.map(tile).join('')}</div></div>`).join('');
     $('#sponsor').hidden=!ps.length;
     /* long lists come in pages, with page numbers below */
     const some=(box,nav,list,n)=>{const el=$(box),b=$(nav),pages=Math.ceil(list.length/n);let pg=1;
@@ -434,7 +434,7 @@ const adminTools=async()=>{
   document.body.insertAdjacentHTML('beforeend',`<div class="abar" role="toolbar" aria-label="관리자 도구"><b>${role==='admin'?'관리자':'편집자'}</b><a href="/admin">관리자 화면</a><a href="/admin#${go[0]}">${go[1]}</a>${role==='admin'?'<a href="/admin#voc">VOC</a>':''}</div>`);
   /* every post, event, interview and partner gets a 「고치기」 button; after saving, /admin brings them back to this page */
   const main=document.querySelector('main')||document.body,CARD='[data-ed],.post[data-id]';
-  const deco=()=>main.querySelectorAll(CARD).forEach(c=>{if(c.querySelector('.atools'))return;const small=c.matches('.pmini,.pfan'),ev=small||c.matches('.ev'),at=small?c:c.querySelector(ev?'.k':'.ph,.pl');
+  const deco=()=>main.querySelectorAll(CARD).forEach(c=>{if(c.querySelector('.atools'))return;const small=c.matches('.pmini,.pfan,.ptile'),ev=small||c.matches('.ev'),at=small?c:c.querySelector(ev?'.k':'.ph,.pl');
     if(at)at.insertAdjacentHTML('beforeend',`<span class="atools${ev?' in':''}"><span role="button" tabindex="0" data-act="edit">고치기</span></span>`)});
   const open=e=>{const a=e.target.closest&&e.target.closest('[data-act=edit]');if(!a||(e.type==='keydown'&&e.key!=='Enter'))return;e.preventDefault();e.stopPropagation();const c=a.closest(CARD);
     try{sessionStorage.setItem('musc-back',location.pathname+location.search+location.hash)}catch(er){}
