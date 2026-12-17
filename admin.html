@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=32">
-<link rel="stylesheet" href="/assets/admin.css?v=28">
+<link rel="stylesheet" href="/assets/site.css?v=33">
+<link rel="stylesheet" href="/assets/admin.css?v=29">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
@@ -22,6 +22,7 @@
     <a href="#events" data-tab="events">행사</a>
     <a href="#interviews" data-tab="interviews">인터뷰</a>
     <a href="#partners" data-tab="partners">파트너</a>
+    <a href="#preview" data-tab="preview">경기 이미지</a>
     <a href="#inq" data-tab="inq">문의 <span class="dot" id="inqN" hidden></span></a>
     <a href="#voc" data-tab="voc">VOC <span class="dot" id="vocN" hidden></span></a>
     <a href="#apps" data-tab="apps">멤버십 신청 <span class="dot" id="appN" hidden></span></a>
@@ -54,6 +55,7 @@
       <button type="button" data-go="events"><b>행사</b><small>포스터 · 날짜 · 함께한 곳</small></button>
       <button type="button" data-go="interviews"><b>인터뷰</b><small>썸네일 · 소개 · 새 영상</small></button>
       <button type="button" data-go="partners"><b>파트너</b><small>파트너 · 팬페이지 · 함께한 곳</small></button>
+      <button type="button" data-go="preview"><b>경기 이미지</b><small>인스타에 올릴 경기 프리뷰</small></button>
     </div>
     <h2 class="h2s" style="margin-top:44px">최근 인스타 게시물</h2>
     <p class="sub pqh">게시물을 누르면 썸네일, 공지, 행사 만들기를 바로 할 수 있어요.</p>
@@ -82,6 +84,16 @@
   <section class="view" id="v-partners" hidden>
     <div class="vh"><div><h1>파트너</h1><p class="sub">칸마다 「더하기」로 넣고, 다른 칸으로 옮기려면 「고치기」에서 구분을 바꿔요. 순서는 ↑ ↓ 로 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/partners" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-partner">새로 더하기</button></div></div>
     <div id="g-partner" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="v-preview" hidden>
+    <div class="vh"><div><h1>경기 이미지</h1><p class="sub">경기를 고르면 인스타에 올릴 프리뷰 이미지(1080×1350)가 바로 만들어져요. 순위와 전적은 사이트와 같은 자료라 따로 적을 게 없어요. 같은 상대로 단체관람 행사가 있으면 장소가 맨 아래에 저절로 들어가요.</p></div></div>
+    <div class="pvw">
+      <div class="pvl" id="pvList" aria-label="다가오는 경기"><p class="empty">불러오는 중…</p></div>
+      <div class="pvc"><canvas id="pvCanvas" width="1080" height="1350" aria-label="경기 프리뷰 이미지"></canvas>
+        <p class="sub" id="pvNote" aria-live="polite"></p>
+        <div class="acts"><button class="btn" type="button" id="pvShare" disabled hidden>인스타로 공유</button><button class="btn sec2" type="button" id="pvSave" disabled>이미지 저장</button></div></div>
+    </div>
   </section>
 
   <section class="view" id="v-inq" hidden>
@@ -255,6 +267,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/assets/vendor/supabase-2.120.0.min.js"></script>
-<script src="/assets/admin.js?v=39"></script>
+<script src="/assets/admin.js?v=40"></script>
+<script src="/assets/preview.js?v=1"></script>
 </body>
 </html>

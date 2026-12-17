@@ -48,7 +48,7 @@ const fail=(msg,er)=>{console.error(er);toast(`${msg} ${why(er)}`,1)};
 const whyH=er=>esc(why(er));
 const log=(action,target,detail)=>sb.from('admin_log').insert({action,target:target||null,detail:detail||null}).then(({error})=>error&&console.warn(error));
 let NEWS=[],VOC=[],INQ=[],LOG=[],me=null,role=null;
-const EDIT_TABS=['home','news','events','interviews','partners'],ADMIN_TABS=['inq','voc','apps','members','board','editors','log','links'];
+const EDIT_TABS=['home','news','events','interviews','partners','preview'],ADMIN_TABS=['inq','voc','apps','members','board','editors','log','links'];
 const tabsOf=()=>role==='admin'?[...EDIT_TABS,...ADMIN_TABS]:EDIT_TABS;
 let nf='전체',vf='새 의견',inf='새 문의';
 const KINDS=['일반','멤버십','행사','파트너십','미디어'];
@@ -85,6 +85,7 @@ function route(first){
   for(const v of document.querySelectorAll('.view'))v.hidden=v.id!=='v-'+tab;
   for(const a of document.querySelectorAll('#tabs a'))a.toggleAttribute('aria-current',a.dataset.tab===tab);
   if(tab==='log')loadLog();
+  if(tab==='preview')(ITEMS.length?Promise.resolve():loadItems()).catch(()=>{}).then(()=>window.matchPreview&&matchPreview(ITEMS));
   if(tab==='editors')loadEditors();
   if(['events','interviews','partners'].includes(tab)&&!first)loadItems();
   if(tab==='inq'&&!first)loadInq();

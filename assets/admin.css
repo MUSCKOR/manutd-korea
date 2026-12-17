@@ -295,7 +295,7 @@
 .wchips button{display:inline-flex;align-items:center}
 
 /* v32: 쉬운 편집 — 시작 화면 · 게시물 하나에서 다 하기 · 썸네일 맞추기 · 되돌리기 */
-.hgo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.hgo{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .hgo button{display:grid;align-content:space-between;gap:28px;min-height:148px;padding:20px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:border-color .2s,box-shadow .2s}
 .hgo button:hover{border-color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.07)}
 .hgo b{font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.25}.hgo small{font-size:13.5px;line-height:1.45;color:var(--mute)}
@@ -352,3 +352,15 @@
 .tsl button[aria-pressed=true]{box-shadow:0 0 0 3px #da291c}.tsl button[aria-pressed=true] i{background:#da291c}
 .pch{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
 .nc .ph.rl,.hp .ph.rl,.igp .rl img{background:#fff}.nc .ph.rl img,.hp .ph.rl img,.igp .rl img{object-fit:contain}
+
+/* v29: 경기 이미지 */
+.pvw{display:grid;grid-template-columns:minmax(0,320px) minmax(0,460px);gap:28px;align-items:start}
+.pvl{display:grid;gap:8px}
+.pvl button{display:grid;gap:3px;padding:14px 16px;text-align:left;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.pvl button:hover{border-color:var(--ink)}
+.pvl button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pvl b{font-size:15px}.pvl span{font-size:15px;font-weight:600}.pvl small{font-size:13px;color:var(--mute)}
+.pvc canvas{display:block;width:100%;height:auto;aspect-ratio:1080/1350;border-radius:10px;background:#111;box-shadow:0 14px 40px rgba(0,0,0,.18)}
+.pvc .sub{margin:12px 0}
+.pvc .acts{display:flex;gap:8px;flex-wrap:wrap}.pvc .acts .btn{flex:1}
+@media (max-width:760px){.pvw{grid-template-columns:1fr}.pvc{order:-1}.pvl{grid-template-columns:repeat(2,minmax(0,1fr))}}
