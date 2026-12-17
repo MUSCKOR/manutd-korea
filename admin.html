@@ -10,13 +10,14 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=25">
-<link rel="stylesheet" href="/assets/admin.css?v=21">
+<link rel="stylesheet" href="/assets/site.css?v=26">
+<link rel="stylesheet" href="/assets/admin.css?v=22">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
   <a class="brand" href="/" aria-label="홈페이지로"><img src="/assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>공식 서포터즈</b><small id="role">관리자</small></span></a>
   <nav id="tabs" aria-label="관리 메뉴" hidden>
+    <a href="#home" data-tab="home">시작</a>
     <a href="#news" data-tab="news">소식</a>
     <a href="#events" data-tab="events">행사</a>
     <a href="#interviews" data-tab="interviews">인터뷰</a>
@@ -41,13 +42,27 @@
       <p id="gmsg">운영진 구글 계정으로 로그인해 주세요.</p>
       <button class="btn" type="button" id="login" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" opacity=".85" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#fff" opacity=".7" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#fff" opacity=".55" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/></svg>Google로 로그인</button>
       <button class="btn sec2" type="button" id="relogin" hidden>다른 계정으로 로그인</button>
-      <small class="sub">관리자로 등록된 계정만 들어올 수 있어요.</small>
+      <small class="sub">운영진으로 등록된 계정만 들어올 수 있어요.</small>
     </div>
+  </section>
+
+  <section class="view" id="v-home" hidden>
+    <div class="vh"><div><h1>무엇을 할까요?</h1><p class="sub">고친 내용은 사이트에 바로 보여요. 잘못 눌러도 화면 아래 「되돌리기」로 돌아갈 수 있어요.</p></div></div>
+    <div class="hgo">
+      <button type="button" data-go="notice"><b>공지 쓰기</b><small>홈과 소식 맨 앞에 보여요</small></button>
+      <button type="button" data-go="news"><b>인스타 소식 꾸미기</b><small>썸네일 바꾸기 · 공지로 올리기</small></button>
+      <button type="button" data-go="events"><b>행사</b><small>포스터 · 날짜 · 함께한 곳</small></button>
+      <button type="button" data-go="interviews"><b>인터뷰</b><small>썸네일 · 소개 · 새 영상</small></button>
+      <button type="button" data-go="partners"><b>파트너</b><small>로고 · 링크 · 혜택 · 순서</small></button>
+    </div>
+    <h2 class="h2s" style="margin-top:44px">최근 인스타 게시물</h2>
+    <p class="sub pqh">게시물을 누르면 썸네일, 공지, 행사 만들기를 바로 할 수 있어요.</p>
+    <div class="hig" id="hig"></div>
   </section>
 
   <section class="view" id="v-news" hidden>
     <div class="vh">
-      <div><h1>소식</h1><p class="sub">카드를 끌어서 순서를 바꿔요. 휴대폰에서는 ↑ ↓ 버튼을 써요. 고정한 소식은 항상 맨 앞에 와요.</p></div>
+      <div><h1>소식</h1><p class="sub">고칠 카드를 눌러요. 썸네일, 공지, 글, 순서를 한곳에서 바꿔요. 인스타 새 게시물은 매시간 저절로 들어와요.</p></div>
       <div class="acts"><button class="btn sec2 sm" type="button" id="syncIg" title="인스타 새 게시물은 매시간 저절로 들어와요. 바로 보고 싶을 때만 눌러요.">인스타 새 게시물 지금 가져오기</button><button class="btn sec2 sm" type="button" id="resetOrder">날짜순으로 되돌리기</button><button class="btn" type="button" id="newPost">새 소식 쓰기</button></div>
     </div>
     <div class="chips" id="nfilter" role="group" aria-label="보기"></div>
@@ -55,17 +70,17 @@
   </section>
 
   <section class="view" id="v-events" hidden>
-    <div class="vh"><div><h1>행사</h1><p class="sub">홈 화면과 행사 페이지에 보여요. 포스터, 소개, 함께한 곳을 여기서 고쳐요. 날짜가 지나면 저절로 지난 행사가 돼요.</p></div><div class="acts"><a class="btn sec2 sm" href="/events" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-event">새 행사</button></div></div>
+    <div class="vh"><div><h1>행사</h1><p class="sub">홈 화면과 행사 페이지에 보여요. 포스터, 소개, 함께한 곳을 여기서 고쳐요. 새 행사는 소식에서 인스타 게시물을 눌러 만들면 포스터와 글이 미리 채워져요.</p></div><div class="acts"><a class="btn sec2 sm" href="/events" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-event">새 행사</button></div></div>
     <div class="ngrid" id="g-event" aria-live="polite"></div>
   </section>
 
   <section class="view" id="v-interviews" hidden>
-    <div class="vh"><div><h1>인터뷰</h1><p class="sub">소식 페이지 맨 위 레드 데빌 커넥션에 보여요. 썸네일과 소개를 여기서 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/news#red" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-interview">새 인터뷰</button></div></div>
+    <div class="vh"><div><h1>인터뷰</h1><p class="sub">소식 페이지 맨 위 레드 데빌 커넥션에 보여요. 「썸네일 바꾸기」를 누르면 사진만 바로 바꿀 수 있어요.</p></div><div class="acts"><a class="btn sec2 sm" href="/news#red" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-interview">새 인터뷰</button></div></div>
     <div class="ngrid" id="g-interview" aria-live="polite"></div>
   </section>
 
   <section class="view" id="v-partners" hidden>
-    <div class="vh"><div><h1>파트너</h1><p class="sub">구분마다 칸이 나뉘어 파트너 페이지에 보여요. 구분은 수정에서 바꾸고, 순서는 ↑ ↓ 로 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/partners" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-partner">새 파트너</button></div></div>
+    <div class="vh"><div><h1>파트너</h1><p class="sub">구분마다 칸이 나뉘어 파트너 페이지에 보여요. 구분은 「고치기」에서, 순서는 ↑ ↓ 로 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/partners" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-partner">새 파트너</button></div></div>
     <div id="g-partner" aria-live="polite"></div>
   </section>
 
@@ -137,21 +152,23 @@
       <div class="ef">
         <div><p class="lb">분류</p><div class="chips" id="ecats" role="radiogroup" aria-label="분류"></div></div>
         <label><span class="lb row2">제목<small id="tcount">0 / 80</small></span><input name="title" maxlength="80" required autocomplete="off"></label>
-        <label><span class="lb">날짜</span><input name="date" type="date" required></label>
         <label><span class="lb row2">내용<small id="bcount">0 / 5000</small></span><textarea name="body" maxlength="5000" rows="9" placeholder="줄바꿈은 그대로 보여요."></textarea></label>
-        <div class="elink">
-          <label><span class="lb row2">링크<small>인스타 · 유튜브 · 기사 주소를 붙여 넣으면 미리보기가 떠요</small></span><input name="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/…"></label>
-          <div class="lpv" id="lpv" hidden></div>
-        </div>
-        <label><span class="lb row2">UNITED 신청 링크<small>선택 · UNITED 운영 앱 행사 카드의 「신청 링크 복사」를 붙여 넣어요</small></span><input name="apply" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://united.musc.kr/?event=…"></label>
         <div class="photos">
           <p class="lb row2">사진<small id="pnote">최대 10장 · 첫 장이 대표 사진이에요</small></p>
           <div class="plist" id="plist"></div>
           <label class="btn sec2 sm" id="padd">사진 추가<input type="file" id="pfile" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple hidden></label>
         </div>
+        <details class="more2" id="emore"><summary>더 적기 (날짜 · 링크 · 신청 버튼)</summary><div class="ef2">
+        <label><span class="lb">날짜</span><input name="date" type="date" required></label>
+        <div class="elink">
+          <label><span class="lb row2">링크<small>인스타 · 유튜브 · 기사 주소를 붙여 넣으면 미리보기가 떠요</small></span><input name="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://www.instagram.com/p/…"></label>
+          <div class="lpv" id="lpv" hidden></div>
+        </div>
+        <label><span class="lb row2">UNITED 신청 링크<small>선택 · UNITED 운영 앱 행사 카드의 「신청 링크 복사」를 붙여 넣어요</small></span><input name="apply" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://united.musc.kr/?event=…"></label>
+        </div></details>
         <div class="checks">
           <label class="chk"><input type="checkbox" name="visible" checked> 사이트에 보이기</label>
-          <label class="chk"><input type="checkbox" name="pinned"> 맨 앞에 고정</label>
+          <label class="chk"><input type="checkbox" name="pinned"> 공지로 맨 앞에 올리기</label>
         </div>
       </div>
       <aside class="pv" aria-label="미리보기">
@@ -184,6 +201,12 @@
   </form>
 </dialog>
 
+<dialog class="qd" id="qd" aria-labelledby="qt">
+  <button class="x" type="button" data-close aria-label="닫기">×</button>
+  <div class="qhead" id="qhead"></div>
+  <div class="qrows" id="qrows"></div>
+</dialog>
+
 <dialog class="ed cfgd" id="cfgd" aria-labelledby="cfgt">
   <form id="cfgf" novalidate>
     <header class="edh"><h2 id="cfgt">멤버십 신청 설정</h2><button class="x" type="button" data-close aria-label="닫기">×</button></header>
@@ -204,9 +227,25 @@
   </form>
 </dialog>
 
+<dialog class="ed tdd" id="td" aria-labelledby="tdt">
+  <div class="tdf">
+    <header class="edh"><h2 id="tdt">썸네일 바꾸기</h2><button class="x" type="button" data-close aria-label="닫기">×</button></header>
+    <div class="tbody" id="tbody">
+      <div class="acts2"><label class="btn sm">내 사진 올리기<input type="file" id="tfile" accept="image/*" hidden></label><button type="button" class="btn sec2 sm" id="tig" aria-expanded="false">인스타 사진에서 고르기</button><button type="button" class="btn sec2 sm" id="treset">원래 사진으로</button></div>
+      <div class="igp" id="tigp" hidden></div>
+      <p class="sub tnone" id="tnone" hidden>위에서 사진을 골라 주세요.</p>
+      <canvas id="tcv" tabindex="0" role="img" aria-label="사진을 끌어서 보일 부분을 맞춰요"></canvas>
+      <div id="tctl"><p class="sub">사진을 끌어서 보일 부분을 맞춰요.</p>
+        <label class="tzl"><span>작게</span><input type="range" id="tz" min="0" max="100" step="0.1" aria-label="사진 크기"><span>크게</span></label>
+        <div class="acts2"><button type="button" class="btn sec2 sm" data-fit="cover">꽉 채우기</button><button type="button" class="btn sec2 sm" data-fit="fit">사진 전체 보이기</button></div></div>
+    </div>
+    <footer class="edf"><span class="sp"></span><button class="btn sec2" type="button" data-close>취소</button><button class="btn" type="button" id="tsave">이 모양으로 쓰기</button></footer>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/assets/vendor/supabase-2.120.0.min.js"></script>
-<script src="/assets/admin.js?v=31"></script>
+<script src="/assets/admin.js?v=32"></script>
 </body>
 </html>

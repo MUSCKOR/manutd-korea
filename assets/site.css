@@ -333,8 +333,8 @@ footer{background:var(--tile);color:var(--mute);font-size:14px;padding:56px var(
 .abar a{color:#fff;padding:8px 14px;border-radius:4px;font-weight:600}
 .abar a:hover{background:rgba(255,255,255,.14)}
 .atools{position:absolute;inset:auto 8px 8px 8px;display:flex;gap:6px;justify-content:flex-start}
-.atools [role=button]{font-size:12px;font-weight:700;padding:6px 10px;border-radius:4px;background:#fff;color:#111;box-shadow:0 2px 8px rgba(0,0,0,.2)}
-.atools [role=button]:hover{background:#da291c;color:#fff}
+.atools [role=button]{font-size:13px;font-weight:700;padding:8px 12px;border-radius:4px;background:#da291c;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.atools [role=button]:hover{background:#111}
 /* policy pages */
 .doc{max-width:780px}
 .doc .lead{font-size:clamp(17px,1.6vw,19px);line-height:1.75}
@@ -991,3 +991,6 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 .gmb{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:560px){.gm{grid-template-columns:1fr}}
 /* 파트너: 구분마다 한 칸씩 */
 .ptg+.ptg{margin-top:clamp(36px,4.5vw,60px)}.ptg h3{font-size:clamp(19px,1.8vw,24px);font-weight:800;letter-spacing:-.03em;padding-bottom:14px;margin-bottom:clamp(14px,2vw,24px);border-bottom:2px solid var(--ink)}
+
+/* editors' 「고치기」 buttons */
+.is-admin .iv .ph,.is-admin .ptile .pl{position:relative}.atools.in{position:static;display:inline-flex;margin-left:8px}
