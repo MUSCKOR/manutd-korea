@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=26">
-<link rel="stylesheet" href="/assets/admin.css?v=22">
+<link rel="stylesheet" href="/assets/admin.css?v=23">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
@@ -231,10 +231,15 @@
   <div class="tdf">
     <header class="edh"><h2 id="tdt">썸네일 바꾸기</h2><button class="x" type="button" data-close aria-label="닫기">×</button></header>
     <div class="tbody" id="tbody">
-      <div class="acts2"><label class="btn sm">내 사진 올리기<input type="file" id="tfile" accept="image/*" hidden></label><button type="button" class="btn sec2 sm" id="tig" aria-expanded="false">인스타 사진에서 고르기</button><button type="button" class="btn sec2 sm" id="treset">원래 사진으로</button></div>
+      <div class="acts2"><button type="button" class="btn sm" id="tvid" hidden>영상에서 장면 고르기</button><label class="btn sec2 sm" id="tfileL"><span id="tfilet">내 사진 · 영상 올리기</span><input type="file" id="tfile" accept="image/*,video/*" hidden></label><button type="button" class="btn sec2 sm" id="tig" aria-expanded="false">인스타 사진에서 고르기</button><button type="button" class="btn sec2 sm" id="treset">원래 사진으로</button></div>
       <div class="igp" id="tigp" hidden></div>
       <p class="sub tnone" id="tnone" hidden>위에서 사진을 골라 주세요.</p>
       <canvas id="tcv" tabindex="0" role="img" aria-label="사진을 끌어서 보일 부분을 맞춰요"></canvas>
+      <div class="tv" id="tv" hidden>
+        <div class="tstrip" id="tstrip" role="group" aria-label="영상 장면들"></div>
+        <label class="tzl"><button type="button" class="btn sec2 sm" data-step="-1" aria-label="조금 앞 장면">◀</button><input type="range" id="tt" min="0" max="1" step="0.01" aria-label="영상에서 장면 고르기"><button type="button" class="btn sec2 sm" data-step="1" aria-label="조금 뒤 장면">▶</button></label>
+        <p class="sub"><b id="ttime">0:00</b> · 장면을 누르거나 막대를 움직여서 고르고, ◀ ▶ 로 조금씩 맞춰요.</p>
+      </div>
       <div id="tctl"><p class="sub">사진을 끌어서 보일 부분을 맞춰요.</p>
         <label class="tzl"><span>작게</span><input type="range" id="tz" min="0" max="100" step="0.1" aria-label="사진 크기"><span>크게</span></label>
         <div class="acts2"><button type="button" class="btn sec2 sm" data-fit="cover">꽉 채우기</button><button type="button" class="btn sec2 sm" data-fit="fit">사진 전체 보이기</button></div></div>
@@ -246,6 +251,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/assets/vendor/supabase-2.120.0.min.js"></script>
-<script src="/assets/admin.js?v=32"></script>
+<script src="/assets/admin.js?v=33"></script>
 </body>
 </html>

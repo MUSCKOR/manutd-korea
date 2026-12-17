@@ -184,13 +184,50 @@ const loadPic=src=>new Promise((res,rej)=>{const i=new Image(),far=/^https?:/.te
 const pickThumb=o=>new Promise(res=>{
   TH={o,res,img:null,x:0,y:0,s:0,ptr:new Map()};tcv.width=1080;tcv.height=Math.round(1080/o.ratio);tcv.style.aspectRatio=String(o.ratio);
   $('#tdt').textContent=o.title;$('#tig').hidden=o.ig===false;$('#tig').setAttribute('aria-expanded','false');$('#tigp').hidden=true;$('#treset').hidden=!o.reset;$('#tbody').scrollTop=0;
+  $('#tfilet').textContent=o.ig===false?'내 사진 올리기':'내 사진 · 영상 올리기';$('#tfile').accept=o.ig===false?'image/*':'image/*,video/*';setVid(o.vid);
   setPic(o.src||'');td.showModal()});
 async function setPic(src,own){
   const me=TH;let img=null;if(src)try{img=await loadPic(src)}catch(er){if(own)toast('이 사진을 열 수 없어요. JPG나 PNG로 바꿔서 올려 주세요.',1)}
   if(TH!==me)return;if(img||!own)me.img=img;else return;
-  if(own)me.dirty=true;const i=me.img;$('#tnone').hidden=!!i;$('#tctl').hidden=!i;$('#tsave').disabled=!i;tcv.style.visibility=i?'':'hidden';if(!i)return;
+  stopV();if(own)me.dirty=true;const i=me.img;$('#tnone').hidden=!!i;$('#tctl').hidden=!i;$('#tsave').disabled=!i;tcv.style.visibility=i?'':'hidden';if(!i)return;
   me.fit=Math.min(tcv.width/i.naturalWidth,tcv.height/i.naturalHeight);me.cover=Math.max(tcv.width/i.naturalWidth,tcv.height/i.naturalHeight);fitTo(me.o.whole?'fit':'cover');
 }
+/* ---------- a scene from a video: the reel itself (a light copy the Instagram robot leaves on the site) or a file of one's own ---------- */
+let CLIPS=null;
+const clips=()=>CLIPS||(CLIPS=fetch('/data/clips.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>{CLIPS=null;return {}}));
+/* show the button only when this reel has a video to look through */
+async function setVid(id){const me=TH,b=$('#tvid');me.vid=null;b.hidden=true;$('#tfileL').classList.remove('sec2');if(!id)return;const c=await clips();
+  if(TH!==me||!(c[id]>0))return;me.vid=id;b.hidden=false;$('#tfileL').classList.add('sec2')}
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}.${Math.floor(s*10%10)}`;
+const killV=v=>{if(!v)return;v.onseeked=v.onerror=null;v.removeAttribute('src');v.load()};
+function stopV(){const v=TH&&TH.v;if(TH)TH.v=null;$('#tv').hidden=true;$('#tstrip').innerHTML='';if(v){killV(v.el);killV(v.strip)}}
+const openV=src=>new Promise((res,rej)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const no=()=>{clearTimeout(t);v.onerror=v.onloadeddata=null;killV(v);rej(new Error('video'))},t=setTimeout(no,25000);
+  v.onerror=no;v.onloadeddata=()=>{if(!v.videoWidth||!isFinite(v.duration))return no();clearTimeout(t);v.onerror=v.onloadeddata=null;res(v)};v.src=src;v.load();
+  const p=v.play();if(p)p.then(()=>v.pause()).catch(()=>{})});  /* iPhones draw nothing until the video has started once */
+const seekV=(v,s)=>new Promise(r=>{let done=0;const end=()=>{if(done)return;done=1;clearTimeout(t);v.removeEventListener('seeked',ok);r()},ok=()=>setTimeout(end,40),t=setTimeout(end,8000);v.addEventListener('seeked',ok);v.currentTime=s});
+async function setVideo(src,own){
+  const me=TH;stopV();$('#tnone').hidden=true;toast('영상을 여는 중…');
+  let el;try{el=await openV(src)}catch(er){if(TH===me){if(!me.img)$('#tnone').hidden=false;toast(own?'이 기기에서는 이 영상을 열 수 없어요. 폰에서 해 보거나 MP4 영상으로 올려 주세요.':'영상을 열지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.',1)}return}
+  if(TH!==me){killV(el);return}
+  $('#toast').hidden=true;const f=document.createElement('canvas');f.width=el.videoWidth;f.height=el.videoHeight;f.naturalWidth=f.width;f.naturalHeight=f.height;
+  const len=Math.max(0,el.duration-.05),v=me.v={el,f,len,want:Math.min(len,len*.1),busy:false,first:true};
+  const tt=$('#tt');tt.max=len;tt.value=v.want;$('#tv').hidden=false;$('#tigp').hidden=true;$('#tig').setAttribute('aria-expanded','false');
+  await goV(v.want);if(me.v!==v||TH!==me)return;strip(me,v,src)}
+/* the latest place asked for wins, however fast the slider moves */
+async function goV(s){const me=TH,v=me&&me.v;if(!v)return;v.want=Math.max(0,Math.min(v.len,s));$('#tt').value=v.want;$('#ttime').textContent=mmss(v.want);markV(v);if(v.busy)return;v.busy=true;
+  let at=-1;while(TH===me&&me.v===v&&at!==v.want){at=v.want;await seekV(v.el,at);if(TH!==me||me.v!==v)return;v.f.getContext('2d').drawImage(v.el,0,0,v.f.width,v.f.height);showV(me,v)}
+  v.busy=false}
+function showV(me,v){me.dirty=true;me.img=v.f;if(!v.first){drawT();return}
+  v.first=false;$('#tnone').hidden=true;$('#tctl').hidden=false;$('#tsave').disabled=false;tcv.style.visibility='';
+  me.fit=Math.min(tcv.width/v.f.width,tcv.height/v.f.height);me.cover=Math.max(tcv.width/v.f.width,tcv.height/v.f.height);fitTo('cover');$('#tbody').scrollTop=0}
+const markV=v=>{const l=[...$('#tstrip').children];let n=null,d=1e9;for(const b of l){const x=Math.abs(b.dataset.t-v.want);if(x<d){d=x;n=b}}for(const b of l)b.setAttribute('aria-pressed',b===n)};
+/* twelve scenes spread over the whole video */
+async function strip(me,v,src){const N=12,w=120,h=160;$('#tstrip').innerHTML=Array.from({length:N},(_,i)=>{const t=v.len*(i+.5)/N;return `<button type="button" data-t="${t.toFixed(2)}" aria-label="${mmss(t)} 장면"><canvas width="${w}" height="${h}"></canvas></button>`}).join('');markV(v);
+  let el;try{el=await openV(src)}catch(er){return}
+  if(TH!==me||me.v!==v){killV(el);return}v.strip=el;
+  for(const b of [...$('#tstrip').children]){await seekV(el,+b.dataset.t);if(TH!==me||me.v!==v)return;const k=Math.max(w/el.videoWidth,h/el.videoHeight),a=el.videoWidth*k,c=el.videoHeight*k;b.firstChild.getContext('2d').drawImage(el,(w-a)/2,(h-c)/2,a,c)}
+  v.strip=null;killV(el)}
+$('#tt').addEventListener('input',e=>goV(+e.target.value));
 const zOf=s=>TH.fit*Math.pow(TH.cover*3/TH.fit,s/100);
 const sOf=z=>100*Math.log(z/TH.fit)/Math.log(TH.cover*3/TH.fit);
 const fitTo=k=>{TH.s=sOf(TH[k]);TH.x=TH.y=0;drawT()};
@@ -207,23 +244,26 @@ for(const k of ['pointerup','pointercancel'])tcv.addEventListener(k,e=>TH&&TH.pt
 tcv.addEventListener('wheel',e=>{if(!TH.img)return;e.preventDefault();zoomBy(e.deltaY<0?1.06:1/1.06)},{passive:false});
 tcv.addEventListener('keydown',e=>{const d={ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,-30],ArrowDown:[0,30]}[e.key];if(!d||!TH.img)return;e.preventDefault();TH.x+=d[0];TH.y+=d[1];TH.dirty=true;drawT()});
 $('#tz').addEventListener('input',e=>{const a=zOf(TH.s);TH.s=+e.target.value;const r=zOf(TH.s)/a;TH.x*=r;TH.y*=r;TH.dirty=true;drawT()});
-const endT=r=>{const t=TH;TH=null;for(const u of t.urls||[])URL.revokeObjectURL(u);td.close();t.res(r)};
+const endT=r=>{stopV();const t=TH;TH=null;for(const u of t.urls||[])URL.revokeObjectURL(u);td.close();t.res(r)};
 const shutT=()=>{if(TH.dirty&&!confirm('바꾼 썸네일을 쓰지 않고 닫을까요?'))return;endT(null)};
 td.addEventListener('cancel',e=>{e.preventDefault();shutT()});
 td.addEventListener('click',e=>{const t=e.target;let b;
   if(t.closest('[data-close]'))shutT();
   else if((b=t.closest('[data-fit]'))){TH.dirty=true;fitTo(b.dataset.fit)}
+  else if((b=t.closest('#tvid')))setVideo(`/assets/ig/clip/${encodeURIComponent(TH.vid)}.mp4`)
+  else if((b=t.closest('#tstrip [data-t]')))goV(+b.dataset.t)
+  else if((b=t.closest('[data-step]'))){if(TH.v)goV(TH.v.want+b.dataset.step*.1)}
   else if((b=t.closest('#tig'))){const g=$('#tigp');g.hidden=!g.hidden;b.setAttribute('aria-expanded',!g.hidden);if(!g.hidden){g.innerHTML=igTiles(()=>false);g.scrollIntoView({block:'nearest'})}}
-  else if((b=t.closest('[data-ig]'))){setPic(pic(igImg(b.dataset.ig)),true);$('#tigp').hidden=true;$('#tig').setAttribute('aria-expanded','false');$('#tbody').scrollTop=0}
+  else if((b=t.closest('[data-ig]'))){setPic(pic(igImg(b.dataset.ig)),true);setVid(b.dataset.ig);$('#tigp').hidden=true;$('#tig').setAttribute('aria-expanded','false');$('#tbody').scrollTop=0}
   else if(t.closest('#treset'))endT({reset:true})
   else if((b=t.closest('#tsave'))){b.disabled=true;const enc=(m,q)=>new Promise(r=>tcv.toBlob(r,m,q));
     enc('image/webp',.88).then(x=>x&&x.type==='image/webp'?x:enc('image/jpeg',.9)).then(x=>{const f=new File([x],'thumb',{type:x.type});f.ready=true;endT({file:f})}).catch(er=>{b.disabled=false;fail('사진을 만들지 못했어요.',er)})}
 });
-$('#tfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f||!okImg(f))return;const u=URL.createObjectURL(f);(TH.urls=TH.urls||[]).push(u);setPic(u,true)});
+$('#tfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const mov=TH.o.ig!==false&&(/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name));if(!mov&&!okImg(f))return;const u=URL.createObjectURL(f);(TH.urls=TH.urls||[]).push(u);if(mov)setVideo(u,true);else setPic(u,true)});  /* a video stays on this device: only the chosen picture is uploaded */
 
 /* a post's thumbnail; an interview made from the same reel follows along unless it has a picture of its own */
 async function thumbPost(n){
-  const r=await pickThumb({title:'썸네일 바꾸기',ratio:4/5,src:(n.images||[])[0]?pic(n.images[0]):'',reset:hasThumb(n)&&(origs(n).length>0||n.source==='site')});if(!r)return;
+  const r=await pickThumb({title:'썸네일 바꾸기',ratio:4/5,vid:n.source==='ig'?n.id:'',src:(n.images||[])[0]?pic(n.images[0]):'',reset:hasThumb(n)&&(origs(n).length>0||n.source==='site')});if(!r)return;
   const old=[...(n.images||[])],was=hasThumb(n)?old[0]:null;
   try{
     let u=null;if(r.file){toast('사진 올리는 중…');u=await putImg(r.file,0,'thumb')}
@@ -896,7 +936,7 @@ const itemBack=async(x,now)=>{const {data,error}=await sb.from('site_items').upd
   log(`${EK[x.kind].name} 되돌림`,x.id,{title:titleOf(x)});await loadItems();sweep(now,x.id,x.data);toast('되돌렸어요.')};
 /* interview thumbnail straight from its card */
 async function thumbIv(x){
-  const r=await pickThumb({title:`${x.data.guest} 썸네일`,ratio:1,src:imgOf(x.data.img||x.data.id),reset:!!(x.data.img&&x.data.id)});if(!r)return;
+  const r=await pickThumb({title:`${x.data.guest} 썸네일`,ratio:1,vid:x.data.id,src:imgOf(x.data.img||x.data.id),reset:!!(x.data.img&&x.data.id)});if(!r)return;
   try{let u=null;if(r.file){toast('사진 올리는 중…');u=await putImg(r.file,0,'interview')}
     const q=await sb.from('site_items').select('data,visible').eq('id',x.id).maybeSingle();if(q.error)throw q.error;if(!q.data)throw new Error('이미 지워진 인터뷰예요');  /* newest copy: keeps what someone else just changed */
     const old={...x,...q.data},data={...q.data.data};if(u)data.img=u;else delete data.img;
@@ -962,7 +1002,7 @@ function drawWith(){const el=$('#swith');if(!el)return;const on=new Set(S.withs.
 function drawSimg(){const el=$('#simg');if(!el)return;const id=S.kind==='interview'?igId(sf.elements.link.value):'',src=S.img?(S.img.file?S.img.src:pic(S.img)):id?pic(igImg(id)):'';
   el.innerHTML=src?`<img src="${esc(src)}" alt="지금 사진" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'sub',textContent:'이 영상의 사진이 아직 없어요. 썸네일을 올려 주세요.'}))">`:'<p class="sub">아직 사진이 없어요.</p>'}
 async function thumbItem(){const s=S,iv=s.kind==='interview',id=iv?igId(sf.elements.link.value):'',src=s.img?(s.img.file?s.img.src:pic(s.img)):id?pic(igImg(id)):'';
-  const r=await pickThumb(iv?{title:'인터뷰 썸네일',ratio:1,src,reset:!!(s.img&&id)}:{title:'파트너 로고',ratio:1,src,ig:false,fill:'#fff',whole:true});if(!r||S!==s)return;
+  const r=await pickThumb(iv?{title:'인터뷰 썸네일',ratio:1,vid:id,src,reset:!!(s.img&&id)}:{title:'파트너 로고',ratio:1,src,ig:false,fill:'#fff',whole:true});if(!r||S!==s)return;
   s.img=r.file?asPic(r.file):null;s.dirty=true;drawSimg()}
 const okImg=f=>{if(!/^image\//.test(f.type)&&!/\.(heic|heif)$/i.test(f.name)){toast(`${f.name}: 사진 파일이 아니에요.`,1);return false}if(f.size>30*1024*1024){toast(`${f.name}: 너무 커요 (30MB까지).`,1);return false}return true};
 const asPic=f=>({file:f,src:URL.createObjectURL(f)});

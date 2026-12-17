@@ -11,13 +11,15 @@ Without a token the script does nothing and the site keeps working as before.
 
     IG_TOKEN=... python tools/update_instagram.py
 """
-import json, os, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
+import json, os, re, shutil, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CLUB = ROOT / "data" / "club.json"
 IMG = ROOT / "assets" / "ig"
+CLIP = IMG / "clip"                 # small silent copies of the reels, only used to pick a thumbnail in /admin
+CLIPS = ROOT / "data" / "clips.json"  # {reel id: seconds}; 0 = Instagram does not hand out this video
 IG_API = "https://graph.instagram.com"
 FB_API = "https://graph.facebook.com/v23.0"
 KST = timezone(timedelta(hours=9))
@@ -159,6 +161,78 @@ def refresh_token():
         print(f"인스타 토큰 유효기간을 연장했어요 ({days}).")
 
 
+def ffmpeg():
+    exe = shutil.which("ffmpeg")
+    if not exe and os.environ.get("GITHUB_ACTIONS"):
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "imageio-ffmpeg"], check=True, timeout=180)
+        import imageio_ffmpeg
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+    return exe
+
+
+def save_clip(exe, url, code):
+    """The whole reel as a light silent mp4 (720 wide at most, about 12 MB at most). Returns its length in seconds."""
+    with tempfile.TemporaryDirectory() as tmp:
+        src, out = Path(tmp) / "src.mp4", Path(tmp) / "out.mp4"
+        with urllib.request.urlopen(url, timeout=120) as r, open(src, "wb") as f:
+            shutil.copyfileobj(r, f)
+        info = subprocess.run([exe, "-hide_banner", "-i", str(src)], capture_output=True, text=True, errors="replace").stderr
+        d = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info)
+        if not d:
+            raise ValueError("영상 길이를 읽지 못했어요")
+        secs = int(d[1]) * 3600 + int(d[2]) * 60 + float(d[3])
+        rate = int(min(900, 12 * 8000 / max(secs, 1)))
+        subprocess.run([exe, "-y", "-loglevel", "error", "-i", str(src), "-an", "-vf", "scale='min(720,iw)':-2",
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-maxrate", f"{rate}k", "-bufsize", f"{rate * 2}k",
+                        "-g", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)], check=True, timeout=300)
+        CLIP.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(out), CLIP / f"{code}.mp4")
+        return round(secs, 1)
+
+
+def make_clips(club):
+    """Reels and interviews that have no copy yet. Whatever is left over is done on the next run."""
+    clips = json.loads(CLIPS.read_text(encoding="utf-8")) if CLIPS.exists() else {}
+    want = {p["id"] for p in club.get("posts", []) if p.get("type") == "reel"} | {r["id"] for r in club.get("interviews", []) if r.get("id")}
+    want = {c for c in want if c not in clips}
+    if not want:
+        return
+    exe = ffmpeg()
+    if not exe:
+        return
+    start, after, made = time.time(), None, 0
+    for _ in range(40):
+        q = {"fields": "id,media_type,media_url,permalink", "limit": 50}
+        if after:
+            q["after"] = after
+        page = get(f"{ME}/media", **q)
+        for m in page.get("data", []):
+            code = shortcode(m)
+            if code not in want:
+                continue
+            if time.time() - start > 420:
+                break
+            want.discard(code)
+            if not m.get("media_url"):  # e.g. a reel with licensed music
+                clips[code] = 0
+                continue
+            try:
+                clips[code] = save_clip(exe, m["media_url"], code)
+                made += 1
+            except Exception as e:  # tried again next time; the address is never printed
+                warn(f"릴스 {code} 의 장면 고르기용 영상을 만들지 못했어요 ({type(e).__name__}).")
+        paging = page.get("paging") or {}
+        after = (paging.get("cursors") or {}).get("after") if paging.get("next") else None
+        if not want or time.time() - start > 420:
+            break
+        if not after:  # seen the whole account: these posts are gone, stop looking for them
+            clips.update({c: 0 for c in want})
+            break
+    if clips:
+        CLIPS.write_text(json.dumps(dict(sorted(clips.items())), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+    print(f"장면 고르기용 영상 {made}개를 만들었어요.")
+
+
 def main():
     if not TOKEN:
         print("IG_TOKEN이 없어서 인스타 연동은 건너뛰어요.")
@@ -214,6 +288,10 @@ def main():
     print(f"@{me.get('username', '?')} 팔로워 {me.get('followers_count', '?')}, 새 게시물 {len(added)}개")
     for a in added:
         print("  +", a)
+    try:
+        make_clips(club)
+    except Exception as e:  # never let this stop the posts
+        warn(f"장면 고르기용 영상은 다음에 다시 시도해요 ({type(e).__name__}).")
     if API != IG_API:  # system-user tokens never expire
         return
     try:
