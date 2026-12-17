@@ -121,7 +121,9 @@ const short=c=>c==='프리미어리그'?'PL':c==='챔피언스리그'?'UCL':c;
 const upcoming=()=>D.matches.filter(m=>!m.done&&new Date(m.date).getTime()>Date.now()-2*36e5);
 const played=()=>D.matches.filter(m=>m.done);
 /* an "upcoming" event turns into a past one by itself the day after its date (Korean time), no edit needed */
-const isUp=e=>e.status==='upcoming'&&String(e.date||'')>=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const isUp=e=>e.status!=='past'&&String(e.date||'')>=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
+const mediaOf=e=>e.media||[...(e.photos||[]),...(e.posts||[])];  /* an Instagram post id, or {src,alt} for an uploaded picture */
+const coverOf=e=>{const m=mediaOf(e)[0];return e.cover||e.poster||(m&&(m.src||m))||''};
 const nextEvent=()=>(C.events||[]).filter(isUp).sort((a,b)=>a.date.localeCompare(b.date))[0];
 const ME='360';
 let timer;
@@ -167,7 +169,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-yt]');if(!
 
 /* partners */
 const TIERS=[['main','메인 스폰서'],['official','공식 파트너'],['supplier','협력 업체']];
-const partners=()=>(C.partners||[]).filter(p=>p&&p.name);
+const tierOf=p=>TIERS.some(t=>t[0]===p.tier)?p.tier:'official';
+const partners=()=>{const l=(C.partners||[]).filter(p=>p&&p.name);return TIERS.flatMap(([k])=>l.filter(p=>tierOf(p)===k))};  /* main sponsors first */
 const logo=p=>p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)}" loading="lazy">`:`<b>${esc(p.name)}</b>`;
 
 /* pages */
@@ -175,7 +178,7 @@ const draw={
   home(){
     const latest=POSTS.slice(0,3);$('#latest').innerHTML=latest.map(postCard).join('');bindPosts($('#latest'),latest);
     const ev=[...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
-    if(ev)$('#tView').innerHTML=`<div class="ph"><img src="${pic(ev.cover||ev.poster)}" alt="" loading="lazy"></div><div class="in"><span class="eyebrow">Events</span><h3>${esc(ev.title)}</h3><p>${fdate(ev.date)}${ev.opponent?` · vs ${esc(ev.opponent)}`:''}</p><span class="go">지난 행사 모두 보기 →</span></div>`;
+    if(ev)$('#tView').innerHTML=`<div class="ph">${coverOf(ev)?`<img src="${pic(coverOf(ev))}" alt="" loading="lazy">`:''}</div><div class="in"><span class="eyebrow">Events</span><h3>${esc(ev.title)}</h3><p>${fdate(ev.date)}${ev.opponent?` · vs ${esc(ev.opponent)}`:''}</p><span class="go">지난 행사 모두 보기 →</span></div>`;
     const iv=[...(C.interviews||[])].sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(iv)$('#tIv').innerHTML=`<div class="ph"><img src="${pic(iv.img||iv.id)}" alt="" loading="lazy"></div><div class="in"><span class="eyebrow">Red Devil Connection</span><h3>${esc(iv.guest)}</h3><p class="clamp2">${esc(iv.text)}</p><span class="go">레드 데빌 커넥션 보기 →</span></div>`;
     const ps=partners();
@@ -189,7 +192,7 @@ const draw={
     grid.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)openPost(list[+b.dataset.i])});paint();
     /* Red Devil Connection: the interview series sits on top of the news page */
     const iv=[...(C.interviews||[])].sort((a,b)=>a.date.localeCompare(b.date)).map((r,i)=>({...r,ep:i+1})).reverse();
-    $('#ivs').innerHTML=iv.map(r=>`<a class="iv" href="${IG}reel/${encodeURIComponent(r.id)}/" target="_blank" rel="noopener"><div class="ph"><img src="${pic(r.img||r.id)}" alt="${esc(r.guest)} 인터뷰" loading="lazy"></div><div><span class="ep">EP.${p2(r.ep)}</span><h3>${esc(r.guest)}</h3><p class="clamp3">${esc(r.text)}</p><div class="meta"><span>${fdate(r.date)}</span><span class="more">영상 보기 ↗</span></div></div></a>`).join('')||'<p class="empty">곧 첫 인터뷰가 올라와요.</p>';
+    $('#ivs').innerHTML=iv.map(r=>`<a class="iv" href="${r.url?url(r.url):`${IG}reel/${encodeURIComponent(r.id)}/`}" target="_blank" rel="noopener"><div class="ph"><img src="${pic(r.img||r.id)}" alt="${esc(r.guest)} 인터뷰" loading="lazy"></div><div><span class="ep">EP.${p2(r.ep)}</span><h3>${esc(r.guest)}</h3><p class="clamp3">${esc(r.text)}</p><div class="meta"><span>${fdate(r.date)}</span><span class="more">영상 보기 ↗</span></div></div></a>`).join('')||'<p class="empty">곧 첫 인터뷰가 올라와요.</p>';
   },
   events(){
     /* next event on top, then the archive newest first */
@@ -201,8 +204,8 @@ const draw={
       const g=[],cells=[];
       if(e.youtube)g.push(ytCard(e.youtube));
       if(e.video)g.push(`<div class="m wide"><video muted loop playsinline preload="none" controls poster="${pic(e.video.poster)}">${/\.mp4$/.test(e.video.src)?`<source media="(max-width:760px)" src="${pic(e.video.small||e.video.src.replace(/\.mp4$/,'-s.mp4'))}" type="video/mp4">`:''}<source src="${pic(e.video.src)}" type="video/mp4"></video></div>`);  /* phones get the lighter "-s" copy; without one they fall back to the original */
-      for(const ph of e.photos||[])cells.push(`<div class="m ph"><img src="${pic(ph.src)}" alt="${esc(ph.alt)}" loading="lazy"></div>`);
-      for(const id of e.posts||[]){const p=byId[id];if(!p)continue;media.push(p);cells.push(`<button class="m" type="button" data-i="${media.length-1}" aria-label="${esc(p.title)}"><img src="${pic(p.img||p.id)}" alt="" loading="lazy">${p.type==='reel'?'<span class="badge-r">릴스</span>':''}</button>`)}
+      for(const x of mediaOf(e)){if(x&&x.src){cells.push(`<div class="m ph"><img src="${pic(x.src)}" alt="${esc(x.alt||'')}" loading="lazy"></div>`);continue}
+        const p=byId[x];if(!p)continue;media.push(p);cells.push(`<button class="m" type="button" data-i="${media.length-1}" aria-label="${esc(p.title)}"><img src="${pic(p.img||p.id)}" alt="" loading="lazy">${p.type==='reel'?'<span class="badge-r">릴스</span>':''}</button>`)}
       const btns=[...(up&&e.apply?[{text:'신청하기',url:e.apply,main:1}]:[]),...(e.buttons||[])];
       const meta=[e.time,e.place,...(e.guests||[]).map(x=>`게스트 ${x}`)].filter(Boolean);
       return `<article class="ev" id="e${esc(e.date)}"><div class="when"><small>${d.getFullYear()}</small><b>${p2(d.getMonth()+1)}.${p2(d.getDate())}</b><span>${WD[d.getDay()]}요일</span></div><div>
@@ -251,7 +254,8 @@ const draw={
       document.querySelectorAll('[data-fee]').forEach(el=>{const k=el.dataset.fee,n=+m['fee_'+k];if(n>0){el.textContent=`${m.season||''} 시즌 ${won(n)}`.trim();el.hidden=false}
         else if(k==='red'&&+m.fee_black>0&&m.fee_red!=null&&n===0){el.textContent=`${m.season||''} 시즌 무료`.trim();el.classList.add('free');el.hidden=false}});
       if(+m.fee_black>0&&m.fee_red!=null&&+m.fee_red===0)document.querySelectorAll('[data-redfree]').forEach(el=>el.hidden=false);
-      if(+m.post_fee>0)document.querySelectorAll('[data-postfee]').forEach(el=>{el.textContent=`우편으로 받으면 배송비 ${won(m.post_fee)}이 더해져요.`;el.hidden=false});
+      const pf=+m.post_fee||0;document.querySelectorAll('[data-postfee]').forEach(el=>{el.textContent=pf?`우편으로 받으면 배송비 ${won(pf)}이 더해져요.`:'우편으로 받아도 이번 시즌은 배송비가 없어요.';el.hidden=false});
+      if(!pf)document.querySelectorAll('[data-redfree]').forEach(el=>{el.textContent=' RED는 이번 시즌 회비가 없어서 이 단계를 건너뛰어요.'});
       if(!m.open)document.querySelectorAll('[data-closed]').forEach(el=>el.hidden=false);
     }).catch(()=>{});
   },
@@ -259,10 +263,12 @@ const draw={
     const ps=partners();
     /* this season's sponsors: same-size logo tiles, each linking to the brand, then a drawn "next partner" tile */
     const where=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':'홈페이지'}catch(er){return ''}};
-    const label=Object.fromEntries(TIERS);
     const NEXT=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="6" width="108" height="108" rx="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 7" opacity=".45"/><circle cx="60" cy="60" r="27" fill="#da291c"/><path d="M60 47v26M47 60h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="96" cy="26" r="4" fill="#da291c" opacity=".7"/><circle cx="24" cy="94" r="3" fill="currentColor" opacity=".35"/><path d="M27 25l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f2b705"/><path d="M93 86l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor" opacity=".4"/></svg>`;
-    $('#tiers').innerHTML=`<div class="ptiles">${ps.map(p=>`<a class="ptile" href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b><small>${esc(label[p.tier||'official']||'공식 파트너')}</small></span><span class="more">${esc(where(p.url))} ↗</span></a>`).join('')}
-      <a class="ptile next" href="/contact?kind=${encodeURIComponent('파트너십')}"><span class="pl">${NEXT}</span><span class="pn"><b>다음 파트너를 모셔요</b><small>스폰서십 · 행사 협업 · 회원 혜택</small></span><span class="more">함께하기 →</span></a></div>`;
+    const tile=p=>`<a class="ptile" href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b>${p.perk?`<small>멤버 혜택 · ${esc(p.perk)}</small>`:''}</span><span class="more">${esc(where(p.url))} ↗</span></a>`;
+    const next=`<a class="ptile next" href="/contact?kind=${encodeURIComponent('파트너십')}"><span class="pl">${NEXT}</span><span class="pn"><b>다음 파트너를 모셔요</b><small>스폰서십 · 행사 협업 · 회원 혜택</small></span><span class="more">함께하기 →</span></a>`;
+    /* one block per kind (메인 스폰서 · 공식 파트너 · 협력 업체); kinds with nobody in them are left out */
+    const groups=TIERS.map(([k,name])=>[name,ps.filter(p=>tierOf(p)===k)]).filter(g=>g[1].length);
+    $('#tiers').innerHTML=groups.map(([name,l],i)=>`<div class="ptg"><h3>${name}</h3><div class="ptiles">${l.map(tile).join('')}${i===groups.length-1?next:''}</div></div>`).join('')||`<div class="ptiles">${next}</div>`;
     /* everyone who has made an event with us: picture, their link, and the events (one card per name) */
     const cr=new Map();for(const e of [...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date)))for(const w of e.with||[]){if(!w||!w.name||ps.some(p=>p.name===w.name))continue;  /* season partners already have their own tiles above */
       const c=cr.get(w.name)||{...w,evs:[]};c.logo=c.logo||w.logo;c.url=c.url||w.url;c.evs.push(e);cr.set(w.name,c)}
@@ -418,9 +424,10 @@ const adminTools=async()=>{
   const s=await session();if(!s)return;
   const am=(s.user&&s.user.app_metadata)||{};if(!(am.providers||[am.provider]).includes('google'))return;  /* admins always sign in with Google */
   const auth={Authorization:`Bearer ${s.access_token}`};
-  const ok=await supa('rpc/is_admin',{method:'POST',headers:auth,body:'{}'}).then(r=>r.ok&&r.json()).catch(()=>false);if(ok!==true)return;
+  const role=await supa('rpc/site_role',{method:'POST',headers:auth,body:'{}'}).then(r=>r.ok?r.json():null).catch(()=>null);if(!role)return;
+  const go={events:['events','행사 고치기'],partners:['partners','파트너 고치기']}[page]||['new','새 소식 쓰기'];
   document.body.classList.add('is-admin');
-  document.body.insertAdjacentHTML('beforeend',`<div class="abar" role="toolbar" aria-label="관리자 도구"><b>관리자</b><a href="/admin">관리자 화면</a><a href="/admin#new">새 소식 쓰기</a><a href="/admin#voc">VOC</a></div>`);
+  document.body.insertAdjacentHTML('beforeend',`<div class="abar" role="toolbar" aria-label="관리자 도구"><b>${role==='admin'?'관리자':'편집자'}</b><a href="/admin">관리자 화면</a><a href="/admin#${go[0]}">${go[1]}</a>${role==='admin'?'<a href="/admin#voc">VOC</a>':''}</div>`);
   /* on news cards: hide or edit straight from the page */
   const deco=root=>root&&root.querySelectorAll('.post[data-id]').forEach(c=>{if(c.querySelector('.atools'))return;
     c.querySelector('.ph').insertAdjacentHTML('beforeend',`<span class="atools"><span role="button" tabindex="0" data-act="hide">숨기기</span><span role="button" tabindex="0" data-act="edit">수정</span></span>`)});
@@ -437,14 +444,20 @@ const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json(
 const needsEspn=['home','matches','events'].includes(page);
 const newsRows=(q='')=>supa('news?select=id,source,type,date,category,title,body,images,pinned,link,link_meta,apply_url&visible=is.true&order=pinned.desc,sort.desc,date.desc'+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const clubP=get('data/club.json');
-/* news: the news page needs every row, home only its 3 cards, events only posts its events name that club.json lacks (usually none) */
-const newsP=page==='news'?newsRows():page==='home'?newsRows('&limit=3'):page==='events'?clubP.then(c=>{const have=new Set((c.posts||[]).map(p=>p.id)),miss=[...new Set((c.events||[]).flatMap(e=>e.posts||[]))].filter(id=>!have.has(id));
-  return miss.length?newsRows(`&id=in.(${miss.map(id=>encodeURIComponent(`"${id}"`)).join(',')})`):Promise.reject()}):Promise.reject();
-Promise.allSettled([clubP,needsEspn?get('data/espn.json'):Promise.reject(),newsP]).then(([c,e,n])=>{
+/* events, interviews and partners are edited on /admin (Supabase site_items); club.json is only the fallback */
+const itemsP=['home','news','events','membership','partners'].includes(page)?supa('site_items?select=id,kind,data&visible=is.true&order=sort.asc.nullslast,created_at.asc').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}):Promise.reject();
+const ofKind=(rows,k)=>rows.filter(r=>r.kind===k).map(r=>r.data);
+/* news: the news page needs every row, home only its 3 cards, events only the posts its events show */
+const newsP=page==='news'?newsRows():page==='home'?newsRows('&limit=3'):page==='events'?itemsP.then(rows=>ofKind(rows,'event'),()=>clubP.then(c=>c.events||[])).then(evs=>{const ids=[...new Set(evs.flatMap(mediaOf).filter(x=>typeof x==='string'))];
+  return ids.length?newsRows(`&id=in.(${ids.map(id=>encodeURIComponent(`"${id}"`)).join(',')})`):Promise.reject()}):Promise.reject();
+Promise.allSettled([clubP,needsEspn?get('data/espn.json'):Promise.reject(),newsP,itemsP]).then(([c,e,n,it])=>{
   if(c.status==='fulfilled')C=c.value;
+  if(it.status==='fulfilled'&&it.value.length){C.events=ofKind(it.value,'event');C.interviews=ofKind(it.value,'interview');C.partners=ofKind(it.value,'partner');
+    /* a partner's newest logo and link also show under the events they joined */
+    const pm=new Map(C.partners.map(p=>[p.name,p]));for(const e of C.events)if(e.with)e.with=e.with.map(w=>pm.has(w.name)?{...w,logo:pm.get(w.name).logo||w.logo,url:pm.get(w.name).url||w.url}:w)}
   /* news order and visibility come from the admin page; club.json is the fallback */
   POSTS=n.status==='fulfilled'&&n.value.length?n.value.map(fromRow):(C.posts||[]).filter(p=>!(C.hiddenPosts||[]).includes(p.id)).sort((a,b)=>b.date.localeCompare(a.date));
-  if(n.status==='fulfilled'){const ids=new Set((C.posts||[]).map(p=>p.id));C.posts=[...(C.posts||[]),...POSTS.filter(p=>!ids.has(p.id))]}
+  if(n.status==='fulfilled'){const ids=new Set(POSTS.map(p=>p.id));C.posts=[...POSTS,...(C.posts||[]).filter(p=>!ids.has(p.id))]}  /* what the admin page says wins */
   if(e.status==='fulfilled'){D=e.value;
     try{drawNext($('#next'));drawStand($('#stand'))}catch(er){console.error(er)}
     if($('#up5'))$('#up5').innerHTML=upcoming().slice(1,6).map(fixtureRow).join('')||'<p class="empty">발표된 일정이 없어요.</p>';

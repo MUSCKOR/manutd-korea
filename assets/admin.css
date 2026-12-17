@@ -71,7 +71,7 @@
 .ef textarea{resize:vertical;min-height:180px;line-height:1.7}
 .ef .chips{margin:8px 0 0}
 .plist{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 12px}
-.pt{position:relative;width:96px;height:120px;border-radius:4px;overflow:hidden;background:var(--tile)}
+.pt{position:relative;margin:0;width:96px;height:120px;border-radius:4px;overflow:hidden;background:var(--tile)}
 .pt img{width:100%;height:100%;object-fit:cover}
 .pt .cov{position:absolute;top:6px;left:6px;font-size:10px;font-weight:800;color:#fff;background:#da291c;padding:3px 7px;border-radius:4px}
 .pto{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:4px;background:linear-gradient(transparent,rgba(0,0,0,.55))}
@@ -269,3 +269,27 @@
 .mx.dirty .mxsave{background:color-mix(in srgb,#da291c 9%,transparent)}.mx.dirty .mxsave .sub{color:#c4161c;font-weight:600}
 .rqa .uok{font-size:13px;font-weight:600;color:var(--win,#16824a);align-self:center}.rqa small.redt{align-self:center;max-width:320px}
 .bdg.b-uni{background:#eef4ff;color:#1d4ed8}
+
+/* v31: 메뉴가 늘어서 탭은 둘째 줄에 · 행사 · 인터뷰 · 파트너 · 편집자 */
+.ahd{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:8px;gap:8px 24px}
+#tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}#tabs a[hidden]{display:none}
+.nc.it{cursor:default}.nc .ph.sq{aspect-ratio:1}
+#g-partner .h2s{margin-top:36px}#g-partner .h2s:first-child{margin-top:0}#g-partner .empty{padding:28px 0;text-align:left}
+@media(min-width:1001px){#g-partner .ngrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sitd{width:min(720px,96vw)}.sbody{overflow:auto;overscroll-behavior:contain}
+.sbody .chips{flex-wrap:wrap;overflow:visible;margin-bottom:0}
+.acts2{display:flex;flex-wrap:wrap;gap:8px}.acts2 label.btn,.wf label.btn{display:inline-flex;width:auto;cursor:pointer}
+.igp{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:300px;overflow:auto;margin-top:12px;padding:10px;border-radius:6px;background:var(--tile)}
+.igp button{position:relative;padding:0;border:0;background:none;cursor:pointer;border-radius:4px;overflow:hidden;font:inherit}
+.igp img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
+.igp small{display:block;font-size:12px;padding:3px 0;color:var(--mute)}
+.igp button[aria-pressed=true]{outline:3px solid #da291c;outline-offset:-3px}
+.igp button[aria-pressed=true]::after{content:'✓';position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:#da291c;color:#fff;font-size:13px;font-weight:800;line-height:22px}
+.wchips img{width:20px;height:20px;border-radius:50%;object-fit:cover;background:#fff;margin-right:6px}
+.wnew,.more2{margin-top:10px}.wnew summary,.more2 summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}
+.wf{display:grid;gap:12px;padding:14px;border-radius:6px;background:var(--tile)}.wf .btn{justify-self:start}
+.ef2{display:grid;gap:18px;padding-top:10px}
+.simg img{width:160px;height:160px;object-fit:cover;border-radius:6px;box-shadow:0 0 0 1px var(--line);display:block}.simg{margin:8px 0 12px}
+.edadd{flex-wrap:wrap;margin-bottom:24px}.edadd input[type=email]{width:min(320px,100%)}
+@media(max-width:760px){.ahd{gap:8px 12px}}
+.wchips button{display:inline-flex;align-items:center}

@@ -10,19 +10,23 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=24">
-<link rel="stylesheet" href="/assets/admin.css?v=20">
+<link rel="stylesheet" href="/assets/site.css?v=25">
+<link rel="stylesheet" href="/assets/admin.css?v=21">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
-  <a class="brand" href="/" aria-label="홈페이지로"><img src="/assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>공식 서포터즈</b><small>관리자</small></span></a>
+  <a class="brand" href="/" aria-label="홈페이지로"><img src="/assets/logo-red.webp" alt="" width="32" height="32"><span class="bn"><b>공식 서포터즈</b><small id="role">관리자</small></span></a>
   <nav id="tabs" aria-label="관리 메뉴" hidden>
     <a href="#news" data-tab="news">소식</a>
+    <a href="#events" data-tab="events">행사</a>
+    <a href="#interviews" data-tab="interviews">인터뷰</a>
+    <a href="#partners" data-tab="partners">파트너</a>
     <a href="#inq" data-tab="inq">문의 <span class="dot" id="inqN" hidden></span></a>
     <a href="#voc" data-tab="voc">VOC <span class="dot" id="vocN" hidden></span></a>
     <a href="#apps" data-tab="apps">멤버십 신청 <span class="dot" id="appN" hidden></span></a>
     <a href="#members" data-tab="members">회원 <span class="dot" id="memN" hidden></span></a>
     <a href="#board" data-tab="board">게시판 <span class="dot" id="repN" hidden></span></a>
+    <a href="#editors" data-tab="editors">편집자</a>
     <a href="#log" data-tab="log">기록</a>
     <a href="#links" data-tab="links">바로가기</a>
   </nav>
@@ -48,6 +52,21 @@
     </div>
     <div class="chips" id="nfilter" role="group" aria-label="보기"></div>
     <div class="ngrid" id="ngrid" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="v-events" hidden>
+    <div class="vh"><div><h1>행사</h1><p class="sub">홈 화면과 행사 페이지에 보여요. 포스터, 소개, 함께한 곳을 여기서 고쳐요. 날짜가 지나면 저절로 지난 행사가 돼요.</p></div><div class="acts"><a class="btn sec2 sm" href="/events" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-event">새 행사</button></div></div>
+    <div class="ngrid" id="g-event" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="v-interviews" hidden>
+    <div class="vh"><div><h1>인터뷰</h1><p class="sub">소식 페이지 맨 위 레드 데빌 커넥션에 보여요. 썸네일과 소개를 여기서 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/news#red" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-interview">새 인터뷰</button></div></div>
+    <div class="ngrid" id="g-interview" aria-live="polite"></div>
+  </section>
+
+  <section class="view" id="v-partners" hidden>
+    <div class="vh"><div><h1>파트너</h1><p class="sub">구분마다 칸이 나뉘어 파트너 페이지에 보여요. 구분은 수정에서 바꾸고, 순서는 ↑ ↓ 로 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/partners" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-partner">새 파트너</button></div></div>
+    <div id="g-partner" aria-live="polite"></div>
   </section>
 
   <section class="view" id="v-inq" hidden>
@@ -92,6 +111,12 @@
     <p class="sub" style="margin-bottom:12px">글 · 댓글 · 별명에 이 말이 들어 있으면 올라가지 않아요. 띄어쓰기 없이 포함만 돼도 막혀요.</p>
     <form class="wadd" id="wadd"><input name="w" maxlength="30" placeholder="막을 말" autocomplete="off"><button class="btn sm" type="submit">더하기</button></form>
     <div class="words" id="words"></div>
+  </section>
+
+  <section class="view" id="v-editors" hidden>
+    <div class="vh"><div><h1>편집자</h1><p class="sub">편집자는 소식 · 행사 · 인터뷰 · 파트너만 고칠 수 있어요. 회원, 멤버십 신청, 문의, VOC, 게시판, 계좌는 보이지 않아요. 누가 무엇을 바꿨는지는 기록에 남아요.</p></div></div>
+    <form class="wadd edadd" id="edadd"><input name="name" maxlength="20" placeholder="이름" autocomplete="off" required><input name="email" type="email" maxlength="100" placeholder="구글 계정 이메일" autocomplete="off" required><button class="btn sm" type="submit">편집자로 더하기</button></form>
+    <div class="rlist" id="edlist"></div>
   </section>
 
   <section class="view" id="v-log" hidden>
@@ -145,6 +170,20 @@
   </form>
 </dialog>
 
+<dialog class="ed sitd" id="sd" aria-labelledby="sdt">
+  <form id="sf" novalidate>
+    <header class="edh"><h2 id="sdt">새 행사</h2><button class="x" type="button" data-close aria-label="닫기">×</button></header>
+    <div class="ef sbody" id="sbody"></div>
+    <footer class="edf">
+      <button class="btn sec2 danger" type="button" id="sdel" hidden>삭제</button>
+      <span class="sp"></span>
+      <span class="sub" id="sstat" role="status"></span>
+      <button class="btn sec2" type="button" data-close>취소</button>
+      <button class="btn" type="submit" id="ssave">올리기</button>
+    </footer>
+  </form>
+</dialog>
+
 <dialog class="ed cfgd" id="cfgd" aria-labelledby="cfgt">
   <form id="cfgf" novalidate>
     <header class="edh"><h2 id="cfgt">멤버십 신청 설정</h2><button class="x" type="button" data-close aria-label="닫기">×</button></header>
@@ -168,6 +207,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/assets/vendor/supabase-2.120.0.min.js"></script>
-<script src="/assets/admin.js?v=30"></script>
+<script src="/assets/admin.js?v=31"></script>
 </body>
 </html>
