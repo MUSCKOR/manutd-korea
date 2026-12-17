@@ -316,6 +316,7 @@
 .qr b{font-size:16.5px;font-weight:700}.qr small{font-size:13.5px;color:var(--mute)}.qr:hover{background:var(--tile)}
 .qmv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 20px;font-size:14px}.qmv span{font-weight:700;margin-right:4px}.qmv a{margin-left:auto;color:var(--mute)}
 .qmv button{font:inherit;font-size:14px;font-weight:600;min-height:40px;padding:0 14px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.qmv button:disabled{opacity:.35}
+.qcat{border-bottom:1px solid var(--line)}.qcat button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .tdd{width:min(520px,96vw)}.tdf{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:94vh}
 .tbody{display:grid;gap:14px;padding:20px 28px;overflow:auto;align-content:start;justify-items:stretch}
 #tcv{display:block;justify-self:center;width:auto;max-width:100%;height:min(46vh,420px);border-radius:6px;background:var(--tile);box-shadow:0 0 0 1px rgba(0,0,0,.14);touch-action:none;cursor:grab}#tcv:active{cursor:grabbing}#tcv:focus-visible{outline:3px solid #da291c}

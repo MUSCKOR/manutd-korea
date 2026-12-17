@@ -32,7 +32,7 @@ let tt,pend=null;const settle=()=>{const p=pend;pend=null;if(p)p()};
 const toast=(msg,bad,undo,done)=>{settle();const t=$('#toast');t.textContent=msg;t.className='toast'+(bad?' bad':'');t.hidden=false;pend=done||null;
   if(undo){const b=document.createElement('button');b.type='button';b.textContent='되돌리기';b.addEventListener('click',async()=>{pend=null;clearTimeout(tt);b.disabled=true;await undo()});t.append(b)}
   ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(t);  /* a message under an open dialog can't be seen */
-  clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true;settle()},undo?8000:bad?5000:2600)};
+  clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true;settle()},undo?8000:bad?Math.max(5000,msg.length*110):2600)};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{const t=$('#toast');if(d.contains(t))document.body.append(t)});
 /* opened from a 「고치기」 button on the site: go back to that page when finished */
 const backTo=()=>{let b='';try{b=sessionStorage.getItem('musc-back')||''}catch(er){}return /^\/(?!\/)/.test(b)?b:''};
@@ -137,6 +137,8 @@ async function setPin(n){const on=!n.pinned;if(!await patch(n,{pinned:on},on?'�
   toast(!on?'공지에서 내렸어요. 원래 날짜 자리로 돌아가요.':!n.visible?'공지로 올렸어요. 지금은 숨긴 소식이라 사이트에는 안 보여요.':c>3?`공지로 올렸어요. 공지가 ${c}개라 홈 화면에는 앞의 3개만 보여요.`:'공지로 올렸어요. 홈과 소식 맨 앞에 보여요.',0,()=>setPin(n))}
 async function setVis(n){const on=!n.visible;if(!await patch(n,{visible:on},on?'소식 보이기':'소식 숨김'))return;
   redraw();toast(on?'사이트에 다시 보여요.':'사이트에서 숨겼어요.',0,()=>setVis(n))}
+async function setCat(n,c){const was=n.category;if(c===was||!await patch(n,{category:c},'분류 변경'))return;
+  redraw();toast(`분류를 「${c}」로 바꿨어요.`,0,()=>setCat(n,was))}
 const redraw=()=>{drawNews();drawHome();if(qd.open&&Q)drawSheet()};
 
 /* ---------- one post, everything you can do with it ---------- */
@@ -146,7 +148,8 @@ function drawSheet(){
   const n=Q,ig=n.source==='ig',ev=evOf(n.id),iv=ofK('interview').find(x=>x.data.id===n.id),l=shownNews(),i=l.indexOf(n),img=(n.images||[])[0]||(n.link_meta||{}).image;
   const row=(k,h,s)=>`<button type="button" class="qr" data-q="${k}"><b>${h}</b><small>${s}</small></button>`;
   $('#qhead').innerHTML=`${img?`<img src="${esc(pic(img))}" alt="">`:''}<div><span class="sub">${ig?'인스타그램':'홈페이지 글'} · ${fdate(n.date)}${n.pinned?' · 공지':''}${n.visible?'':' · 숨김'}</span><h2 id="qt">${esc(n.title)}</h2></div>`;
-  $('#qrows').innerHTML=row('thumb',ig&&ev?'소식 썸네일 바꾸기':'썸네일 바꾸기',ig&&n.type!=='reel'?'게시물의 2번째, 3번째 사진도 고를 수 있어요':'사진을 고르고 보일 부분을 맞춰요')
+  $('#qrows').innerHTML=`<div class="qmv qcat" role="group" aria-label="분류"><span>분류</span>${CATS.map(c=>`<button type="button" data-q="cat" data-c="${c}" aria-pressed="${c===n.category}">${c}</button>`).join('')}</div>`
+    +row('thumb',ig&&ev?'소식 썸네일 바꾸기':'썸네일 바꾸기',ig&&n.type!=='reel'?'게시물의 2번째, 3번째 사진도 고를 수 있어요':'사진을 고르고 보일 부분을 맞춰요')
     +(ig&&ev?row('evth','행사 썸네일 바꾸기',`행사 「${esc(ev.data.title)}」의 포스터를 바꿔요`):'')
     +row('pin',n.pinned?'공지 내리기':'공지로 올리기',n.pinned?'원래 날짜 자리로 돌아가요':'홈과 소식 맨 앞에 보여요')
     +row('edit','제목 · 글 고치기',ig?'인스타 글은 그대로 두고 홈페이지 글만 바뀌어요':'글, 사진, 링크를 고쳐요')
@@ -167,6 +170,7 @@ qd.addEventListener('click',async e=>{
   if(k==='iv'){const x=ofK('interview').find(x=>x.data.id===n.id);qd.close();return openItem('interview',x,x?null:{id:n.id,date:n.date,text:firstLine(n.body)})}
   b.disabled=true;
   if(k==='pin')await setPin(n);if(k==='vis')await setVis(n);
+  if(k==='cat'){await setCat(n,b.dataset.c);if(Q===n&&qd.open)$('#qrows .qcat [aria-pressed=true]')?.focus()}
   if(k==='up'||k==='down'){const l=shownNews(),i=l.indexOf(n);await moveTo(n,k==='up'?i-1:i+1);drawSheet()}
   if(b.isConnected)b.disabled=false;
 });
@@ -280,7 +284,7 @@ td.addEventListener('click',e=>{const t=e.target;let b;
     enc('image/webp',.88).then(x=>x&&x.type==='image/webp'?x:enc('image/jpeg',.9)).then(x=>{const f=new File([x],'thumb',{type:x.type});f.ready=true;endT({file:f})}).catch(er=>{b.disabled=false;fail('사진을 만들지 못했어요.',er)})}
 });
 $('#tvf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);(TH.urls=TH.urls||[]).push(u);tvSay('영상을 여는 중…');openReel(u,'이 기기에서는 이 영상을 열 수 없어요. 폰에서 해 보거나 MP4 영상으로 열어 주세요.').then(()=>{if(TH&&TH.v)$('#tvfL').hidden=true})});
-$('#tfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f||!okImg(f))return;const u=URL.createObjectURL(f);(TH.urls=TH.urls||[]).push(u);for(const x of $('#tsl').querySelectorAll('[data-sl]'))x.setAttribute('aria-pressed',false);setPic(u,true)});
+$('#tfile').addEventListener('change',async e=>{const f=e.target.files[0],me=TH;e.target.value='';if(!f||!await okImg(f)||TH!==me)return;const u=URL.createObjectURL(f);(TH.urls=TH.urls||[]).push(u);for(const x of $('#tsl').querySelectorAll('[data-sl]'))x.setAttribute('aria-pressed',false);setPic(u,true)});
 
 /* a post's thumbnail; an interview made from the same reel follows along unless it has a picture of its own */
 async function thumbPost(n){
@@ -408,14 +412,10 @@ $('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if
   if(b.dataset.p==='x'){const [p]=photos.splice(i,1);p.file&&URL.revokeObjectURL(p.src)}
   else{const j=b.dataset.p==='l'?i-1:i+1;[photos[i],photos[j]]=[photos[j],photos[i]]}
   dirty=true;drawPhotos();preview()});
-$('#pfile').addEventListener('change',e=>{
-  const files=[...e.target.files];e.target.value='';
+$('#pfile').addEventListener('change',async e=>{
+  const all=[...e.target.files],was=photos;e.target.value='';const files=await okImgs(all);if(photos!==was||!ed.open||!files.length)return;
   const room=MAX_PHOTOS-photos.length;if(files.length>room)toast(`사진은 ${MAX_PHOTOS}장까지예요. 앞의 ${room}장만 넣었어요.`,1);
-  for(const f of files.slice(0,Math.max(0,room))){
-    if(!/^image\//.test(f.type)&&!/\.(heic|heif)$/i.test(f.name)){toast(`${f.name}: 사진 파일이 아니에요.`,1);continue}
-    if(f.size>30*1024*1024){toast(`${f.name}: 너무 커요 (30MB까지).`,1);continue}
-    photos.push({file:f,src:URL.createObjectURL(f)});
-  }
+  for(const f of files.slice(0,Math.max(0,room)))photos.push({file:f,src:URL.createObjectURL(f)});
   dirty=true;drawPhotos();preview();
 });
 
@@ -1062,7 +1062,14 @@ async function thumbItem(){const s=S,iv=s.kind==='interview',id=iv?igId(sf.eleme
   s.img=r.file?asPic(r.file):null;s.dirty=true;drawSimg()}
 async function chMedia(i){const s=S,m=s.media[i],r=await evPick(m,'사진 바꾸기');if(!r||S!==s)return;const j=s.media.indexOf(m);if(j<0)return;
   s.media[j]=r.file?{...(mid(m)?{id:mid(m)}:{}),...asPic(r.file)}:mid(m);s.dirty=true;drawMedia()}
-const okImg=f=>{if(!/^image\//.test(f.type)&&!/\.(heic|heif)$/i.test(f.name)){toast(`${f.name}: 사진 파일이 아니에요.`,1);return false}if(f.size>30*1024*1024){toast(`${f.name}: 너무 커요 (30MB까지).`,1);return false}return true};
+/* checked the moment a picture is chosen, by opening it: the name and type of a file can be wrong or missing */
+async function okImg(f){const no=m=>{toast(`${f.name}: ${m}`,1);return false};
+  if(/^video\//.test(f.type))return no('영상이에요. 여기에는 사진만 올릴 수 있어요.');
+  if(f.size>30*1024*1024)return no('너무 커요 (30MB까지).');
+  let h;try{h=String.fromCharCode(...new Uint8Array(await f.slice(0,32).arrayBuffer()))}catch(er){return no('파일을 읽지 못했어요. 아이클라우드나 드라이브에 있는 사진이면 컴퓨터에 먼저 내려받아 주세요.')}
+  const u=URL.createObjectURL(f);try{await loadPic(u);return true}catch(er){}finally{URL.revokeObjectURL(u)}
+  return no(/^[^]{4}ftyp(hei|hev|mif1|msf1)/.test(h)?'아이폰 사진 형식(HEIC)이라 여기서는 열리지 않아요. 사진을 화면에 띄워 캡처한 그림을 올리거나, 아이폰으로 관리자에 들어와 올려 주세요.':'사진으로 열리지 않아요. 사진을 화면에 띄워 캡처한 그림을 올려 주세요.')}
+const okImgs=async l=>{const r=[];for(const f of l)if(await okImg(f))r.push(f);return r};
 const asPic=f=>({file:f,src:URL.createObjectURL(f)});
 sf.addEventListener('click',e=>{const t=e.target;let b;
   if((b=t.closest('#spick [data-c]'))){S.pick=b.dataset.c;paintPick();S.dirty=true}
@@ -1078,7 +1085,7 @@ sf.addEventListener('click',e=>{const t=e.target;let b;
     if(S.places.has(n)){toast('이미 목록에 있는 곳이에요. 위에서 골라 주세요.',1);return}
     const w={name:n,...(u?{url:u}:{}),...(S.wlogo||{})};S.places.set(n,w);S.withs.push(w);S.wlogo=null;sf.elements.wname.value=sf.elements.wurl.value='';$('#wlogoL').firstChild.textContent='로고 고르기';S.dirty=true;drawWith()}
 });
-sf.addEventListener('change',e=>{const el=e.target;if(el.type!=='file')return;const fs=[...el.files].filter(okImg);el.value='';if(!fs.length)return;S.dirty=true;
+sf.addEventListener('change',async e=>{const el=e.target,s=S;if(el.type!=='file')return;const all=[...el.files];el.value='';const fs=await okImgs(all);if(!fs.length||S!==s||!sd.open)return;S.dirty=true;
   if(el.id==='wlogo'){S.wlogo=asPic(fs[0]);$('#wlogoL').firstChild.textContent='로고 골랐어요 ✓'}
   else{S.media.push(...fs.map(asPic));drawMedia()}});
 sf.addEventListener('input',e=>{S.dirty=true;if(e.target.name==='link')drawSimg()});
