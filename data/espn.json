@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T01:52+00:00",
+ "updated": "2026-12-17T22:15+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -358,6 +358,8 @@
    "oppAbbr": "HUL",
    "venue": "The MKM Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 0,
    "ga": 2,
    "res": "L",
@@ -373,6 +375,8 @@
    "oppAbbr": "IPS",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 5,
    "ga": 2,
    "res": "W",
@@ -388,6 +392,8 @@
    "oppAbbr": "EVE",
    "venue": "Hill Dickinson Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 2,
    "ga": 2,
    "res": "D",
@@ -403,6 +409,8 @@
    "oppAbbr": "SAB",
    "venue": "Old Trafford",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": 4,
    "ga": 0,
    "res": "W",
@@ -418,6 +426,8 @@
    "oppAbbr": "MCI",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 0,
    "ga": 1,
    "res": "L",
@@ -433,6 +443,8 @@
    "oppAbbr": "BHA",
    "venue": "Old Trafford",
    "comp": "카라바오컵",
+   "round": "3라운드",
+   "neutral": false,
    "gf": 2,
    "ga": 3,
    "res": "L",
@@ -448,6 +460,8 @@
    "oppAbbr": "FUL",
    "venue": "Craven Cottage",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 1,
    "ga": 1,
    "res": "D",
@@ -463,6 +477,8 @@
    "oppAbbr": "TOT",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 1,
    "ga": 1,
    "res": "D",
@@ -478,6 +494,8 @@
    "oppAbbr": "ATM",
    "venue": "Riyadh Air Metropolitano",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": 0,
    "ga": 2,
    "res": "L",
@@ -493,6 +511,8 @@
    "oppAbbr": "LEE",
    "venue": "Elland Road",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 1,
    "ga": 1,
    "res": "D",
@@ -508,6 +528,8 @@
    "oppAbbr": "COMO",
    "venue": "Giuseppe Sinigaglia",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": 1,
    "ga": 4,
    "res": "L",
@@ -523,6 +545,8 @@
    "oppAbbr": "BOU",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 0,
    "ga": 3,
    "res": "L",
@@ -538,6 +562,8 @@
    "oppAbbr": "CHE",
    "venue": "Stamford Bridge",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 0,
    "ga": 2,
    "res": "L",
@@ -553,6 +579,8 @@
    "oppAbbr": "ROMA",
    "venue": "Old Trafford",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": 3,
    "ga": 2,
    "res": "W",
@@ -568,6 +596,8 @@
    "oppAbbr": "AVL",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 4,
    "ga": 4,
    "res": "D",
@@ -583,6 +613,8 @@
    "oppAbbr": "LIV",
    "venue": "Anfield",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 0,
    "ga": 4,
    "res": "L",
@@ -598,6 +630,8 @@
    "oppAbbr": "SCP",
    "venue": "Estádio José Alvalade",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": 2,
    "ga": 2,
    "res": "D",
@@ -613,6 +647,8 @@
    "oppAbbr": "BRE",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 0,
    "ga": 4,
    "res": "L",
@@ -628,6 +664,8 @@
    "oppAbbr": "NEW",
    "venue": "St. James' Park",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 1,
    "ga": 2,
    "res": "L",
@@ -643,6 +681,8 @@
    "oppAbbr": "COV",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 3,
    "ga": 1,
    "res": "W",
@@ -658,6 +698,8 @@
    "oppAbbr": "RBL",
    "venue": "Old Trafford",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": 1,
    "ga": 1,
    "res": "D",
@@ -673,6 +715,8 @@
    "oppAbbr": "CRY",
    "venue": "Selhurst Park",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": 1,
    "ga": 2,
    "res": "L",
@@ -688,10 +732,13 @@
    "oppAbbr": "ARS",
    "venue": "Emirates Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LDDLW"
   },
   {
    "id": "401879195",
@@ -703,10 +750,13 @@
    "oppAbbr": "NFO",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WLLDW"
   },
   {
    "id": "401879188",
@@ -718,10 +768,13 @@
    "oppAbbr": "SUN",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LWWWD"
   },
   {
    "id": "401878728",
@@ -733,10 +786,13 @@
    "oppAbbr": "BHA",
    "venue": "American Express Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LWLWL"
   },
   {
    "id": "401879170",
@@ -748,10 +804,13 @@
    "oppAbbr": "NEW",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LLWLL"
   },
   {
    "id": "401938986",
@@ -763,10 +822,13 @@
    "oppAbbr": "CHE",
    "venue": "Stamford Bridge",
    "comp": "FA컵",
+   "round": "3라운드",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "DLWWL"
   },
   {
    "id": "401878725",
@@ -778,10 +840,13 @@
    "oppAbbr": "AVL",
    "venue": "Villa Park",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "DWLWD"
   },
   {
    "id": "401915357",
@@ -793,10 +858,13 @@
    "oppAbbr": "FCB",
    "venue": "Old Trafford",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WDLLL"
   },
   {
    "id": "401878718",
@@ -808,10 +876,13 @@
    "oppAbbr": "LIV",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LDWWL"
   },
   {
    "id": "401915349",
@@ -823,10 +894,13 @@
    "oppAbbr": "VIL",
    "venue": "Estadio de la Cerámica",
    "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "DDDWW"
   },
   {
    "id": "401878715",
@@ -838,10 +912,13 @@
    "oppAbbr": "BRE",
    "venue": "Gtech Community Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WLLWL"
   },
   {
    "id": "401879148",
@@ -853,10 +930,13 @@
    "oppAbbr": "CHE",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "DLWWL"
   },
   {
    "id": "401879142",
@@ -868,10 +948,13 @@
    "oppAbbr": "BHA",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LWLWL"
   },
   {
    "id": "401879134",
@@ -883,10 +966,13 @@
    "oppAbbr": "NFO",
    "venue": "The City Ground",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WLLDW"
   },
   {
    "id": "401878697",
@@ -898,10 +984,13 @@
    "oppAbbr": "ARS",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LDDLW"
   },
   {
    "id": "401879122",
@@ -913,10 +1002,13 @@
    "oppAbbr": "SUN",
    "venue": "Stadium of Light",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LWWWD"
   },
   {
    "id": "401879118",
@@ -928,10 +1020,13 @@
    "oppAbbr": "EVE",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WDLWD"
   },
   {
    "id": "401879108",
@@ -943,10 +1038,13 @@
    "oppAbbr": "MCI",
    "venue": "Etihad Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WDLWL"
   },
   {
    "id": "401879100",
@@ -958,10 +1056,13 @@
    "oppAbbr": "HUL",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WWLDL"
   },
   {
    "id": "401879096",
@@ -973,10 +1074,13 @@
    "oppAbbr": "IPS",
    "venue": "Portman Road",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WWDWW"
   },
   {
    "id": "401879091",
@@ -988,10 +1092,13 @@
    "oppAbbr": "CRY",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "DLWWL"
   },
   {
    "id": "401878675",
@@ -1003,10 +1110,13 @@
    "oppAbbr": "COV",
    "venue": "Coventry Building Society Arena",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LDW"
   },
   {
    "id": "401878672",
@@ -1018,10 +1128,13 @@
    "oppAbbr": "BOU",
    "venue": "Vitality Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LDDDL"
   },
   {
    "id": "401879074",
@@ -1033,10 +1146,13 @@
    "oppAbbr": "LEE",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "DWDLD"
   },
   {
    "id": "401879065",
@@ -1048,10 +1164,13 @@
    "oppAbbr": "TOT",
    "venue": "Tottenham Hotspur Stadium",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "LLDWD"
   },
   {
    "id": "401879058",
@@ -1063,10 +1182,13 @@
    "oppAbbr": "FUL",
    "venue": "Old Trafford",
    "comp": "프리미어리그",
+   "round": "",
+   "neutral": false,
    "gf": null,
    "ga": null,
    "res": null,
-   "done": false
+   "done": false,
+   "last5": "WDDWD"
   }
  ]
 }
