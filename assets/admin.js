@@ -113,7 +113,7 @@ function drawNews(){
   $('#nfilter').innerHTML=Object.keys(NF).map(k=>`<button type="button" aria-pressed="${k===nf}" data-f="${k}">${k}<span>${NEWS.filter(NF[k]).length}</span></button>`).join('');
   const list=shownNews();
   $('#ngrid').innerHTML=list.map(n=>{const img=(n.images||[])[0],cnt=origs(n).length;return `<article class="nc${n.visible?'':' off'}${n.pinned?' pinned':''}" draggable="true" data-id="${esc(n.id)}">
-    <div class="ph">${img?`<img src="${esc(pic(img))}" alt="" loading="lazy" draggable="false">`:`<span class="noimg">${esc(n.category)}</span>`}
+    <div class="ph${n.type==='reel'?' rl':''}">${img?`<img src="${esc(pic(img))}" alt="" loading="lazy" draggable="false">`:`<span class="noimg">${esc(n.category)}</span>`}
       <span class="src ${n.source}">${n.source==='ig'?'인스타그램':'홈페이지'}</span>${n.pinned?'<span class="pin">공지</span>':''}${n.visible?'':'<span class="hid">숨김</span>'}${cnt>1?`<span class="cnt">${cnt}</span>`:''}</div>
     <div class="meta"><span class="k">${esc(n.category)} · ${fdate(n.date)}</span><h3>${esc(n.title)}</h3></div>
     <div class="ops"><button type="button" data-op="pin">${n.pinned?'공지 내리기':'공지로 올리기'}</button><button type="button" data-op="edit">고치기</button></div>
@@ -258,7 +258,7 @@ const sOf=z=>100*Math.log(z/TH.fit)/Math.log(TH.cover*3/TH.fit);
 const fitTo=k=>{TH.s=sOf(TH[k]);TH.x=TH.y=0;drawT()};
 function drawT(){const c=tcv,g=c.getContext('2d'),i=TH.img;if(!i)return;TH.s=Math.max(0,Math.min(100,TH.s));const z=zOf(TH.s),w=i.naturalWidth*z,h=i.naturalHeight*z,
     lim=(v,d)=>d>0?Math.max(-d/2,Math.min(d/2,v)):0;TH.x=lim(TH.x,w-c.width);TH.y=lim(TH.y,h-c.height);
-  g.fillStyle=TH.o.fill||'#111';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(i,(c.width-w)/2+TH.x,(c.height-h)/2+TH.y,w,h);$('#tz').value=TH.s}
+  g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(i,(c.width-w)/2+TH.x,(c.height-h)/2+TH.y,w,h);$('#tz').value=TH.s}
 const zoomBy=k=>{const a=zOf(TH.s);TH.s=Math.max(0,Math.min(100,sOf(a*k)));const r=zOf(TH.s)/a;TH.x*=r;TH.y*=r;TH.dirty=true;drawT()};
 tcv.addEventListener('pointerdown',e=>{if(!TH.img)return;tcv.setPointerCapture(e.pointerId);TH.ptr.set(e.pointerId,[e.clientX,e.clientY])});
 tcv.addEventListener('pointermove',e=>{const p=TH&&TH.ptr.get(e.pointerId);if(!p)return;const q=tcv.width/tcv.clientWidth,others=[...TH.ptr].filter(([k])=>k!==e.pointerId).map(x=>x[1]);
@@ -284,7 +284,7 @@ $('#tfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
 
 /* a post's thumbnail; an interview made from the same reel follows along unless it has a picture of its own */
 async function thumbPost(n){
-  const r=await pickThumb({title:'썸네일 바꾸기',ratio:4/5,post:n.source==='ig'?n.id:'',vid:n.source==='ig'&&n.type==='reel'?n.id:'',src:(n.images||[])[0]?pic(n.images[0]):'',reset:hasThumb(n)&&(origs(n).length>0||n.source==='site')});if(!r)return;
+  const r=await pickThumb({title:'썸네일 바꾸기',ratio:3/4,post:n.source==='ig'?n.id:'',vid:n.source==='ig'&&n.type==='reel'?n.id:'',src:(n.images||[])[0]?pic(n.images[0]):'',reset:hasThumb(n)&&(origs(n).length>0||n.source==='site')});if(!r)return;
   const old=[...(n.images||[])],was=hasThumb(n)?old[0]:null;
   try{
     let u=null;if(r.file){toast('사진 올리는 중…');u=await putImg(r.file,0,'thumb')}
@@ -301,7 +301,7 @@ const dropPics=l=>{const all=JSON.stringify([ITEMS.map(x=>x.data),NEWS.map(n=>n.
 
 /* ---------- 시작 ---------- */
 function drawHome(){
-  $('#hig').innerHTML=NEWS.filter(n=>n.source==='ig').sort((a,b)=>String(b.date).localeCompare(a.date)).slice(0,6).map(n=>`<button type="button" class="hp" data-id="${esc(n.id)}"><span class="ph"><img src="${esc(pic((n.images||[])[0]))}" alt="" loading="lazy">${n.pinned?'<i>공지</i>':n.visible?'':'<i>숨김</i>'}</span><b>${esc(n.title)}</b><small>${fdate(n.date)}</small></button>`).join('')||'<p class="empty">아직 게시물이 없어요.</p>';
+  $('#hig').innerHTML=NEWS.filter(n=>n.source==='ig').sort((a,b)=>String(b.date).localeCompare(a.date)).slice(0,6).map(n=>`<button type="button" class="hp" data-id="${esc(n.id)}"><span class="ph${n.type==='reel'?' rl':''}"><img src="${esc(pic((n.images||[])[0]))}" alt="" loading="lazy">${n.pinned?'<i>공지</i>':n.visible?'':'<i>숨김</i>'}</span><b>${esc(n.title)}</b><small>${fdate(n.date)}</small></button>`).join('')||'<p class="empty">아직 게시물이 없어요.</p>';
 }
 $('#hig').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openSheet(NEWS.find(n=>n.id===b.dataset.id))});
 $('#v-home').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;
@@ -932,7 +932,7 @@ const ETYPES=['단체관람','풋살','행사'];
 const EK={event:{view:'events',name:'행사',add:'새 행사'},interview:{view:'interviews',name:'인터뷰',add:'새 인터뷰'},partner:{view:'partners',name:'파트너',add:'새 파트너'}};
 const ofK=k=>ITEMS.filter(x=>x.kind===k);
 const igImg=id=>{const n=NEWS.find(x=>x.id===id);return (n&&origs(n)[0])||`assets/ig/${id}.webp`};
-const igTiles=(on,f=()=>true)=>NEWS.filter(n=>n.source==='ig'&&f(n)).sort((a,b)=>String(b.date).localeCompare(a.date)).map(n=>`<button type="button" data-ig="${esc(n.id)}" aria-pressed="${on(n)}" title="${esc(n.title)}"><img src="${esc(pic(igImg(n.id)))}" alt="${esc(n.title)}" loading="lazy"><small>${fdate(n.date).slice(5)}</small></button>`).join('');
+const igTiles=(on,f=()=>true)=>NEWS.filter(n=>n.source==='ig'&&f(n)).sort((a,b)=>String(b.date).localeCompare(a.date)).map(n=>`<button type="button"${n.type==='reel'?' class="rl"':''} data-ig="${esc(n.id)}" aria-pressed="${on(n)}" title="${esc(n.title)}"><img src="${esc(pic(igImg(n.id)))}" alt="${esc(n.title)}" loading="lazy"><small>${fdate(n.date).slice(5)}</small></button>`).join('');
 const imgOf=m=>m?pic(typeof m==='string'?(/^(https:|assets\/)/.test(m)?m:igImg(m)):m.src):'';
 const igId=u=>(String(u||'').match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv)\/([\w-]+)/)||[])[1]||'';
 const byDate=(a,b)=>String(b.data.date).localeCompare(a.data.date);
@@ -987,7 +987,7 @@ async function thumbIv(x){
 }
 
 /* event thumbnail = its first picture. From a post (pid): that post's picture, moved to the front */
-const evPick=(m,title)=>{const id=mid(m),n=id&&NEWS.find(x=>x.id===id);return pickThumb({title,ratio:m&&!id?4/3:4/5,post:id,vid:n&&n.type==='reel'?id:'',src:m?m.file?m.src:imgOf(m):'',reset:!!(id&&typeof m!=='string')})};
+const evPick=(m,title)=>{const id=mid(m),n=id&&NEWS.find(x=>x.id===id);return pickThumb({title,ratio:3/4,post:id,vid:n&&n.type==='reel'?id:'',src:m?m.file?m.src:imgOf(m):'',reset:!!(id&&typeof m!=='string')})};
 async function thumbEv(x,pid){
   const cur=(x.data.media||[]).find(m=>pid?mid(m)===pid:true),r=await evPick(cur,'행사 썸네일 바꾸기');if(!r)return;
   try{let u=null;if(r.file){toast('사진 올리는 중…');u=await putImg(r.file,0,'event')}
@@ -1058,7 +1058,7 @@ function drawWith(){const el=$('#swith');if(!el)return;const on=new Set(S.withs.
 function drawSimg(){const el=$('#simg');if(!el)return;const id=S.kind==='interview'?igId(sf.elements.link.value):'',src=S.img?(S.img.file?S.img.src:pic(S.img)):id?pic(igImg(id)):'';
   el.innerHTML=src?`<img src="${esc(src)}" alt="지금 사진" onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'sub',textContent:'이 영상의 사진이 아직 없어요. 썸네일을 올려 주세요.'}))">`:'<p class="sub">아직 사진이 없어요.</p>'}
 async function thumbItem(){const s=S,iv=s.kind==='interview',id=iv?igId(sf.elements.link.value):'',src=s.img?(s.img.file?s.img.src:pic(s.img)):id?pic(igImg(id)):'';
-  const r=await pickThumb(iv?{title:'인터뷰 썸네일',ratio:1,vid:id,src,reset:!!(s.img&&id)}:{title:'파트너 로고',ratio:1,src,fill:'#fff',whole:true});if(!r||S!==s)return;
+  const r=await pickThumb(iv?{title:'인터뷰 썸네일',ratio:1,vid:id,src,reset:!!(s.img&&id)}:{title:'파트너 로고',ratio:1,src,whole:true});if(!r||S!==s)return;
   s.img=r.file?asPic(r.file):null;s.dirty=true;drawSimg()}
 async function chMedia(i){const s=S,m=s.media[i],r=await evPick(m,'사진 바꾸기');if(!r||S!==s)return;const j=s.media.indexOf(m);if(j<0)return;
   s.media[j]=r.file?{...(mid(m)?{id:mid(m)}:{}),...asPic(r.file)}:mid(m);s.dirty=true;drawMedia()}

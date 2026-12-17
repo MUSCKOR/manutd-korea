@@ -123,7 +123,7 @@ p{margin:0}
 
 /* posts */
 .post{background:none;color:var(--ink);border:0;padding:0;cursor:pointer;text-align:left;font:inherit;display:grid;gap:14px;align-content:start}
-.post .ph{aspect-ratio:4/5;border-radius:var(--r2);overflow:hidden;background:var(--tile)}
+.post .ph{aspect-ratio:3/4;border-radius:var(--r2);overflow:hidden;background:var(--tile)}
 .alt .post .ph{background:var(--tile2)}
 .post img{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
 .post:hover img{transform:scale(1.04)}
@@ -139,7 +139,7 @@ p{margin:0}
 dialog{border:0;border-radius:var(--r3);padding:0;width:min(900px,94vw);max-height:90vh;background:var(--bg);color:var(--ink);overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(12px)}
 .dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
-.dg img{width:100%;height:100%;object-fit:cover;max-height:90vh;background:#111}
+.dg img{width:100%;height:100%;object-fit:cover;max-height:90vh;background:#fff}
 .dbody{padding:44px 36px 36px;display:flex;flex-direction:column;gap:14px}
 .dbody h3{font-size:clamp(24px,3vw,32px);line-height:1.2;font-weight:800}
 .dbody p{color:var(--mute);white-space:pre-line}
@@ -160,7 +160,7 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(12px)}
 /* home tiles: viewing + interview */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .tile{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);border-radius:var(--r3);overflow:hidden;background:var(--tile);color:var(--ink)}
-.tile .ph{aspect-ratio:4/5;overflow:hidden;background:var(--tile2)}
+.tile .ph{aspect-ratio:3/4;overflow:hidden;background:var(--tile2)}
 .tile img{width:100%;height:100%;object-fit:cover;transition:transform .9s var(--ease)}
 .tile:hover img{transform:scale(1.04)}
 .tile .in{display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(24px,2.6vw,36px)}
@@ -187,9 +187,8 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(12px)}
 .vs-line b{font:800 34px/1 var(--cd);white-space:nowrap}
 .vs-line span{font-size:15px;color:var(--mute)}
 .gal{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px;margin-top:24px}
-.gal .m{position:relative;aspect-ratio:4/5;border-radius:6px;overflow:hidden;background:var(--tile);border:0;padding:0;cursor:pointer}
+.gal .m{position:relative;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:var(--tile);border:0;padding:0;cursor:pointer}
 .gal .m.wide{grid-column:1/-1;aspect-ratio:16/7}
-.gal .m.ph{aspect-ratio:4/3}
 .gal img,.gal video{width:100%;height:100%;object-fit:cover;transition:transform .8s var(--ease)}
 .gal button.m:hover img{transform:scale(1.04)}
 .with{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px;font-size:14px;color:var(--mute)}
@@ -318,7 +317,7 @@ footer{background:var(--tile);color:var(--mute);font-size:14px;padding:56px var(
 .badge-n{position:absolute;bottom:10px;right:10px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:4px 8px;border-radius:4px;backdrop-filter:blur(8px)}
 .badge-n::before{content:'';display:inline-block;width:9px;height:9px;margin-right:5px;border:1.5px solid currentColor;border-radius:2px;box-shadow:2px -2px 0 -.5px rgba(0,0,0,.55),2px -2px 0 1px currentColor;vertical-align:-1px}
 /* post dialog: photos + thumbnails */
-.dmedia{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#111;min-height:0}
+.dmedia{display:grid;grid-template-rows:minmax(0,1fr) auto;background:#fff;min-height:0}
 .dmedia #dimg{width:100%;height:100%;object-fit:contain;max-height:80vh}
 .dthumbs{display:flex;gap:6px;padding:8px;overflow-x:auto;scrollbar-width:none}
 .dthumbs:empty{display:none}
@@ -1000,3 +999,7 @@ a.pfan:hover{background:var(--tile2)}
 @media(min-width:761px){.ptiles.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.5vw,20px)}.four .ptile{padding:clamp(10px,1.2vw,16px)}.four .ptile .pn b{font-size:clamp(15px,1.3vw,18px)}}
 .ptile .pl img.wide{object-fit:contain}
 .ptile .atools.in{margin:0 4px;align-self:flex-start}.ptile .atools [role=button]{padding:6px 10px;box-shadow:none}
+/* v31: pictures sit in Instagram's own 3:4 shape; a thin edge keeps tiles with white sides in line */
+.post .ph::after,.gal .m:not(.wide)::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);pointer-events:none}
+/* reels are taller than 3:4: shown whole, white at the sides */
+.post .ph.rl,.gal .m.rl{background:#fff}.post .ph.rl img,.gal .m.rl img{object-fit:contain}
