@@ -991,7 +991,7 @@ a.pfan:hover{background:var(--tile2)}
 .pfan .pn{display:grid;gap:1px;min-width:0}.pfan .pn b{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.35;overflow-wrap:anywhere}
 .pfans+.pager,.pminis+.pager{margin-top:clamp(24px,3vw,36px)}.pminis,.pfans{align-content:start}
 .pmini .pl img{position:absolute;inset:0}
-@media(max-width:1000px){.pminis{grid-template-columns:repeat(4,minmax(0,1fr))}.pfans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){.pminis{grid-template-columns:repeat(3,minmax(0,1fr))}.pfans{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.pminis{grid-template-columns:repeat(3,minmax(0,1fr))}.pfans{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pfan{padding:10px;gap:10px}.pfan .pl{width:40px;height:40px}.pfan .pn b,.pmini>b{font-size:14px}.pmini small,.pfan small{font-size:12px}}
 /* editors: the button sits under the name (or at the end), never over the logo */
 .pmini .atools.in{justify-content:center;margin:4px 0 0}.pfan .atools.in{flex:none;margin:0 0 0 auto}.pmini .atools [role=button],.pfan .atools [role=button]{padding:6px 10px;box-shadow:none}

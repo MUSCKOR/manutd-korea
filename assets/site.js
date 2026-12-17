@@ -124,7 +124,7 @@ const upcoming=()=>D.matches.filter(m=>!m.done&&new Date(m.date).getTime()>Date.
 const played=()=>D.matches.filter(m=>m.done);
 /* an "upcoming" event turns into a past one by itself the day after its date (Korean time), no edit needed */
 const isUp=e=>e.status!=='past'&&String(e.date||'')>=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
-const mediaOf=e=>e.media||[...(e.photos||[]),...(e.posts||[])];  /* an Instagram post id, or {src,alt} for an uploaded picture */
+const mediaOf=e=>e.media||[...(e.photos||[]),...(e.posts||[])];  /* an Instagram post id, {src,alt} for an uploaded picture, or {id,src} for a post shown with another picture */
 const coverOf=e=>{const m=mediaOf(e)[0];return e.cover||e.poster||(m&&(m.src||m))||''};
 const nextEvent=()=>(C.events||[]).filter(isUp).sort((a,b)=>a.date.localeCompare(b.date))[0];
 const ME='360';
@@ -210,8 +210,8 @@ const draw={
       const g=[],cells=[];
       if(e.youtube)g.push(ytCard(e.youtube));
       if(e.video)g.push(`<div class="m wide"><video muted loop playsinline preload="none" controls poster="${pic(e.video.poster)}">${/\.mp4$/.test(e.video.src)?`<source media="(max-width:760px)" src="${pic(e.video.small||e.video.src.replace(/\.mp4$/,'-s.mp4'))}" type="video/mp4">`:''}<source src="${pic(e.video.src)}" type="video/mp4"></video></div>`);  /* phones get the lighter "-s" copy; without one they fall back to the original */
-      for(const x of mediaOf(e)){if(x&&x.src){cells.push(`<div class="m ph"><img src="${pic(x.src)}" alt="${esc(x.alt||'')}" loading="lazy"></div>`);continue}
-        const p=byId[x];if(!p)continue;media.push(p);cells.push(`<button class="m" type="button" data-i="${media.length-1}" aria-label="${esc(p.title)}"><img src="${pic((p.images||[])[0]||p.img||p.id)}" alt="" loading="lazy">${p.type==='reel'?'<span class="badge-r">릴스</span>':''}</button>`)}
+      for(const x of mediaOf(e)){const pid=x&&x.src?x.id:x;if(x&&x.src&&!byId[pid]){cells.push(`<div class="m${x.id?'':' ph'}"><img src="${pic(x.src)}" alt="${esc(x.alt||'')}" loading="lazy"></div>`);continue}
+        const p=byId[pid];if(!p)continue;media.push(p);cells.push(`<button class="m" type="button" data-i="${media.length-1}" aria-label="${esc(p.title)}"><img src="${pic(x.src||(p.images||[])[0]||p.img||p.id)}" alt="" loading="lazy">${p.type==='reel'?'<span class="badge-r">릴스</span>':''}</button>`)}
       const btns=[...(up&&e.apply?[{text:'신청하기',url:e.apply,main:1}]:[]),...(e.buttons||[])];
       const meta=[e.time,e.place,...(e.guests||[]).map(x=>`게스트 ${x}`)].filter(Boolean);
       return `<article class="ev" id="e${esc(e.date)}"${ed('event',e)}><div class="when"><small>${d.getFullYear()}</small><b>${p2(d.getMonth()+1)}.${p2(d.getDate())}</b><span>${WD[d.getDay()]}요일</span></div><div>

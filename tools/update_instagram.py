@@ -20,6 +20,8 @@ CLUB = ROOT / "data" / "club.json"
 IMG = ROOT / "assets" / "ig"
 CLIP = IMG / "clip"                 # small silent copies of the reels, only used to pick a thumbnail in /admin
 CLIPS = ROOT / "data" / "clips.json"  # {reel id: seconds}; 0 = Instagram does not hand out this video
+SLIDE = IMG / "slide"               # picture 2, 3, … of posts with several pictures, for the thumbnail tool in /admin
+SLIDES = ROOT / "data" / "slides.json"  # {post id: [2, 3, …]}; [] = the post has only one picture
 IG_API = "https://graph.instagram.com"
 FB_API = "https://graph.facebook.com/v23.0"
 KST = timezone(timedelta(hours=9))
@@ -233,6 +235,55 @@ def make_clips(club):
     print(f"장면 고르기용 영상 {made}개를 만들었어요.")
 
 
+def make_slides(club):
+    """The second and later pictures of posts that have several. Whatever is left over is done on the next run."""
+    from io import BytesIO
+    from PIL import Image
+    slides = json.loads(SLIDES.read_text(encoding="utf-8")) if SLIDES.exists() else {}
+    want = {p["id"] for p in club.get("posts", []) if p.get("type") != "reel" and p["id"] not in slides}
+    if not want:
+        return
+    start, after, made, seen_all = time.time(), None, 0, False
+    for _ in range(40):
+        q = {"fields": "id,media_type,permalink,children{media_type,media_url,thumbnail_url}", "limit": 25}
+        if after:
+            q["after"] = after
+        page = get(f"{ME}/media", **q)
+        for m in page.get("data", []):
+            code = shortcode(m)
+            if code not in want or time.time() - start > 240:
+                continue
+            want.discard(code)
+            have = []
+            try:
+                for n, c in enumerate((m.get("children") or {}).get("data", []), 1):
+                    url = c.get("thumbnail_url") if c.get("media_type") == "VIDEO" else c.get("media_url")
+                    if n == 1 or not url:  # the first picture is on the site already
+                        continue
+                    with urllib.request.urlopen(url, timeout=60) as r:
+                        im = Image.open(BytesIO(r.read())).convert("RGB")
+                    im.thumbnail((1080, 1920))
+                    SLIDE.mkdir(parents=True, exist_ok=True)
+                    im.save(SLIDE / f"{code}-{n}.webp", "WEBP", quality=82, method=6)
+                    have.append(n)
+                    made += 1
+                slides[code] = have
+            except Exception as e:  # tried again next time; the address is never printed
+                warn(f"게시물 {code} 의 나머지 사진을 받지 못했어요 ({type(e).__name__}).")
+        paging = page.get("paging") or {}
+        after = (paging.get("cursors") or {}).get("after") if paging.get("next") else None
+        if not want or time.time() - start > 240:
+            break
+        if not after:  # seen the whole account: these posts are gone, stop looking for them
+            seen_all = True
+            break
+    if seen_all:
+        slides.update({c: [] for c in want})
+    if slides:
+        SLIDES.write_text(json.dumps(dict(sorted(slides.items())), ensure_ascii=False).replace("], ", "],\n") + "\n", encoding="utf-8")
+    print(f"여러 장 게시물의 나머지 사진 {made}장을 받았어요.")
+
+
 def main():
     if not TOKEN:
         print("IG_TOKEN이 없어서 인스타 연동은 건너뛰어요.")
@@ -288,6 +339,10 @@ def main():
     print(f"@{me.get('username', '?')} 팔로워 {me.get('followers_count', '?')}, 새 게시물 {len(added)}개")
     for a in added:
         print("  +", a)
+    try:
+        make_slides(club)
+    except Exception as e:  # never let this stop the posts
+        warn(f"나머지 사진은 다음에 다시 시도해요 ({type(e).__name__}).")
     try:
         make_clips(club)
     except Exception as e:  # never let this stop the posts
