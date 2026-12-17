@@ -128,26 +128,23 @@ const played=()=>D.matches.filter(m=>m.done);
 const isUp=e=>e.status!=='past'&&String(e.date||'')>=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 const mediaOf=e=>e.media||[...(e.photos||[]),...(e.posts||[])];  /* an Instagram post id, {src,alt} for an uploaded picture, or {id,src} for a post shown with another picture */
 const coverOf=e=>{const m=mediaOf(e)[0];return e.cover||e.poster||(m&&(m.src||m))||''};
-const nextEvent=()=>(C.events||[]).filter(isUp).sort((a,b)=>a.date.localeCompare(b.date))[0];
 const ME='360';
 let timer;
 const drawNext=el=>{
   const nx=upcoming()[0];if(!el)return;
   if(!nx){el.innerHTML='<div class="chd"><span>다음 경기</span></div><p>예정된 경기가 아직 없어요.</p>';return}
-  const k=kst(nx.date),u=parts(nx.date,'Europe/London'),h=nx.home,ev=nextEvent();
+  const k=kst(nx.date),u=parts(nx.date,'Europe/London'),h=nx.home;
   const us=`<div class="side">${crest(ME,'crest')}<b>MUN</b><small>맨유</small></div>`,them=`<div class="side">${crest(nx.oppId,'crest')}<b>${esc(nx.oppAbbr)}</b><small>${esc(nx.oppKo)}</small></div>`;
   el.innerHTML=`<div class="chd"><span class="live">다음 경기</span><span class="tag">${esc(nx.comp)}${nx.round?` ${esc(nx.round)}`:''}</span></div>
     <div class="fix">${h?us+'<span class="vs">VS</span>'+them:them+'<span class="vs">VS</span>'+us}</div>
     <p class="when">${k.month}월 ${k.day}일 (${k.weekday}) <b>${k.hour}:${k.minute}</b><span>${esc(nx.venue)} · ${h?'홈':'원정'} · 현지 ${u.hour}:${u.minute}</span></p>
     <div class="cd" id="cd" aria-label="킥오프까지 남은 시간"></div>
-    <a class="vsl" href="${matchUrl(nx)}">${nx.last5?`<span>최근 맞대결 ${nx.last5.length}경기</span><b>${tallyText(tally([...nx.last5]))}</b>`:'<span>경기 미리 보기</span>'}<i>상대 전적 보기 →</i></a>
-    <div class="acts">${ev?'<a class="btn" href="/events">단체관람 안내</a>':''}<button class="btn sec2" type="button" id="ical">캘린더에 추가</button></div>`;
+    <a class="vsl" href="${matchUrl(nx)}">${nx.last5?`<span>최근 맞대결 ${nx.last5.length}경기</span><b>${tallyText(tally([...nx.last5]))}</b>`:'<span>경기 미리 보기</span>'}<i>상대 전적 보기 →</i></a>`;
   el.classList.add('go');el.onclick=e=>{if(!e.target.closest('a,button'))location.href=matchUrl(nx)};  /* the whole card opens the match page */
   const t=new Date(nx.date).getTime(),set=(c,h)=>{if(c._h!==h){c._h=h;c.innerHTML=h}},tick=()=>{const c=$('#cd');if(!c||document.hidden)return;let d=Math.max(0,t-Date.now());
     if(!d){set(c,'<div style="grid-column:1/-1"><b>LIVE</b><span>경기 중이에요</span></div>');return}
     set(c,[[864e5,'일'],[36e5,'시간'],[6e4,'분']].map(([q,l])=>{const v=Math.floor(d/q);d-=v*q;return `<div><b>${p2(v)}</b><span>${l}</span></div>`}).join(''))};
   tick();clearInterval(timer);timer=setInterval(tick,15e3);
-  $('#ical').addEventListener('click',()=>saveIcs(nx));
 };
 /* five rows around us: top five while we are in it, otherwise three above and one below */
 const drawStand=el=>{
@@ -215,7 +212,7 @@ const matchView=(el,m,H)=>{
   const g=T.lg,ha=g&&[{W:g[1],D:g[2],L:g[3]},{W:g[5],D:g[6],L:g[7]}],lgT=g&&{W:g[1]+g[5],D:g[2]+g[6],L:g[3]+g[7]};
   const venue=m.home?'올드 트래퍼드':m.neutral?'':m.venue;
   const league=g?`<div class="card"><div class="chd"><h3>리그 역대 전적</h3><span class="tag">구단 역사 전체</span></div><p class="mbig">${g[0]+g[4]}전 <b>${tallyText(lgT)}</b></p>${wbar(lgT)}
-    <div class="lgh">${[['맨유 홈',m.home?venue:'',g[0],ha[0],m.home&&!m.neutral],[`${m.oppKo} 홈`,!m.home?venue:'',g[4],ha[1],!m.home&&!m.neutral]].map(([n,v,c,t,on])=>`<div class="${on?'on':''}"><span><b>${esc(n)}</b>${v?`<small>${esc(v)}</small>`:''}${on?'<i>이번 경기장</i>':''}</span><em>${c}전 ${tallyText(t)}</em></div>`).join('')}</div></div>`:'';
+    <div class="lgh">${[['맨유 홈',m.home?venue:'',g[0],ha[0],cls==='pl'&&m.home],[`${m.oppKo} 홈`,!m.home?venue:'',g[4],ha[1],cls==='pl'&&!m.home]].map(([n,v,c,t,on])=>`<div class="${on?'on':''}"><span><b>${esc(n)}</b>${v?`<small>${esc(v)}</small>`:''}${on?'<i>이번 경기장</i>':''}</span><em>${c}전 ${tallyText(t)}</em></div>`).join('')}</div></div>`:'';
   const fday=iso=>{const k=kst(iso);return `${String(k.year).slice(2)}.${p2(k.month)}.${p2(k.day)}`},fm=id=>((H&&H.form&&H.form[id])||[]),fr=(id,n)=>`<div class="frm"><h4>${crest(id)}${esc(n)}</h4><div>${fm(id).map(f=>`<span class="f"><i class="${f[1]}">${RES[f[1]]}</i><b>${f[2]}–${f[3]}</b><small>${esc(f[4])}</small><em>${fday(f[0])}</em></span>`).join('')}</div></div>`;
   const form=fm(ME).length&&fm(m.oppId).length?`<div class="card"><div class="chd"><h3>두 팀의 최근 5경기</h3><span class="tag">모든 대회</span></div>${m.home?fr(ME,'맨유')+fr(m.oppId,m.oppKo):fr(m.oppId,m.oppKo)+fr(ME,'맨유')}</div>`:'';
   /* extras people like to quote */
@@ -226,9 +223,9 @@ const matchView=(el,m,H)=>{
   const loc=all.filter(r=>r[3]===(m.neutral?'N':m.home?'H':'A'));if(loc.length)x.push([m.neutral?'중립 경기장에서':m.home?'홈에서':'원정에서',tallyText(tally(loc.map(hres))),`${since} 시즌부터 ${loc.length}경기 · 모든 대회`]);
   const gl=all.reduce((o,r)=>[o[0]+r[4],o[1]+r[5]],[0,0]);if(all.length)x.push(['주고받은 골',`${gl[0]} : ${gl[1]}`,`경기당 ${((gl[0]+gl[1])/all.length).toFixed(1)}골`]);
   const recC=x.length?`<div class="card"><div class="chd"><h3>기록 모음</h3><span class="tag">${esc(m.oppKo)} 상대</span></div><div class="rec">${x.map(([a,b,c])=>`<div><span>${esc(a)}<small>${esc(c)}</small></span><b>${esc(b)}</b></div>`).join('')}</div></div>`:'';
-  const roadC=road.length?`<div class="card"><div class="chd"><h3>이번 시즌 ${esc(m.comp)}</h3><span class="tag">${tallyText(tally(road.map(r=>r.res)))}</span></div><div class="list">${road.slice(-8).reverse().map(resultRow).join('')}</div></div>`:'';
+  const roadC=cls==='pl'?'':`<div class="card"><div class="chd"><h3>이번 시즌 ${esc(m.comp)}</h3>${road.length?`<span class="tag">${tallyText(tally(road.map(r=>r.res)))}</span>`:''}</div>${road.length?`<div class="list">${road.slice(-8).reverse().map(resultRow).join('')}</div>`:`<p class="sub mnote">이번 시즌 ${esc(m.comp)} 첫 경기예요.</p>`}</div>`;
   const factC=facts.length?`<div class="facts c-${cls}">${facts.map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>`:'';
-  el.innerHTML=`${hero}<section class="sec mbody"><div class="wrap">${factC}<div class="mcols">${[table,H&&all.length?meet:'',cls==='pl'?league:'',roadC,form,cls==='pl'?'':league,recC].filter(Boolean).join('')}</div>
+  el.innerHTML=`${hero}<section class="sec mbody"><div class="wrap">${factC}<div class="mcols">${[table,H&&all.length?meet:'',cls==='pl'?league:'',roadC,form,recC].filter(Boolean).join('')}</div>
     ${H&&!all.length?`<p class="empty">${esc(m.oppKo)}${eun(m.oppKo)} ${esc(since)} 시즌 이후 처음 만나는 상대예요.</p>`:''}${H?'':'<p class="empty">상대 전적을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>'}
     </div></section>`;
   drawMeet(own.length?'own':'all');
