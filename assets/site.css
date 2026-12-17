@@ -853,12 +853,8 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 .ptile .pn b{font-size:clamp(17px,1.5vw,20px);font-weight:800;letter-spacing:-.02em}
 .ptile .pn small{font-size:13px;color:var(--mute)}
 .ptile .more{padding:0 4px;margin-top:auto}
-.ptile.next .pl{background:transparent;box-shadow:none;color:var(--ink)}
-.ptile.next .pl svg{width:100%;height:100%}
-.ptile.next:hover .pl svg circle:first-of-type{fill:#b81d1d}
 @media(max-width:760px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ptile .pn small{font-size:12px}}
 #sponsor{padding-top:clamp(8px,2vw,24px)}
-@media(max-width:760px){.ptile.next{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px}.ptile.next .pl{width:84px;flex:none}.ptile.next .pn{flex:1;padding:0}.ptile.next .more{margin:0;white-space:nowrap}}
 /* v10 home partner strip: square logos in colour */
 #plogos{gap:clamp(20px,4vw,44px);align-items:flex-start}
 #plogos>a:not(.more){display:grid;justify-items:center;gap:10px;color:var(--ink);text-decoration:none}
@@ -978,7 +974,7 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 
 /* editors' 「고치기」 buttons */
 .is-admin .iv .ph,.is-admin .ptile .pl{position:relative}.atools.in{position:static;display:inline-flex;margin-left:8px}
-/* v27 partners: small tiles (협력 업체 · 함께한 곳) and fan pages */
+/* v27 partners: small tiles (함께한 곳) and fan pages */
 .pminis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(18px,2vw,26px) clamp(12px,1.6vw,20px)}
 .pmini{display:grid;gap:4px;align-content:start;min-width:0;text-align:center;color:var(--ink);text-decoration:none}
 .pmini .pl{position:relative;display:grid;place-items:center;aspect-ratio:1;margin-bottom:6px;border-radius:6px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09);transition:transform .25s}
@@ -993,8 +989,10 @@ a.pmini:hover .pl{transform:translateY(-3px)}
 a.pfan:hover{background:var(--tile2)}
 .pfan .pl{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;overflow:hidden;background:#fff}.pfan .pl b{font-size:15px;font-weight:800;color:#1d1d1f}
 .pfan .pn{display:grid;gap:1px;min-width:0}.pfan .pn b{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.35;overflow-wrap:anywhere}
-.pmore{display:block;margin:clamp(24px,3vw,36px) auto 0}.pmore[hidden]{display:none}
+.pfans+.pager,.pminis+.pager{margin-top:clamp(24px,3vw,36px)}.pminis,.pfans{align-content:start}
+.pmini .pl img{position:absolute;inset:0}
 @media(max-width:1000px){.pminis{grid-template-columns:repeat(4,minmax(0,1fr))}.pfans{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.pminis{grid-template-columns:repeat(3,minmax(0,1fr))}.pfans{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pfan{padding:10px;gap:10px}.pfan .pl{width:40px;height:40px}.pfan .pn b,.pmini>b{font-size:14px}.pmini small,.pfan small{font-size:12px}}
-.is-admin .pfan{position:relative;padding-bottom:50px}.is-admin .pfan .pl{overflow:visible}.is-admin .pfan .pl img{border-radius:50%}.is-admin .pfan .pl{position:static}.is-admin .pmini .atools{inset:auto 4px 4px;justify-content:center;z-index:1}.is-admin .pmini .atools [role=button]{padding:6px 10px}
+/* editors: the button sits under the name (or at the end), never over the logo */
+.pmini .atools.in{justify-content:center;margin:4px 0 0}.pfan .atools.in{flex:none;margin:0 0 0 auto}.pmini .atools [role=button],.pfan .atools [role=button]{padding:6px 10px;box-shadow:none}
 #creditList .pl{aspect-ratio:16/10}#creditList .pl img.sq{object-fit:contain}

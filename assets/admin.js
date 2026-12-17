@@ -896,7 +896,7 @@ $('#syncUnited').addEventListener('click',async e=>{const b=e.currentTarget;b.di
 /* ---------- 행사 · 인터뷰 · 파트너 (site_items): what the public pages show, edited here ---------- */
 let ITEMS=[],EDITORS=[];
 const PTIERS=[['main','메인 스폰서'],['official','공식 파트너'],['supplier','협력 업체'],['fan','팬페이지'],['past','함께한 곳']];
-const PSUB={main:'로고가 크게 보여요',official:'로고가 크게 보여요',supplier:'작은 로고로 보여요',fan:'동그란 사진과 이름으로 작게 보여요',past:'행사의 「함께한 곳」에 넣으면 여기에 저절로 생겨요. 최근 행사부터 보여요'};
+const PSUB={main:'로고가 크게 보여요',official:'로고가 크게 보여요',supplier:'로고가 크게 보여요',fan:'동그란 사진과 이름으로 작게 보여요',past:'행사의 「함께한 곳」에 넣으면 여기에 저절로 생겨요. 최근 행사부터 보여요'};
 /* 함께한 곳 comes from the events; a place gets a row of its own only once someone edits, hides or adds it here.
    A hidden one keeps its row with data.off, or the events would simply bring it back. */
 const shown=x=>x.visible&&!x.data.off;

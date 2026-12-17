@@ -267,27 +267,29 @@ const draw={
   },
   partners(){
     const ps=partners();
-    /* this season's sponsors: same-size logo tiles, each linking to the brand, then a drawn "next partner" tile */
+    /* this season's sponsors: same-size logo tiles, each linking to the brand */
     const where=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':'홈페이지'}catch(er){return ''}};
-    const NEXT=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="6" width="108" height="108" rx="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 7" opacity=".45"/><circle cx="60" cy="60" r="27" fill="#da291c"/><path d="M60 47v26M47 60h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="96" cy="26" r="4" fill="#da291c" opacity=".7"/><circle cx="24" cy="94" r="3" fill="currentColor" opacity=".35"/><path d="M27 25l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f2b705"/><path d="M93 86l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor" opacity=".4"/></svg>`;
     const tile=p=>`<a class="ptile"${ed('partner',p)} href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b>${p.perk?`<small>멤버 혜택 · ${esc(p.perk)}</small>`:''}</span><span class="more">${esc(where(p.url))} ↗</span></a>`;
-    const next=`<a class="ptile next" href="/contact?kind=${encodeURIComponent('파트너십')}"><span class="pl">${NEXT}</span><span class="pn"><b>다음 파트너를 모셔요</b><small>스폰서십 · 행사 협업 · 회원 혜택</small></span><span class="more">함께하기 →</span></a>`;
-    /* the closer the tie, the bigger the tile: sponsors large, 협력 업체 and past places small, fan pages as little round pictures */
+    /* the closer the tie, the bigger the tile: sponsors large, past places small, fan pages as little round pictures */
     const pic1=(p,fit)=>p.logo?`<img src="${pic(p.logo)}" alt="" loading="lazy"${fit==='contain'?' class="ct"':''} onload="if(this.naturalWidth/this.naturalHeight<1.3)this.classList.add('sq')" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.closest('[data-n]').dataset.n}))">`:`<b>${esc(p.name.slice(0,2))}</b>`;
     const link=(p,cls,key,inner)=>{const a=`class="${cls}"${key} data-n="${esc(p.name.slice(0,2))}"`;return p.url?`<a ${a} href="${url(p.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div ${a}>${inner}</div>`};
     const mini=(p,key,sub)=>link(p,'pmini',key,`<span class="pl">${pic1(p,p.fit)}</span><b>${esc(p.name)}</b>${sub?`<small>${esc(sub)}</small>`:''}`);
-    const groups=TIERS.map(([k,name])=>[k,name,ps.filter(p=>tierOf(p)===k)]).filter(g=>g[2].length),big=groups.filter(g=>g[0]!=='supplier').length;
-    $('#tiers').innerHTML=(big?'':`<div class="ptg"><div class="ptiles">${next}</div></div>`)+groups.map(([k,name,l],i)=>`<div class="ptg"><h3>${name}</h3>${k==='supplier'?`<div class="pminis">${l.map(p=>mini(p,ed('partner',p),p.perk&&`멤버 혜택 · ${p.perk}`)).join('')}</div>`:`<div class="ptiles">${l.map(tile).join('')}${i===big-1?next:''}</div>`}</div>`).join('');
-    /* long lists start short, with one button for the rest */
-    const some=(box,more,list,n)=>{const el=$(box),b=$(more);el.innerHTML=list.slice(0,n).join('');b.hidden=list.length<=n;b.textContent=`모두 보기 (${list.length})`;b.onclick=()=>{el.innerHTML=list.join('');b.hidden=true}};
+    $('#tiers').innerHTML=TIERS.map(([k,name])=>[name,ps.filter(p=>tierOf(p)===k)]).filter(g=>g[1].length).map(([name,l])=>`<div class="ptg"><h3>${name}</h3><div class="ptiles">${l.map(tile).join('')}</div></div>`).join('');
+    $('#sponsor').hidden=!ps.length;
+    /* long lists come in pages, with page numbers below */
+    const some=(box,nav,list,n)=>{const el=$(box),b=$(nav),pages=Math.ceil(list.length/n);let pg=1;
+      const paint=()=>{el.innerHTML=list.slice((pg-1)*n,pg*n).join('');b.hidden=pages<2;
+        b.innerHTML=pages<2?'':`<button type="button" data-p="${pg-1}" ${pg>1?'':'disabled'} aria-label="이전 페이지">‹</button>${Array.from({length:pages},(_,i)=>`<button type="button" data-p="${i+1}"${i+1===pg?' aria-current="page"':''} aria-label="${i+1}페이지">${i+1}</button>`).join('')}<button type="button" data-p="${pg+1}" ${pg<pages?'':'disabled'} aria-label="다음 페이지">›</button>`};
+      b.onclick=e=>{const k=e.target.closest('[data-p]');if(!k||k.disabled)return;el.style.minHeight=el.offsetHeight+'px';pg=+k.dataset.p;paint();const c=b.querySelector('[aria-current]');if(c)c.focus({preventScroll:true})};  /* the page numbers stay where the finger is */
+      addEventListener('resize',()=>{el.style.minHeight=''});paint()};
     const fans=allPartners().filter(p=>p.tier==='fan');
-    if(fans.length){$('#fans').hidden=false;some('#fanList','#fanMore',fans.map(p=>link(p,'pfan',ed('partner',p),`<span class="pl">${pic1(p)}</span><span class="pn"><b>${esc(p.name)}</b>${p.note?`<small>${esc(p.note)}</small>`:''}</span>`)),12)}
+    if(fans.length){$('#fans').hidden=false;some('#fanList','#fanPager',fans.map(p=>link(p,'pfan',ed('partner',p),`<span class="pl">${pic1(p)}</span><span class="pn"><b>${esc(p.name)}</b>${p.note?`<small>${esc(p.note)}</small>`:''}</span>`)),12)}
     /* everyone else who has made an event with us, newest first, plus the ones added by hand (구분: 함께한 곳). Nobody appears twice on this page. */
     const past=new Map(allPartners().filter(p=>p.tier==='past').map(p=>[p.name,p])),taken=new Set([...ps,...fans].map(p=>p.name)),cr=new Map();
     for(const e of [...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date)))for(const w of e.with||[])if(w&&w.name&&!taken.has(w.name)&&!cr.has(w.name))cr.set(w.name,past.get(w.name)||w);
     for(const [n,p] of past)if(!taken.has(n)&&!cr.has(n))cr.set(n,p);
     const cl=[...cr.values()].filter(p=>!p.off);
-    if(cl.length){$('#credits').hidden=false;some('#creditList','#creditMore',cl.map(p=>mini(p,ed('partner',p)||(C.live?` data-ed="place=${esc(encodeURIComponent(p.name))}"`:''),p.note)),12)}
+    if(cl.length){$('#credits').hidden=false;some('#creditList','#creditPager',cl.map(p=>mini(p,ed('partner',p)||(C.live?` data-ed="place=${esc(encodeURIComponent(p.name))}"`:''),p.note)),6)}
   },
   /* contact: saved in Supabase (admin › 문의), answered by mail from contact@musc.kr */
   contact(){
@@ -432,7 +434,7 @@ const adminTools=async()=>{
   document.body.insertAdjacentHTML('beforeend',`<div class="abar" role="toolbar" aria-label="관리자 도구"><b>${role==='admin'?'관리자':'편집자'}</b><a href="/admin">관리자 화면</a><a href="/admin#${go[0]}">${go[1]}</a>${role==='admin'?'<a href="/admin#voc">VOC</a>':''}</div>`);
   /* every post, event, interview and partner gets a 「고치기」 button; after saving, /admin brings them back to this page */
   const main=document.querySelector('main')||document.body,CARD='[data-ed],.post[data-id]';
-  const deco=()=>main.querySelectorAll(CARD).forEach(c=>{if(c.querySelector('.atools'))return;const ev=c.matches('.ev'),at=c.querySelector(ev?'.k':'.ph,.pl');
+  const deco=()=>main.querySelectorAll(CARD).forEach(c=>{if(c.querySelector('.atools'))return;const small=c.matches('.pmini,.pfan'),ev=small||c.matches('.ev'),at=small?c:c.querySelector(ev?'.k':'.ph,.pl');
     if(at)at.insertAdjacentHTML('beforeend',`<span class="atools${ev?' in':''}"><span role="button" tabindex="0" data-act="edit">고치기</span></span>`)});
   const open=e=>{const a=e.target.closest&&e.target.closest('[data-act=edit]');if(!a||(e.type==='keydown'&&e.key!=='Enter'))return;e.preventDefault();e.stopPropagation();const c=a.closest(CARD);
     try{sessionStorage.setItem('musc-back',location.pathname+location.search+location.hash)}catch(er){}
