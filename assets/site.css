@@ -842,22 +842,6 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 .lcard.big .li{width:100%;aspect-ratio:1.91/1}
 .lcard.big .li img{min-height:0}
 #dlg .lcard{margin:4px 0 18px}
-/* v10 partners: everyone we have made an event with */
-.pcrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
-.pcr{display:flex;flex-direction:column;background:var(--tile);border-radius:var(--r2,22px);overflow:hidden;min-width:0}
-.pcr .ph{display:grid;place-items:center;aspect-ratio:16/10;background:#fff;overflow:hidden}
-.pcr .ph img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
-.pcr .ph img.ct{object-fit:contain;padding:8% 12%}
-.pcr .ph b{font-size:clamp(20px,2vw,26px);font-weight:800;color:#1d1d1f;text-align:center;padding:0 20px;line-height:1.3}
-.pcr a.ph:hover img{transform:scale(1.03)}
-.pcr .in{display:grid;gap:8px;padding:18px 20px 20px;align-content:start;flex:1}
-.pcr h3{font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.35}
-.pcr p{display:grid;gap:4px;margin:0;font-size:14px;color:var(--mute)}
-.pcr p a{color:inherit;text-decoration:none}
-.pcr p a:hover{color:var(--ink);text-decoration:underline}
-.pcr .more{margin-top:4px;justify-self:start}
-@media(max-width:900px){.pcrs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.pcrs{grid-template-columns:minmax(0,1fr)}}
 /* v10 sponsorship tiles: every logo the same size */
 .ptiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
 .ptile{display:flex;flex-direction:column;gap:14px;padding:clamp(14px,1.6vw,20px);background:var(--tile);border-radius:var(--r2,22px);color:var(--ink);text-decoration:none;min-width:0;transition:transform .25s,box-shadow .25s}
@@ -994,3 +978,23 @@ a.lcard:hover{border-color:color-mix(in srgb,var(--ink) 30%,transparent);box-sha
 
 /* editors' 「고치기」 buttons */
 .is-admin .iv .ph,.is-admin .ptile .pl{position:relative}.atools.in{position:static;display:inline-flex;margin-left:8px}
+/* v27 partners: small tiles (협력 업체 · 함께한 곳) and fan pages */
+.pminis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(18px,2vw,26px) clamp(12px,1.6vw,20px)}
+.pmini{display:grid;gap:4px;align-content:start;min-width:0;text-align:center;color:var(--ink);text-decoration:none}
+.pmini .pl{position:relative;display:grid;place-items:center;aspect-ratio:1;margin-bottom:6px;border-radius:6px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09);transition:transform .25s}
+.pmini .pl::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09);pointer-events:none}
+.pmini .pl img,.pfan .pl img{width:100%;height:100%;object-fit:cover;display:block}.pmini .pl img.ct{object-fit:contain;padding:10%}
+.pmini .pl b{font-size:24px;font-weight:800;color:#1d1d1f}
+.pmini>b{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.pmini small,.pfan small{font-size:13px;line-height:1.4;color:var(--mute)}
+a.pmini:hover .pl{transform:translateY(-3px)}
+.pfans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pfan{display:flex;align-items:center;gap:12px;min-width:0;padding:12px;border-radius:6px;background:var(--tile);color:var(--ink);text-decoration:none;transition:background .2s}
+a.pfan:hover{background:var(--tile2)}
+.pfan .pl{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:50%;overflow:hidden;background:#fff}.pfan .pl b{font-size:15px;font-weight:800;color:#1d1d1f}
+.pfan .pn{display:grid;gap:1px;min-width:0}.pfan .pn b{font-size:15px;font-weight:700;letter-spacing:-.02em;line-height:1.35;overflow-wrap:anywhere}
+.pmore{display:block;margin:clamp(24px,3vw,36px) auto 0}.pmore[hidden]{display:none}
+@media(max-width:1000px){.pminis{grid-template-columns:repeat(4,minmax(0,1fr))}.pfans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.pminis{grid-template-columns:repeat(3,minmax(0,1fr))}.pfans{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pfan{padding:10px;gap:10px}.pfan .pl{width:40px;height:40px}.pfan .pn b,.pmini>b{font-size:14px}.pmini small,.pfan small{font-size:12px}}
+.is-admin .pfan{position:relative;padding-bottom:50px}.is-admin .pfan .pl{overflow:visible}.is-admin .pfan .pl img{border-radius:50%}.is-admin .pfan .pl{position:static}.is-admin .pmini .atools{inset:auto 4px 4px;justify-content:center;z-index:1}.is-admin .pmini .atools [role=button]{padding:6px 10px}
+#creditList .pl{aspect-ratio:16/10}#creditList .pl img.sq{object-fit:contain}

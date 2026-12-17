@@ -175,7 +175,8 @@ const ed=(kind,x)=>x._sid?` data-ed="${kind}=${esc(x._sid)}"`:'';
 /* partners */
 const TIERS=[['main','메인 스폰서'],['official','공식 파트너'],['supplier','협력 업체']];
 const tierOf=p=>TIERS.some(t=>t[0]===p.tier)?p.tier:'official';
-const partners=()=>{const l=(C.partners||[]).filter(p=>p&&p.name);return TIERS.flatMap(([k])=>l.filter(p=>tierOf(p)===k))};  /* main sponsors first */
+const allPartners=()=>(C.partners||[]).filter(p=>p&&p.name);
+const partners=()=>{const l=allPartners().filter(p=>p.tier!=='fan'&&p.tier!=='past');return TIERS.flatMap(([k])=>l.filter(p=>tierOf(p)===k))};  /* main sponsors first; fan pages and past places have their own blocks on /partners */
 const logo=p=>p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)}" loading="lazy">`:`<b>${esc(p.name)}</b>`;
 
 /* pages */
@@ -271,26 +272,22 @@ const draw={
     const NEXT=`<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="6" y="6" width="108" height="108" rx="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 7" opacity=".45"/><circle cx="60" cy="60" r="27" fill="#da291c"/><path d="M60 47v26M47 60h26" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="96" cy="26" r="4" fill="#da291c" opacity=".7"/><circle cx="24" cy="94" r="3" fill="currentColor" opacity=".35"/><path d="M27 25l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f2b705"/><path d="M93 86l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor" opacity=".4"/></svg>`;
     const tile=p=>`<a class="ptile"${ed('partner',p)} href="${url(p.url)}" target="_blank" rel="noopener"><span class="pl">${p.logo?`<img src="${pic(p.logo)}" alt="${esc(p.name)} 로고" loading="lazy">`:`<b>${esc(p.name)}</b>`}</span><span class="pn"><b>${esc(p.name)}</b>${p.perk?`<small>멤버 혜택 · ${esc(p.perk)}</small>`:''}</span><span class="more">${esc(where(p.url))} ↗</span></a>`;
     const next=`<a class="ptile next" href="/contact?kind=${encodeURIComponent('파트너십')}"><span class="pl">${NEXT}</span><span class="pn"><b>다음 파트너를 모셔요</b><small>스폰서십 · 행사 협업 · 회원 혜택</small></span><span class="more">함께하기 →</span></a>`;
-    /* one block per kind (메인 스폰서 · 공식 파트너 · 협력 업체); kinds with nobody in them are left out */
-    const groups=TIERS.map(([k,name])=>[name,ps.filter(p=>tierOf(p)===k)]).filter(g=>g[1].length);
-    $('#tiers').innerHTML=groups.map(([name,l],i)=>`<div class="ptg"><h3>${name}</h3><div class="ptiles">${l.map(tile).join('')}${i===groups.length-1?next:''}</div></div>`).join('')||`<div class="ptiles">${next}</div>`;
-    /* everyone who has made an event with us: picture, their link, and the events (one card per name) */
-    const cr=new Map();for(const e of [...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date)))for(const w of e.with||[]){if(!w||!w.name||ps.some(p=>p.name===w.name))continue;  /* season partners already have their own tiles above */
-      const c=cr.get(w.name)||{...w,evs:[]};c.logo=c.logo||w.logo;c.url=c.url||w.url;c.evs.push(e);cr.set(w.name,c)}
-    const host=u=>{try{const h=new URL(u).hostname;return /instagram\.com$/.test(h)?'인스타그램':/primevideo\.com$/.test(h)?'프라임 비디오':h.replace(/^www\./,'')}catch(er){return ''}};
-    if(cr.size){$('#credits').hidden=false;$('#creditList').className='pcrs';
-      /* 6 cards a page (two rows of three), with page buttons once there are more */
-      const CPER=6,all=[...cr.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')),pages=Math.ceil(all.length/CPER),cp=$('#cpager');let cpg=1;
-      const cpaint=scroll=>{
-        $('#creditList').innerHTML=all.slice((cpg-1)*CPER,cpg*CPER).map(crCard).join('');
-        if(cp){const nums=[];for(let i=1;i<=pages;i++)nums.push(`<button type="button" data-p="${i}"${i===cpg?' aria-current="page"':''} aria-label="${i}페이지">${i}</button>`);
-          cp.innerHTML=pages>1?`<button type="button" data-p="${cpg-1}" ${cpg>1?'':'disabled'} aria-label="이전 페이지">‹</button>${nums.join('')}<button type="button" data-p="${cpg+1}" ${cpg<pages?'':'disabled'} aria-label="다음 페이지">›</button>`:'';cp.hidden=pages<2}
-        if(scroll){const y=$('#credits').getBoundingClientRect().top+scrollY-70;scrollTo({top:y,behavior:reduce?'auto':'smooth'})}
-      };
-      if(cp)cp.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;cpg=+b.dataset.p;cpaint(true)});
-      cpaint(false)}
-    function crCard(c){return `<article class="pcr">${c.url?`<a class="ph" href="${url(c.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">`:'<div class="ph">'}${c.logo?`<img src="${pic(c.logo)}" alt="${esc(c.name)}" loading="lazy"${c.fit==='contain'?' class="ct"':''} onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.alt}))">`:`<b>${esc(c.name)}</b>`}${c.url?'</a>':'</div>'}
-        <div class="in"><h3>${esc(c.name)}</h3>${c.url?`<a class="more" href="${url(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))} ↗</a>`:''}</div></article>`}
+    /* the closer the tie, the bigger the tile: sponsors large, 협력 업체 and past places small, fan pages as little round pictures */
+    const pic1=(p,fit)=>p.logo?`<img src="${pic(p.logo)}" alt="" loading="lazy"${fit==='contain'?' class="ct"':''} onload="if(this.naturalWidth/this.naturalHeight<1.3)this.classList.add('sq')" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.closest('[data-n]').dataset.n}))">`:`<b>${esc(p.name.slice(0,2))}</b>`;
+    const link=(p,cls,key,inner)=>{const a=`class="${cls}"${key} data-n="${esc(p.name.slice(0,2))}"`;return p.url?`<a ${a} href="${url(p.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div ${a}>${inner}</div>`};
+    const mini=(p,key,sub)=>link(p,'pmini',key,`<span class="pl">${pic1(p,p.fit)}</span><b>${esc(p.name)}</b>${sub?`<small>${esc(sub)}</small>`:''}`);
+    const groups=TIERS.map(([k,name])=>[k,name,ps.filter(p=>tierOf(p)===k)]).filter(g=>g[2].length),big=groups.filter(g=>g[0]!=='supplier').length;
+    $('#tiers').innerHTML=(big?'':`<div class="ptg"><div class="ptiles">${next}</div></div>`)+groups.map(([k,name,l],i)=>`<div class="ptg"><h3>${name}</h3>${k==='supplier'?`<div class="pminis">${l.map(p=>mini(p,ed('partner',p),p.perk&&`멤버 혜택 · ${p.perk}`)).join('')}</div>`:`<div class="ptiles">${l.map(tile).join('')}${i===big-1?next:''}</div>`}</div>`).join('');
+    /* long lists start short, with one button for the rest */
+    const some=(box,more,list,n)=>{const el=$(box),b=$(more);el.innerHTML=list.slice(0,n).join('');b.hidden=list.length<=n;b.textContent=`모두 보기 (${list.length})`;b.onclick=()=>{el.innerHTML=list.join('');b.hidden=true}};
+    const fans=allPartners().filter(p=>p.tier==='fan');
+    if(fans.length){$('#fans').hidden=false;some('#fanList','#fanMore',fans.map(p=>link(p,'pfan',ed('partner',p),`<span class="pl">${pic1(p)}</span><span class="pn"><b>${esc(p.name)}</b>${p.note?`<small>${esc(p.note)}</small>`:''}</span>`)),12)}
+    /* everyone else who has made an event with us, newest first, plus the ones added by hand (구분: 함께한 곳). Nobody appears twice on this page. */
+    const past=new Map(allPartners().filter(p=>p.tier==='past').map(p=>[p.name,p])),taken=new Set([...ps,...fans].map(p=>p.name)),cr=new Map();
+    for(const e of [...(C.events||[])].sort((a,b)=>b.date.localeCompare(a.date)))for(const w of e.with||[])if(w&&w.name&&!taken.has(w.name)&&!cr.has(w.name))cr.set(w.name,past.get(w.name)||w);
+    for(const [n,p] of past)if(!taken.has(n)&&!cr.has(n))cr.set(n,p);
+    const cl=[...cr.values()].filter(p=>!p.off);
+    if(cl.length){$('#credits').hidden=false;some('#creditList','#creditMore',cl.map(p=>mini(p,ed('partner',p)||(C.live?` data-ed="place=${esc(encodeURIComponent(p.name))}"`:''),p.note)),12)}
   },
   /* contact: saved in Supabase (admin › 문의), answered by mail from contact@musc.kr */
   contact(){
@@ -456,7 +453,7 @@ const newsP=page==='news'?newsRows():page==='home'?newsRows('&limit=3'):page==='
   return ids.length?newsRows(`&id=in.(${ids.map(id=>encodeURIComponent(`"${id}"`)).join(',')})`):Promise.reject()}):Promise.reject();
 Promise.allSettled([clubP,needsEspn?get('data/espn.json'):Promise.reject(),newsP,itemsP]).then(([c,e,n,it])=>{
   if(c.status==='fulfilled')C=c.value;
-  if(it.status==='fulfilled'&&it.value.length){C.events=ofKind(it.value,'event');C.interviews=ofKind(it.value,'interview');C.partners=ofKind(it.value,'partner');
+  if(it.status==='fulfilled'&&it.value.length){C.events=ofKind(it.value,'event');C.interviews=ofKind(it.value,'interview');C.partners=ofKind(it.value,'partner');C.live=true;
     /* a partner's newest logo and link also show under the events they joined */
     const pm=new Map(C.partners.map(p=>[p.name,p]));for(const e of C.events)if(e.with)e.with=e.with.map(w=>pm.has(w.name)?{...w,logo:pm.get(w.name).logo||w.logo,url:pm.get(w.name).url||w.url}:w)}
   /* news order and visibility come from the admin page; club.json is the fallback */

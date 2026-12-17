@@ -341,3 +341,7 @@
 #tvb .tfilm+.lb{margin-top:6px}
 .tbody:has(#tv:not([hidden])) #tcv{height:min(36vh,340px)}
 #tvfL{justify-self:center;width:auto;display:inline-flex;cursor:pointer}#tvfL[hidden]{display:none}
+/* v35: partner kinds */
+.pth{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:44px 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}#g-partner .pth:first-child{margin-top:0}
+#g-partner .pth .h2s{margin:0}.pth .sub{font-size:14px;margin-top:4px}.pth .btn{width:auto;flex:none}#sbody [data-for][hidden]{display:none}
+@media(min-width:1001px){#g-partner .ngrid.tight{grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 12px}.ngrid.tight .ops{padding:8px;gap:6px}.ngrid.tight .ops button{padding:5px 6px}}.ngrid.tight .noimg{font-size:15px}

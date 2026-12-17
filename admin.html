@@ -10,8 +10,8 @@
 <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=26">
-<link rel="stylesheet" href="/assets/admin.css?v=24">
+<link rel="stylesheet" href="/assets/site.css?v=27">
+<link rel="stylesheet" href="/assets/admin.css?v=25">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
@@ -53,7 +53,7 @@
       <button type="button" data-go="news"><b>인스타 소식 꾸미기</b><small>썸네일 바꾸기 · 공지로 올리기</small></button>
       <button type="button" data-go="events"><b>행사</b><small>포스터 · 날짜 · 함께한 곳</small></button>
       <button type="button" data-go="interviews"><b>인터뷰</b><small>썸네일 · 소개 · 새 영상</small></button>
-      <button type="button" data-go="partners"><b>파트너</b><small>로고 · 링크 · 혜택 · 순서</small></button>
+      <button type="button" data-go="partners"><b>파트너</b><small>파트너 · 팬페이지 · 함께한 곳</small></button>
     </div>
     <h2 class="h2s" style="margin-top:44px">최근 인스타 게시물</h2>
     <p class="sub pqh">게시물을 누르면 썸네일, 공지, 행사 만들기를 바로 할 수 있어요.</p>
@@ -80,7 +80,7 @@
   </section>
 
   <section class="view" id="v-partners" hidden>
-    <div class="vh"><div><h1>파트너</h1><p class="sub">구분마다 칸이 나뉘어 파트너 페이지에 보여요. 구분은 「고치기」에서, 순서는 ↑ ↓ 로 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/partners" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-partner">새 파트너</button></div></div>
+    <div class="vh"><div><h1>파트너</h1><p class="sub">칸마다 「더하기」로 넣고, 다른 칸으로 옮기려면 「고치기」에서 구분을 바꿔요. 순서는 ↑ ↓ 로 바꿔요.</p></div><div class="acts"><a class="btn sec2 sm" href="/partners" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button class="btn" type="button" id="n-partner">새로 더하기</button></div></div>
     <div id="g-partner" aria-live="polite"></div>
   </section>
 
@@ -254,6 +254,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/assets/vendor/supabase-2.120.0.min.js"></script>
-<script src="/assets/admin.js?v=34"></script>
+<script src="/assets/admin.js?v=35"></script>
 </body>
 </html>
