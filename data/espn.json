@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T17:02+00:00",
+ "updated": "2026-12-20T21:01+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -11,14 +11,14 @@
     "name": "Arsenal",
     "ko": "아스널",
     "abbr": "ARS",
-    "p": 15,
-    "w": 10,
+    "p": 16,
+    "w": 11,
     "d": 4,
     "l": 1,
-    "gf": 25,
-    "ga": 12,
-    "gd": 13,
-    "pts": 34,
+    "gf": 28,
+    "ga": 14,
+    "gd": 14,
+    "pts": 37,
     "zone": "Champions League",
     "zoneColor": "#81D6AC"
    },
@@ -334,13 +334,13 @@
     "name": "Manchester United",
     "ko": "맨체스터 유나이티드",
     "abbr": "MUN",
-    "p": 15,
+    "p": 16,
     "w": 2,
     "d": 5,
-    "l": 8,
-    "gf": 19,
-    "ga": 32,
-    "gd": -13,
+    "l": 9,
+    "gf": 21,
+    "ga": 35,
+    "gd": -14,
     "pts": 11,
     "zone": "Relegation",
     "zoneColor": "#FF7F84"
@@ -734,11 +734,10 @@
    "comp": "프리미어리그",
    "round": "",
    "neutral": false,
-   "gf": null,
-   "ga": null,
-   "res": null,
-   "done": false,
-   "last5": "LDDLW"
+   "gf": 2,
+   "ga": 3,
+   "res": "L",
+   "done": true
   },
   {
    "id": "401879195",
@@ -990,7 +989,7 @@
    "ga": null,
    "res": null,
    "done": false,
-   "last5": "LDDLW"
+   "last5": "DDLWL"
   },
   {
    "id": "401879122",
