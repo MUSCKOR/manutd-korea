@@ -1047,3 +1047,7 @@ a.vs-line i{margin-left:auto;font-style:normal;font-size:14px;font-weight:600;co
 .rec span{display:grid;gap:3px;font-size:15px;font-weight:700;min-width:0}
 .rec span small{font-size:12.5px;font-weight:500;color:var(--mute)}
 .rec b{flex:none;font-size:20px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+/* v35: membership form, player list */
+.cform select{width:100%;font:16px/1.5 var(--tx);color:var(--ink);background:var(--tile);border:1.5px solid transparent;border-radius:6px;padding:14px 16px;appearance:auto;transition:border-color .2s,background .2s}
+.cform select:focus{outline:0;border-color:var(--ink);background:var(--bg)}
+.cform select:disabled{opacity:1;color:var(--mute)}

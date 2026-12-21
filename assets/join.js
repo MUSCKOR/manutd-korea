@@ -31,6 +31,20 @@ const I={
 let INFO={},MY={apps:[]},USER=null;
 let PROOF_UP=null;  /* {file,path}: 증빙은 올라갔는데 신청서가 실패했을 때, 다시 보낼 땐 그 파일을 그대로 써요 */
 
+/* 응원 선수 명단은 UNITED 운영 앱 「설정 › 응원 선수 명단」 한 곳에서만 고쳐요. 여기엔 적어 두지 않아요.
+   못 받으면(느림 · 오류 · JSON 아님) null: 신청서는 직접 적는 칸으로 바뀌어요. */
+const SQUAD_URL='https://script.google.com/macros/s/AKfycbz3JVUXkMdY5EzZX6WJ2Spi3DbJwO8EmpYUvwDtk2OZrxqdCjWuDGp3buAinwcyZnE/exec?api=squad';
+let squadP=null;
+const loadSquad=()=>squadP||(squadP=(async()=>{
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);
+  try{const j=await(await fetch(SQUAD_URL,{signal:c.signal})).json(),seen=new Set();
+    const list=(j&&j.ok===true&&Array.isArray(j.players)?j.players:[]).map(p=>({no:+(p&&p.no)||0,name:String(p&&p.name||'').trim()}))
+      .filter(p=>p.name&&p.name.length<=30&&!seen.has(p.name)&&seen.add(p.name));   /* DB takes up to 30 letters */
+    if(!list.length)throw new Error('empty squad');
+    return {season:String(j.season||''),list}}
+  catch(er){console.warn('squad',er);squadP=null;return null}
+  finally{clearTimeout(t)}})());
+
 const signIn=provider=>sb.auth.signInWithOAuth({provider,options:{redirectTo:location.origin+'/join',...(provider==='google'?{queryParams:{prompt:'select_account'}}:{})}});
 const logout=async()=>{await sb.auth.signOut();location.replace('/join')};
 const who=()=>{const m=USER&&USER.user_metadata||{};return esc(USER&&(USER.email||m.name||m.full_name||m.nickname)||'로그인한 계정')};
@@ -148,7 +162,7 @@ function form(){
         <label>생년월일<input name="birth" type="date" min="1920-01-01" max="${max}" required></label>
         <label>휴대전화 번호<small>급한 연락이 필요할 때만 써요.</small><input name="phone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-1234-5678" required></label>
       </div>
-      <label>가장 응원하는 선수<small>26/27 시즌 스쿼드에서 한 명을 골라 주세요. 멤버십 카드에 들어가요.</small><input name="player" maxlength="30" autocomplete="off" placeholder="예) 브루노 페르난데스" value="${v('player')}" required></label>
+      <label id="plBox">가장 응원하는 선수<small>한 명을 골라 주세요. 멤버십 카드에 들어가요.</small><select name="player" disabled><option value="">선수 명단을 불러오는 중…</option></select></label>
     </fieldset>
 
     <fieldset class="jfs"><legend>카드 받는 방법</legend>
@@ -188,7 +202,11 @@ function form(){
     <div class="jsum" id="jsum"></div>
     ${pastList()}
   </aside></div>`;
-  const f=$('#jf'),m=$('#jm');let proof=null;
+  const f=$('#jf'),m=$('#jm'),plBox=$('#plBox');let proof=null;
+  /* only this one field is redrawn, so what was typed elsewhere stays */
+  loadSquad().then(q=>{const was=String(last&&last.player||'').trim();
+    plBox.innerHTML=q?`가장 응원하는 선수<small>${q.season?`${esc(q.season)} 시즌 `:''}스쿼드에서 한 명을 골라 주세요. 멤버십 카드에 들어가요.</small><select name="player" required><option value="">선수를 골라 주세요</option>${q.list.map(p=>`<option value="${esc(p.name)}"${p.name===was.toUpperCase()||p.name===was?' selected':''}>${p.no?`${p.no}&nbsp; `:''}${esc(p.name)}</option>`).join('')}</select>`
+      :`가장 응원하는 선수<small>한 명을 영문 이름으로 적어 주세요. 멤버십 카드에 들어가요.</small><input name="player" maxlength="30" autocomplete="off" spellcheck="false" placeholder="예) BRUNO FERNANDES" value="${v('player')}" required>`});
   $('#lo').addEventListener('click',logout);
   const sum=()=>{const off=f.elements.kind.value==='official',post=f.elements.receive.value==='post';
     const base=+(off?INFO.fee_red:INFO.fee_black)||0,pf=post?+INFO.post_fee||0:0;
@@ -214,7 +232,8 @@ function form(){
     if(!/^[A-Z][A-Z .'-]{1,49}$/.test(el.name_en.value.trim().replace(/\s+/g,' ')))return say('영문 이름은 여권과 같이 영문으로 적어 주세요.',el.name_en);
     if(!el.birth.value)return say('생년월일을 골라 주세요.',el.birth);
     if(!/^01[016789]\d{7,8}$/.test(el.phone.value.replace(/\D/g,'')))return say('휴대전화 번호를 확인해 주세요.',el.phone);
-    if(!el.player.value.trim())return say('가장 응원하는 선수를 적어 주세요.',el.player);
+    if(el.player.disabled)return say('선수 명단을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.',plBox);
+    if(!el.player.value.trim())return say(`가장 응원하는 선수를 ${el.player.tagName==='SELECT'?'골라':'적어'} 주세요.`,el.player);
     if(post&&!/^\d{5}$/.test(el.zip.value.trim()))return say('우편번호 5자리를 넣어 주세요.',el.zip);
     if(post&&el.address.value.trim().length<6)return say('주소를 동 · 호수까지 적어 주세요.',el.address);
     if(off&&!el.official_no.value.trim())return say('구단 공식 멤버십 번호를 적어 주세요.',el.official_no);
@@ -273,7 +292,7 @@ function findAddr(){
 /* ---------- start ---------- */
 async function boot(){
   if(!app.innerHTML.trim()||app.querySelector('.bskel'))app.innerHTML='<div class="bskel tall"></div>';
-  const [{data:{session}},info]=await Promise.all([sb.auth.getSession(),sb.rpc('membership_info')]);
+  const [{data:{session}},info]=await Promise.all([sb.auth.getSession().then(r=>{if(r.data.session)loadSquad();return r}),sb.rpc('membership_info')]);
   INFO=info.data||{};USER=session&&session.user;
   if(info.error)console.warn(info.error);
   dispatchEvent(new CustomEvent('musc:me',{detail:{}}));   /* the account button at the top reads the fresh login */
