@@ -94,7 +94,7 @@ function gateNick(){
   app.innerHTML=step(1,'게시판에서 쓸 별명을 정해 주세요',`
     <form class="cform bform" id="nf" novalidate>
       <label><span class="row2">별명<small id="nc">0 / 8</small></span><input name="n" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="예) 레드데빌07"></label>
-      <p class="sub">4~8자 · 한글, 영문, 숫자 · 한 번 정하면 30일 동안 바꿀 수 없어요.</p>
+      <p class="sub">4~8자 · 한글, 영문, 숫자 · 정한 뒤에도 30일에 2번까지 바꿀 수 있어요.</p>
       <p class="cmsg err" id="nm" hidden role="alert"></p>
       <div class="row2"><button class="btn" type="submit">이 별명으로 할게요</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div>
     </form>`);
@@ -512,8 +512,6 @@ async function editor(id,board){
 /* ---------- me ---------- */
 async function mePage(){
   const my=NAV;
-  const next=ME.nickname_at?new Date(new Date(ME.nickname_at).getTime()+30*864e5):null;
-  const canNick=ME.staff||!next||next<=new Date();
   const tier=ME.badge==='STAFF'?'운영진':ME.tier?`${ME.tier}${ME.badge==='EXPIRED'?' (만료)':''}`:'-';
   const banned=banUntil(ME.banned_until)>Date.now(),avx=ME.avatar?'<button class="btn sec2 sm" type="button" id="avx">사진 지우기</button>':'';
   app.innerHTML=`${banners()}<div class="bme-g">
@@ -526,10 +524,10 @@ async function mePage(){
       </div></div>
       <dl class="bdl">${ME.member_name?`<dt>이름</dt><dd>${esc(ME.member_name)}</dd>`:''}<dt>등급</dt><dd>${esc(tier)}</dd><dt>유효 기간</dt><dd>${ME.tier_until?esc(String(ME.tier_until).replaceAll('-','.'))+'까지':'-'}</dd><dt>멤버십 번호</dt><dd>${esc(ME.member_no||'-')}</dd>${ME.warnings?`<dt>경고</dt><dd>${ME.warnings}회</dd>`:''}</dl>
       <form class="cform bform" id="nf2" novalidate>
-        <label><span class="row2">별명 바꾸기<small id="nc2">${ME.nickname.length} / 8</small></span><input name="n" maxlength="8" value="${esc(ME.nickname)}" autocomplete="off" ${canNick?'':'disabled'}></label>
-        <p class="sub">${canNick?'4~8자 · 한글, 영문, 숫자 · 바꾸면 30일 동안 다시 바꿀 수 없어요.':`${day(next)}부터 다시 바꿀 수 있어요.`}</p>
+        <label><span class="row2">별명 바꾸기<small id="nc2">${ME.nickname.length} / 8</small></span><input name="n" maxlength="8" value="${esc(ME.nickname)}" autocomplete="off"></label>
+        <p class="sub" id="nq">4~8자 · 한글, 영문, 숫자</p>
         <p class="cmsg err" id="nm2" hidden role="alert"></p>
-        <div class="row2"><button class="btn sm" type="submit" ${canNick?'':'disabled'}>별명 저장</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div>
+        <div class="row2"><button class="btn sm" type="submit">별명 저장</button><button class="btn sec2 sm" type="button" id="lo">로그아웃</button></div>
       </form>
       <p class="sub bout">탈퇴는 회원 앱 <a href="https://united.musc.kr" target="_blank" rel="noopener">UNITED</a> › 내 정보에서 할 수 있어요.</p>
     </section>
@@ -540,8 +538,13 @@ async function mePage(){
   const f=$('#nf2');
   f.n.addEventListener('input',()=>{$('#nc2').textContent=`${f.n.value.length} / 8`;$('#nm2').hidden=true});
   nickLive(f.n,$('#nm2'),ME.nickname);
+  /* 30일에 2번: 남은 횟수는 서버가 세요. 못 받아 오면 횟수 안내만 빠지고, 저장할 때 서버가 알려 줘요 */
+  let left=null;
+  sb.rpc('board_nick_quota').then(({data:k})=>{if(!k||k.left==null||!f.isConnected)return;left=k.left;
+    $('#nq').textContent=left?`4~8자 · 한글, 영문, 숫자 · 30일에 2번까지 바꿀 수 있어요 (${left}번 남음)`:`별명은 30일에 2번까지 바꿀 수 있어요. ${day(k.next)}부터 다시 바꿀 수 있어요.`;
+    if(!left)f.n.disabled=f.querySelector('[type=submit]').disabled=true});
   f.addEventListener('submit',async e=>{e.preventDefault();const n=f.n.value.trim();if(n===ME.nickname)return;
-    if(!await ask({title:`‘${n}’(으)로 바꿀까요?`,text:'바꾸면 30일 동안 다시 바꿀 수 없어요.',ok:'바꾸기'}))return;
+    if(!await ask({title:`‘${n}’(으)로 바꿀까요?`,text:left===2?'이번에 바꾸면 30일 안에 1번 더 바꿀 수 있어요.':left===1?'바꾸면 2번을 모두 써서, 당분간 다시 바꿀 수 없어요.':'별명은 30일에 2번까지 바꿀 수 있어요.',ok:'바꾸기'}))return;
     const b=f.querySelector('[type=submit]');busy(b,true);const {error}=await sb.rpc('board_set_nickname',{p_nick:n});busy(b,false);
     if(error){$('#nm2').className='cmsg err';$('#nm2').textContent=errText(error);$('#nm2').hidden=false;return}
     await loadMe();toast('별명을 바꿨어요.');mePage()});
