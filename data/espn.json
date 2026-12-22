@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T21:01+00:00",
+ "updated": "2026-12-22T01:12+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -109,6 +109,23 @@
    },
    {
     "rank": 7,
+    "id": "362",
+    "name": "Aston Villa",
+    "ko": "애스턴 빌라",
+    "abbr": "AVL",
+    "p": 16,
+    "w": 6,
+    "d": 7,
+    "l": 3,
+    "gf": 29,
+    "ga": 23,
+    "gd": 6,
+    "pts": 25,
+    "zone": "",
+    "zoneColor": ""
+   },
+   {
+    "rank": 8,
     "id": "361",
     "name": "Newcastle United",
     "ko": "뉴캐슬",
@@ -125,7 +142,7 @@
     "zoneColor": ""
    },
    {
-    "rank": 8,
+    "rank": 9,
     "id": "306",
     "name": "Hull City",
     "ko": "헐 시티",
@@ -142,24 +159,24 @@
     "zoneColor": ""
    },
    {
-    "rank": 9,
+    "rank": 10,
     "id": "363",
     "name": "Chelsea",
     "ko": "첼시",
     "abbr": "CHE",
-    "p": 15,
+    "p": 16,
     "w": 7,
     "d": 2,
-    "l": 6,
+    "l": 7,
     "gf": 30,
-    "ga": 27,
-    "gd": 3,
+    "ga": 29,
+    "gd": 1,
     "pts": 23,
     "zone": "",
     "zoneColor": ""
    },
    {
-    "rank": 10,
+    "rank": 11,
     "id": "349",
     "name": "AFC Bournemouth",
     "ko": "본머스",
@@ -172,23 +189,6 @@
     "ga": 22,
     "gd": 0,
     "pts": 23,
-    "zone": "",
-    "zoneColor": ""
-   },
-   {
-    "rank": 11,
-    "id": "362",
-    "name": "Aston Villa",
-    "ko": "애스턴 빌라",
-    "abbr": "AVL",
-    "p": 15,
-    "w": 5,
-    "d": 7,
-    "l": 3,
-    "gf": 27,
-    "ga": 23,
-    "gd": 4,
-    "pts": 22,
     "zone": "",
     "zoneColor": ""
    },
