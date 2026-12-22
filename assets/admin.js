@@ -48,7 +48,7 @@ const fail=(msg,er)=>{console.error(er);toast(`${msg} ${why(er)}`,1)};
 const whyH=er=>esc(why(er));
 const log=(action,target,detail)=>sb.from('admin_log').insert({action,target:target||null,detail:detail||null}).then(({error})=>error&&console.warn(error));
 let NEWS=[],VOC=[],INQ=[],LOG=[],me=null,role=null;
-const EDIT_TABS=['home','news','events','interviews','partners','preview'],ADMIN_TABS=['inq','voc','apps','members','board','editors','log','links'];
+const EDIT_TABS=['home','news','events','interviews','partners','preview'],ADMIN_TABS=['inq','voc','apps','season','members','board','editors','log','links'];
 const tabsOf=()=>role==='admin'?[...EDIT_TABS,...ADMIN_TABS]:EDIT_TABS;
 let nf='전체',vf='새 의견',inf='새 문의';
 const KINDS=['일반','멤버십','행사','파트너십','미디어'];
@@ -70,7 +70,7 @@ async function start(){
   if(error){gate(`관리자 확인에 실패했어요. ${why(error)}`,{other:true});console.error(error);return}
   if(r!=='admin'&&r!=='editor'){gate(`${session.user.email} 계정은 운영진으로 등록되어 있지 않아요.`,{other:true});return}
   me=session.user;role=r;for(const a of document.querySelectorAll('#tabs a'))a.hidden=!tabsOf().includes(a.dataset.tab);$('#role').textContent=role==='admin'?'관리자':'편집자';$('#gate').hidden=true;$('#tabs').hidden=$('#who').hidden=false;$('#whoMail').textContent=me.email;$('#resetOrder').hidden=role!=='admin';
-  if(role==='admin'){drawLinks();await Promise.all([loadNews(),loadInq(),loadVoc(),loadRequests(),loadReports(),loadApps(),loadPhotos()])}else await loadNews();
+  if(role==='admin'){drawLinks();await Promise.all([loadNews(),loadInq(),loadVoc(),loadApps().then(loadRequests),loadReports(),loadPhotos()])}else await loadNews();
   await loadItems();
   route(true);  /* true: those lists were just loaded, don't load them twice */
 }
@@ -92,6 +92,7 @@ function route(first){
   if(tab==='voc'&&!first)loadVoc();
   if(tab==='members'){if(!first)loadRequests();loadMembers()}
   if(tab==='apps'&&!first)loadApps();
+  if(tab==='season')loadSeason();
   if(tab==='board'){if(!first)loadReports();loadWords()}
   if(!id||!(k==='place'?pastOf().some(p=>p.x.data.name===id):((k==='edit'||k==='post')?NEWS:ITEMS).some(x=>x.id===id)))clearBack();  /* nothing to edit here: don't jump back later */
   if(k==='new'||k==='notice'){history.replaceState(null,'','#news');openEditor(null,k==='notice')}
@@ -564,7 +565,8 @@ $('#vlist').addEventListener('click',async e=>{const b=e.target.closest('[data-o
 
 /* ---------- members (board) ---------- */
 const badge=b=>b?`<i class="bdg b-${String(b).toLowerCase()}">${b==='EXPIRED'?'만료':esc(b)}</i>`:'<span class="sub">-</span>';
-const SEASON_END='2027-05-31';
+/* default last day of a membership: what 신청 설정 says; before that is loaded, the next May 31 */
+const seasonEnd=()=>{if(CFG&&CFG.until)return CFG.until;const [y,m]=today().split('-').map(Number);return `${m>5?y+1:y}-05-31`};
 const TIERS=[['RED','RED · 구단 공식 회원'],['BLACK','BLACK · 서포터즈 멤버십'],['GOLD','GOLD · VIP']];  /* 등급은 셋. 게시판 관리 권한은 등급과 따로인 STAFF 체크 */
 const banText=m=>!m.banned_until||new Date(m.banned_until)<new Date()?'':/^infinity$/i.test(m.banned_until)||new Date(m.banned_until).getFullYear()>9000?'영구 정지':`${ftime(m.banned_until)}까지 정지`;
 let REQ=[],MEM=[],REP=[],WORDS=[];
@@ -574,8 +576,8 @@ async function loadRequests(){
   REQ=data;memDot();$('#reqCount').textContent=REQ.length?REQ.length+'건':'';
   $('#rlist').innerHTML=REQ.map(r=>`<article class="rq" data-id="${r.id}">
     <header><b>${esc(r.nickname||'(별명 없음)')}</b><span class="sub">${esc(r.provider==='kakao'?'카카오':r.provider==='google'?'구글':r.provider||'')}${r.email?' · '+esc(r.email):''}</span><time class="sub">${ftime(r.created_at)} 신청</time></header>
-    <dl>${r.name&&r.name!=='-'?`<dt>이름</dt><dd>${esc(r.name)}</dd>`:''}<dt>멤버십 번호</dt><dd>${/^\d{4}$/.test(r.member_no)?`XXXX-<b>${esc(r.member_no)}</b>-2026`:esc(r.member_no)}</dd><dt>생년월일</dt><dd>${esc(r.birth?fdate(r.birth):'-')}</dd></dl>${r.note?`<p class="sub">${esc(r.note)}</p>`:''}
-    <div class="rqa"><button type="button" class="btn sec2 sm" data-op="recheck">UNITED로 다시 확인</button><label>등급<select data-k="tier">${TIERS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label><label>유효 기간<input type="date" data-k="until" value="${SEASON_END}"></label>
+    <dl>${r.name&&r.name!=='-'?`<dt>이름</dt><dd>${esc(r.name)}</dd>`:''}<dt>멤버십 번호</dt><dd>${/^\d{4}$/.test(r.member_no)?`XXXX-<b>${esc(r.member_no)}</b>-XXXX`:esc(r.member_no)}</dd><dt>생년월일</dt><dd>${esc(r.birth?fdate(r.birth):'-')}</dd></dl>${r.note?`<p class="sub">${esc(r.note)}</p>`:''}
+    <div class="rqa"><button type="button" class="btn sec2 sm" data-op="recheck">UNITED로 다시 확인</button><label>등급<select data-k="tier">${TIERS.map(t=>`<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label><label>유효 기간<input type="date" data-k="until" value="${seasonEnd()}"></label>
       <span class="sp"></span><button type="button" class="btn sec2 sm" data-op="no">반려</button><button type="button" class="btn sm" data-op="ok">승인</button></div>
   </article>`).join('')||'<p class="empty">기다리는 신청이 없어요.</p>';
 }
@@ -694,7 +696,7 @@ $('#mbody').addEventListener('click',async e=>{
     b.setAttribute('aria-expanded','true');
     tr.insertAdjacentHTML('afterend',`<tr class="mx"><td colspan="7"><div class="mxg">
       <div><h4>등급 · STAFF</h4><div class="mxf"><label>등급<select data-k="tier"><option value="">없음 (멤버 해제)</option>${TIERS.map(t=>`<option value="${t[0]}" ${m.tier===t[0]?'selected':''}>${t[1]}</option>`).join('')}</select></label>
-        <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||SEASON_END)}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF (게시판 관리)</label></div>
+        <label>유효 기간<input type="date" data-k="until" value="${esc(m.tier_until||seasonEnd())}"></label><label class="chk"><input type="checkbox" data-k="staff" ${m.is_staff?'checked':''}> STAFF (게시판 관리)</label></div>
         <h4>제재</h4><div class="mxf"><button type="button" class="mbtn" data-op="warn">경고</button><select data-k="days"><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="0">영구</option></select><button type="button" class="mbtn red" data-op="ban">정지</button>${banText(m)?'<button type="button" class="mbtn" data-op="unban">정지 풀기</button>':''}</div>
         ${m.ban_reason&&banText(m)?`<p class="sub">정지 사유: ${esc(m.ban_reason)}</p>`:''}
         <h4>프로필</h4><div class="mxf"><label>이름<input data-k="mname" maxlength="20" value="${esc(m.member_name||'')}" placeholder="${esc(m.login_name?`비우면 ${prov(m)} 이름: ${m.login_name}`:'멤버십 이름')}" autocomplete="off"></label></div>
@@ -803,7 +805,7 @@ async function loadApps(){
   drawCfg();drawApps();
 }
 function drawCfg(){
-  const c=CFG||{};const ready=c.open&&c.account&&+c.fee_black>0;
+  const c=CFG||{};const ready=c.open&&c.account&&+c.fee_black>0;drawSeasonTop();
   $('#cfgbar').innerHTML=`<div class="cfgb${ready?' on':''}"><b>${ready?'신청 받는 중':'신청 닫힘'}</b>
     <span>${esc(c.season||'-')} 시즌 · ${c.until?fdate(c.until)+'까지':'기간 미정'}</span>
     <span>BLACK ${won(c.fee_black)} · RED ${won(c.fee_red)}${+c.post_fee?` · 우편 +${won(c.post_fee)}`:''}</span>
@@ -881,9 +883,10 @@ $('#appCsv').addEventListener('click',()=>{const list=shownApps();if(!list.lengt
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`멤버십신청_${today()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   log('멤버십 신청 내려받기',null,{count:list.length})});
 const cfgd=$('#cfgd'),cfgf=$('#cfgf');
-$('#appCfg').addEventListener('click',()=>{const c=CFG||{};const el=cfgf.elements;
+const openCfg=()=>{const c=CFG||{};const el=cfgf.elements;
   el.open.checked=!!c.open;for(const k of ['season','until','fee_red','fee_black','post_fee','bank','account','holder'])el[k].value=c[k]??'';
-  $('#cfgs').textContent='';cfgd.showModal()});
+  $('#cfgs').textContent='';cfgd.showModal()};
+$('#appCfg').addEventListener('click',openCfg);
 cfgd.addEventListener('click',e=>{if(e.target.closest('[data-close]'))cfgd.close()});
 /* money fields accept '22,000', '22000원', '22 000': only the digits count. '2만 2천' is refused rather than read as 22 */
 const money=s=>{s=String(s??'').trim();if(!s)return 0;if(/[만천억]/.test(s))return NaN;const d=s.replace(/[^\d]/g,'');return d?Math.min(+d,10000000):NaN};
@@ -891,7 +894,13 @@ const cfgMsg=m=>{$('#cfgs').textContent=m;if(m)toast(m,1)};
 cfgf.addEventListener('submit',async e=>{e.preventDefault();const el=cfgf.elements;
   const fr=money(el.fee_red.value),fb=money(el.fee_black.value),pf=money(el.post_fee.value);
   if([fr,fb,pf].some(Number.isNaN)){cfgMsg('회비는 숫자로만 적어 주세요. 예) 22000');return}
-  const v={...(CFG||{}),open:el.open.checked,season:el.season.value.trim()||'26/27',until:el.until.value||null,
+  /* 26/27 · 2026-27 · 2026–2027 all mean the same; the site writes the label from this, so it has to be right */
+  const sm=/^(?:20)?(\d\d)\s*[\/\-–~]\s*(?:20)?(\d\d)$/.exec(el.season.value.trim());
+  if(!sm||(+sm[1]+1)%100!==+sm[2]){cfgMsg('시즌은 27/28처럼 적어 주세요.');return}
+  const season=`${sm[1]}/${sm[2]}`,old=CFG||{};
+  if(old.season&&old.season!==season){if((el.until.value||null)===(old.until||null)){cfgMsg('시즌을 바꾸면 멤버십 유효 기간(마지막 날)도 새 시즌에 맞게 바꿔 주세요.');return}
+    if(!confirm(`시즌을 ${old.season}에서 ${season} 시즌으로 바꿀까요? 홈페이지의 시즌 글자가 모두 바뀌고, 지난 시즌에 신청한 분도 새로 신청할 수 있게 돼요. 회비도 확인해 주세요.`))return}
+  const v={...(CFG||{}),open:el.open.checked,season,until:el.until.value||null,
     fee_red:fr,fee_black:fb,post_fee:pf,
     bank:el.bank.value.trim(),account:el.account.value.trim(),holder:el.holder.value.trim()};
   if(v.open&&(!v.account||!v.bank||!v.holder||!v.fee_black)){cfgMsg('신청을 열려면 BLACK 회비와 은행 · 계좌 · 예금주를 채워 주세요.');return}
@@ -903,6 +912,92 @@ cfgf.addEventListener('submit',async e=>{e.preventDefault();const el=cfgf.elemen
   $('#cfgs').textContent='';
   log('멤버십 신청 설정',null,{open:v.open,season:v.season,fee_red:v.fee_red,fee_black:v.fee_black,post_fee:v.post_fee});
   CFG=v;drawCfg();cfgd.close();toast(v.open?'저장했어요. 홈페이지 신청서가 열렸어요.':'저장했어요.')});
+/* ---------- 시즌 · 혜택 (site_settings 'site'): what changes with the season on 홈 and 멤버십 ----------
+   Saved: {t:{key:text}, m:{key:{src,poster}}, perks:[{i,t,d}], story:false}. Only what differs from the page is kept.
+   The page's own texts and pictures are read from the page, so they are written in one place only. */
+const SE_TX=[['멤버십 첫 화면',[['m.lead','소개 글',240,3]]],['카드 소개',[['m.cardh','제목',60,2],['m.card','설명',400,4]]],
+  ['카드 디자인 이야기',[['m.sth','제목',60,1],['m.st','설명',300,3],['m.morphc','영상 아래 한 줄',80,1],['m.g1t','첫째 이름',30,1],['m.g1','첫째 뜻',100,2],['m.g2t','둘째 이름',30,1],['m.g2','둘째 뜻',100,2],['m.g3t','셋째 이름',30,1],['m.g3','셋째 뜻',100,2]]],
+  ['등급 설명',[['m.black','BLACK',400,4],['m.red','RED',400,4]]],['멤버 혜택 제목 아래',[['m.perkh','한 줄',80,1]]],['홈 첫 화면',[['h.h1','큰 제목',60,2],['h.lead','소개 글',240,3]]]];
+const SE_MD=[['m.cover','멤버십 첫 화면 사진','세로 사진. 넘치는 부분은 잘려요','900/1033'],['m.front','카드 앞면','배경이 투명한 PNG도 돼요','600/835'],['m.symbol','디자인 이야기 그림','','720/685'],['m.morph','디자인 이야기 영상','정사각형 영상','1','v'],['m.film','멤버십 필름','세로 영상','398/720','v'],['h.cover','홈 첫 화면 영상','정사각형 영상','1','v']];
+const SE_VMAX=30*1024*1024;
+let SE=null;  /* {val: saved, def: the page's own, t, m, perks, story: what is on screen, dirty, busy} */
+const seW=()=>{const m=/^(\d\d)\/(\d\d)$/.exec((CFG||{}).season||'');return m?{s:m[0],l:`20${m[1]}–${m[2]}`}:{s:'26/27',l:'2026–27'}};
+const seOut=t=>{const w=seW();return String(t||'').replaceAll('{l}',w.l).replaceAll('{s}',w.s)};
+const seIn=t=>{const w=seW();return String(t||'').replaceAll(w.l,'{l}').replaceAll(w.l.replace('–','-'),'{l}').replaceAll(w.s,'{s}')};
+async function seDefaults(){
+  const r={t:{},m:{},perks:[]};
+  await Promise.all(['/membership.html','/index.html'].map(async u=>{const q=await fetch(u);if(!q.ok)throw new Error('홈페이지 글을 읽지 못했어요');const d=new DOMParser().parseFromString(await q.text(),'text/html');
+    for(const s of d.querySelectorAll('[data-s]'))if(s.dataset.s!=='y')s.textContent=`{${s.dataset.s}}`;
+    for(const e of d.querySelectorAll('[data-t]')){for(const b of e.querySelectorAll('br'))b.replaceWith('\n');r.t[e.dataset.t]=e.textContent.trim()}
+    for(const e of d.querySelectorAll('[data-m]')){const s=e.querySelector('source');r.m[e.dataset.m]=s?{src:s.getAttribute('src'),poster:e.getAttribute('poster')}:{src:e.getAttribute('src')}}
+    for(const e of d.querySelectorAll('#mperks .perk'))r.perks.push({i:e.querySelector('[data-i]').dataset.i,t:e.querySelector('h3').textContent.trim(),d:e.querySelector('p').textContent.trim()})}));
+  return r}
+const seStart=(val,def)=>{const c=x=>JSON.parse(JSON.stringify(x));SE={val,def,t:Object.fromEntries(Object.entries(def.t).map(([k,v])=>[k,(val.t||{})[k]||v])),m:c(val.m||{}),perks:c(val.perks&&val.perks.length?val.perks:def.perks),story:val.story!==false,dirty:false,busy:false}};
+async function loadSeason(){
+  drawSeasonTop();drawSeasonPk();if(SE&&(SE.dirty||SE.busy))return;
+  try{const [q,def]=await Promise.all([sb.from('site_settings').select('value').eq('key','site').maybeSingle(),SE?SE.def:seDefaults()]);if(q.error)throw q.error;
+    if(!q.data){$('#sef').hidden=true;$('#sePk').insertAdjacentHTML('afterend',$('#seNo')?'':'<p class="empty" id="seNo">3번부터는 Supabase에서 045 SQL을 한 번 실행하면 열려요.</p>');return}
+    $('#sef').hidden=false;$('#seNo')?.remove();if(SE&&(SE.dirty||SE.busy))return;seStart(q.data.value||{},def);drawSeason()}
+  catch(er){$('#sef').hidden=true;fail('시즌 내용을 불러오지 못했어요.',er)}
+}
+function drawSeasonTop(){const c=CFG||{},left=c.until?Math.round((new Date(c.until)-new Date(today()))/864e5):null;
+  $('#seTop').innerHTML=`<div class="cfgb${left!==null&&left>=0?' on':''}"><b>${esc(c.season||'-')} 시즌</b><span>${c.until?`${fdate(c.until)}까지`:'기간 미정'}</span><span>BLACK ${won(c.fee_black)} · RED ${won(c.fee_red)} · 우편 ${won(c.post_fee)}</span>${left!==null&&left<0?'<b class="redt">기간이 끝났어요. 새 시즌으로 바꿔 주세요</b>':left!==null&&left<=60?`<b class="redt">${left}일 남았어요</b>`:''}<button type="button" class="btn sm" id="seCfg">바꾸기</button></div>`}
+$('#seTop').addEventListener('click',e=>{if(e.target.closest('#seCfg'))openCfg()});
+function drawSeasonPk(){const l=['main','official','supplier'].flatMap(k=>ofK('partner').filter(x=>x.data.tier===k).sort(bySort));
+  $('#sePk').innerHTML=l.map(x=>`<div class="sepr${shown(x)?'':' off'}"><img src="${esc(imgOf(x.data.logo))}" alt=""><div><b>${esc(x.data.name)}</b><span${x.data.perk?'':' class="sub"'}>${x.data.perk?esc(x.data.perk):'혜택 없음'}</span></div><button type="button" class="btn sec2 sm" data-id="${esc(x.id)}">${x.data.perk?'고치기':'혜택 넣기'}</button></div>`).join('')||'<p class="empty">아직 파트너가 없어요. 「파트너」 탭에서 더해 주세요.</p>'}
+$('#sePk').addEventListener('click',e=>{const b=e.target.closest('[data-id]'),x=b&&ITEMS.find(i=>i.id===b.dataset.id);if(!x)return;openItem('partner',x);const el=sf.elements.perk;if(el){el.focus();el.scrollIntoView({block:'center'})}});
+const seDirty=on=>{SE.dirty=on;$('.sebar').classList.toggle('on',on);$('#seS').textContent=on?'저장하지 않은 내용이 있어요':'';$('#seSave').disabled=$('#seUndo').disabled=!on};
+function drawSeason(){drawSePerks();drawSeMd();$('#sef').elements.story.checked=SE.story;
+  $('#seTx').innerHTML=SE_TX.map(([g,l])=>`<details class="setx"><summary>${g}</summary><div>${l.map(([k,n,max,rows])=>`<label><span class="lb">${n}</span>${rows>1?`<textarea data-tx="${k}" maxlength="${max}" rows="${rows}">${esc(seOut(SE.t[k]))}</textarea>`:`<input data-tx="${k}" maxlength="${max}" value="${esc(seOut(SE.t[k]))}" autocomplete="off">`}</label>`).join('')}</div></details>`).join('');seDirty(false)}
+function drawSePerks(){$('#sePerks').innerHTML=SE.perks.map((p,i)=>`<fieldset data-i="${i}"><input data-pk="t" maxlength="30" value="${esc(seOut(p.t))}" placeholder="혜택 이름" aria-label="${i+1}번째 혜택 이름"><textarea data-pk="d" maxlength="160" rows="3" placeholder="설명" aria-label="${i+1}번째 혜택 설명">${esc(seOut(p.d))}</textarea><div class="acts2"><button type="button" class="btn sec2 sm" data-po="up" ${i?'':'disabled'} aria-label="앞으로">↑</button><button type="button" class="btn sec2 sm" data-po="down" ${i<SE.perks.length-1?'':'disabled'} aria-label="뒤로">↓</button><button type="button" class="btn sec2 sm danger" data-po="x" ${SE.perks.length>1?'':'disabled'}>빼기</button></div></fieldset>`).join('')+(SE.perks.length<8?'<button type="button" class="seadd" data-po="add">+ 혜택 칸 더하기</button>':'')}
+function drawSeMd(){$('#seMd').innerHTML=SE_MD.map(([k,n,hint,ar,v])=>{const c=SE.m[k],d=SE.def.m[k]||{},s=c||d,src=s.url||pic(s.src),po=s.purl||(s.poster?pic(s.poster):'');
+  return `<figure data-k="${k}"><div class="ph" style="aspect-ratio:${ar}">${v?`<video src="${esc(src)}"${po?` poster="${esc(po)}"`:''} preload="none" controls playsinline muted></video>`:`<img src="${esc(src)}" alt="">`}</div><figcaption><b>${n}</b>${hint?`<small class="sub">${hint}</small>`:''}<div class="acts2"><label class="btn sec2 sm">바꾸기<input type="file" accept="${v?'video/mp4,video/*':'image/*'}" hidden></label>${c?'<button type="button" class="btn sec2 sm" data-mo="x">처음 것으로</button>':''}</div></figcaption></figure>`}).join('')}
+/* a video must open here and be an MP4; its first frame becomes the still picture */
+async function seVideo(f){
+  if(f.size>SE_VMAX)throw new Error(`영상이 너무 커요 (${Math.round(f.size/1048576)}MB). 30MB까지 올릴 수 있어요.`);
+  const h=String.fromCharCode(...new Uint8Array(await f.slice(0,16).arrayBuffer()));if(h.slice(4,8)!=='ftyp'||h.slice(8,10)==='qt')throw new Error('MP4 영상만 올릴 수 있어요. 아이폰 영상(MOV)은 인스타나 편집 앱에서 MP4로 저장해 주세요.');
+  const url=URL.createObjectURL(f),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
+  const on=(n,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>no(new Error('이 영상을 열지 못했어요. MP4(H.264) 영상으로 올려 주세요.')),ms);v.addEventListener(n,()=>{clearTimeout(t);ok()},{once:true});v.addEventListener('error',()=>{clearTimeout(t);no(new Error('이 영상을 열지 못했어요. MP4(H.264) 영상으로 올려 주세요.'))},{once:true})});
+  try{const a=on('loadeddata',15000);v.src=url;v.load();await a;if(!v.videoWidth)throw new Error('이 영상을 열지 못했어요. MP4(H.264) 영상으로 올려 주세요.')}catch(er){URL.revokeObjectURL(url);throw er}
+  let still=null;try{const a=on('seeked',5000);v.currentTime=Math.min(.1,(v.duration||1)/2);await a;const s=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+    let b=await new Promise(r=>c.toBlob(r,'image/webp',.86));if(!b||b.type!=='image/webp')b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(b){still=new File([b],'still',{type:b.type});still.ready=true}}catch(er){console.warn(er)}
+  return {file:f,url,still,purl:still?URL.createObjectURL(still):''}}
+const sef=$('#sef');
+sef.addEventListener('input',e=>{const el=e.target;if(!SE||SE.busy)return;if(el.dataset.tx)SE.t[el.dataset.tx]=seIn(el.value.replace(/\r/g,''));else if(el.dataset.pk)SE.perks[+el.closest('[data-i]').dataset.i][el.dataset.pk]=seIn(el.value.replace(/\s*\n\s*/g,' '));else if(el.name==='story')SE.story=el.checked;else return;seDirty(true)});
+sef.addEventListener('change',async e=>{const el=e.target;if(el.type!=='file'||!SE||SE.busy)return;const f=el.files[0],k=el.closest('[data-k]').dataset.k,me=SE,v=(SE_MD.find(x=>x[0]===k)||[])[4];el.value='';if(!f)return;
+  try{let r;if(v){toast('영상을 확인하는 중…');r=await seVideo(f)}else{if(!await okImg(f))return;r={file:f,url:URL.createObjectURL(f)}}if(SE!==me||me.busy)return;SE.m[k]=r;drawSeMd();seDirty(true)}
+  catch(er){if(SE===me)seDirty(SE.dirty);toast(er.message,1)}});
+sef.addEventListener('click',e=>{let b;if(!SE||SE.busy)return;
+  if((b=e.target.closest('[data-po]'))){const o=b.dataset.po,l=SE.perks,i=o==='add'?l.length:+b.closest('[data-i]').dataset.i;if(o==='add')l.push({i:'star',t:'',d:''});else if(o==='x')l.splice(i,1);else{const j=i+(o==='up'?-1:1);[l[i],l[j]]=[l[j],l[i]]}drawSePerks();seDirty(true);if(o==='add')$(`#sePerks [data-i="${i}"] input`).focus()}
+  else if((b=e.target.closest('[data-mo]'))){delete SE.m[b.closest('[data-k]').dataset.k];drawSeMd();seDirty(true)}
+  else if(e.target.closest('#seUndo')&&confirm('저장하지 않은 내용을 모두 되돌릴까요?')){seStart(SE.val,SE.def);drawSeason()}});
+addEventListener('beforeunload',e=>{if(SE&&SE.dirty){e.preventDefault();e.returnValue=''}});
+sef.addEventListener('submit',async e=>{e.preventDefault();if(!SE||SE.busy||!SE.dirty)return;
+  const perks=SE.perks.map(p=>({i:p.i,t:p.t.trim(),d:p.d.trim()})).filter(p=>p.t||p.d),bad=perks.find(p=>!p.t||!p.d);
+  if(!perks.length||bad){toast('혜택 칸은 이름과 설명을 모두 적어 주세요. 안 쓰는 칸은 「빼기」를 눌러 주세요.',1);return}
+  SE.busy=true;const me=SE,ups=[],say=t=>$('#seS').textContent=t;$('#seSave').disabled=$('#seUndo').disabled=true;
+  try{
+    say('저장하는 중…');const m={};
+    for(const k in me.m){const c=me.m[k];if(!c.file){m[k]=c;continue}
+      say(`「${SE_MD.find(x=>x[0]===k)[1]}」 올리는 중…`);
+      if((SE_MD.find(x=>x[0]===k)||[])[4]){const path=`site/season-${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.mp4`,{error}=await sb.storage.from('news').upload(path,c.file,{contentType:'video/mp4',cacheControl:'31536000',upsert:false});if(error)throw error;
+        const src=sb.storage.from('news').getPublicUrl(path).data.publicUrl;ups.push(src);m[k]={src};if(c.still){m[k].poster=await putImg(c.still,1280,'season');ups.push(m[k].poster)}}
+      else{m[k]={src:await putImg(c.file,1600,'season')};ups.push(m[k].src)}}
+    say('저장하는 중…');
+    const t={};for(const k in me.t){const v=me.t[k].trim();if(v&&v!==me.def.t[k])t[k]=v}
+    const mine={t,m,perks:JSON.stringify(perks)===JSON.stringify(me.def.perks)?null:perks,story:me.story?null:false};
+    /* newest copy first: only what was changed here goes in, so two people saving do not undo each other */
+    const q=await sb.from('site_settings').select('value').eq('key','site').maybeSingle();if(q.error)throw q.error;if(!q.data)throw new Error('045 SQL을 먼저 실행해 주세요.');
+    const now=q.data.value||{},was=me.val,next={...now},same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+    for(const g of ['t','m']){const o={...(now[g]||{})};for(const k of new Set([...Object.keys(mine[g]),...Object.keys(was[g]||{})]))if(!same(mine[g][k],(was[g]||{})[k])){if(mine[g][k]===undefined)delete o[k];else o[k]=mine[g][k]}next[g]=o}
+    for(const g of ['perks','story'])if(!same(mine[g],was[g])){if(mine[g]===null)delete next[g];else next[g]=mine[g]}
+    const {data:sv,error}=await sb.from('site_settings').update({value:next,updated_at:new Date().toISOString()}).eq('key','site').select('value');if(error)throw error;if(!sv||!sv.length)throw new Error('permission denied');
+    const rest=JSON.stringify(next),gone=upUrls(now).filter(u=>!rest.includes(u)).map(storagePath).filter(Boolean);if(gone.length)sb.storage.from('news').remove(gone);
+    log('시즌 · 혜택 고침',null,{texts:Object.keys(next.t),media:Object.keys(next.m),perks:(next.perks||[]).length||undefined});
+    seStart(next,me.def);drawSeason();toast('저장했어요. 홈페이지에 바로 보여요.')
+  }catch(er){me.busy=false;const p=ups.map(storagePath).filter(Boolean);if(p.length)sb.storage.from('news').remove(p);seDirty(true);
+    if(/mime|not supported|exceeded|maximum/i.test(er.message||''))toast('영상을 올리지 못했어요. MP4이고 30MB보다 작은지 확인해 주세요.',1);else fail('저장하지 못했어요.',er)}
+});
 $('#syncUnited').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='UNITED와 맞추는 중…';
   const {data,error}=await sb.rpc('united_sync');b.disabled=false;b.textContent='UNITED 등급 지금 맞추기';
   if(error){fail('맞추지 못했어요.',error);return}
@@ -942,7 +1037,7 @@ async function loadItems(){
   const {data,error}=await sb.from('site_items').select('id,kind,data,visible,sort,created_at,updated_at');
   if(error){const t=/site_items|PGRST205|schema cache/.test((error.message||'')+(error.code||''))?'아직 준비가 안 됐어요. Supabase에서 036 SQL을 한 번 실행하면 여기가 채워져요.':`불러오지 못했어요. ${why(error)}`;
     for(const k in EK)$(`#g-${k}`).innerHTML=`<p class="empty">${esc(t)}</p>`;return}
-  ITEMS=data;drawItems();
+  ITEMS=data;drawItems();drawSeasonPk();
 }
 const icard=(x,img,tag,k,h,ops,fit)=>`<article class="nc it${shown(x)?'':' off'}" data-id="${esc(x.id)}"><div class="ph${fit?' sq':''}">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:'<span class="noimg">사진 없음</span>'}${tag?`<span class="src site">${esc(tag)}</span>`:''}${shown(x)?'':'<span class="hid">숨김</span>'}</div>
   <div class="meta"><span class="k">${esc(k)}</span><h3>${esc(h)}</h3></div><div class="ops">${ops||''}<button type="button" data-op="vis">${shown(x)?'숨기기':'보이기'}</button><button type="button" data-op="edit">고치기</button></div></article>`;

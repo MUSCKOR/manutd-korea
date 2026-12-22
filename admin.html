@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=34">
-<link rel="stylesheet" href="/assets/admin.css?v=29">
+<link rel="stylesheet" href="/assets/admin.css?v=30">
 </head>
 <body data-page="admin" class="adm">
 <header class="ahd">
@@ -26,6 +26,7 @@
     <a href="#inq" data-tab="inq">문의 <span class="dot" id="inqN" hidden></span></a>
     <a href="#voc" data-tab="voc">VOC <span class="dot" id="vocN" hidden></span></a>
     <a href="#apps" data-tab="apps">멤버십 신청 <span class="dot" id="appN" hidden></span></a>
+    <a href="#season" data-tab="season">시즌 · 혜택</a>
     <a href="#members" data-tab="members">회원 <span class="dot" id="memN" hidden></span></a>
     <a href="#board" data-tab="board">게시판 <span class="dot" id="repN" hidden></span></a>
     <a href="#editors" data-tab="editors">편집자</a>
@@ -114,6 +115,29 @@
     <div class="cfgbar" id="cfgbar"></div>
     <div class="vh" style="margin:20px 0 16px;align-items:center"><div class="chips" id="afilter" role="group" aria-label="보기"></div><input class="msearch" id="asearch" type="search" placeholder="이름 · 전화 · 이메일로 찾기"></div>
     <div class="alist" id="alist"></div>
+  </section>
+
+  <section class="view" id="v-season" hidden>
+    <div class="vh"><div><h1>시즌 · 혜택</h1><p class="sub">시즌이 바뀌면 달라지는 것을 여기서 모두 고쳐요. 고친 뒤 아래 「저장」을 누르면 홈페이지에 바로 보여요.</p></div><div class="acts"><a class="btn sec2 sm" href="/membership" target="_blank" rel="noopener">멤버십 페이지 보기 ↗</a></div></div>
+    <h2 class="h2s">1. 시즌 · 기간 · 회비</h2>
+    <div class="cfgbar" id="seTop"></div>
+    <p class="sub sen">시즌을 바꾸면 홈페이지에 적힌 「26/27」, 「2026–27」 같은 글자가 저절로 같이 바뀌어요.</p>
+    <h2 class="h2s">2. 파트너 할인 혜택</h2>
+    <p class="sub sen">멤버십 페이지와 파트너 페이지에 같이 보여요.</p>
+    <div class="sepk" id="sePk"></div>
+    <form id="sef" class="ef sef" novalidate>
+      <h2 class="h2s">3. 멤버 혜택 칸</h2>
+      <p class="sub sen">멤버십 페이지 「멤버 혜택」에 보이는 칸이에요.</p>
+      <div class="seperk" id="sePerks"></div>
+      <h2 class="h2s">4. 카드 그림 · 영상</h2>
+      <p class="sub sen">영상은 MP4, 30MB까지 올릴 수 있어요. 첫 장면 사진은 저절로 만들어요.</p>
+      <div class="semd" id="seMd"></div>
+      <label class="chk"><input type="checkbox" name="story"> 멤버십 페이지에 「카드 디자인 이야기」 보이기</label>
+      <h2 class="h2s">5. 소개 글</h2>
+      <p class="sub sen">비워 두면 처음 글로 돌아가요. 글에 적은 시즌은 시즌이 바뀔 때 저절로 따라가요.</p>
+      <div id="seTx"></div>
+      <div class="sebar"><span class="sub" id="seS" role="status"></span><button class="btn sec2" type="button" id="seUndo">되돌리기</button><button class="btn" type="submit" id="seSave">저장</button></div>
+    </form>
   </section>
 
   <section class="view" id="v-members" hidden>
@@ -267,7 +291,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="/assets/vendor/supabase-2.120.0.min.js"></script>
-<script src="/assets/admin.js?v=40"></script>
+<script src="/assets/admin.js?v=41"></script>
 <script src="/assets/preview.js?v=1"></script>
 </body>
 </html>

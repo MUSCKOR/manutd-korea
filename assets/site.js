@@ -27,6 +27,27 @@ const MAIL='contact@musc.kr';
 const VOC_FORM='https://forms.gle/Pq76ZCbuCasZ5rjf7';   /* used only if Supabase cannot be reached */
 /* Supabase: news, VOC and the admin login. The key is the public (publishable) one. */
 const SUPA={url:'https://eaauksaeshuuvdocxgpq.supabase.co',key:'sb_publishable_w5uA06IK2FC5WTh02mLCEw_crOIQSFr'};
+/* what changes with the season: the label (26/27), texts, pictures, videos and perks are edited on /admin › 시즌 · 혜택
+   and arrive with membership_info. What is written in the page itself is the fallback, so nothing breaks without them. */
+const STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/></svg>';
+const siteInfo=m=>{if(!m)return;
+  const all=s=>document.querySelectorAll(s),y=/^(\d\d)\/(\d\d)$/.exec(m.season||''),x=m.site||{},W=y?{s:y[0],l:`20${y[1]}–${y[2]}`,y:'20'+y[1]}:null;
+  const fill=v=>esc(v).replace(/\n/g,'<br>').replace(/\{([sl])\}/g,(a,k)=>`<span data-s="${k}"></span>`);
+  for(const el of all('[data-t]')){el._d??=el.innerHTML;const v=(x.t||{})[el.dataset.t],h=v?fill(v):el._d;if(el._h!==h){if(el._h||v)el.innerHTML=h;el._h=h}}
+  const mine=u=>typeof u==='string'&&u.startsWith(SUPA.url+'/storage/v1/object/public/news/')?u:'';
+  for(const el of all('[data-m]')){const c=(x.m||{})[el.dataset.m]||{},u=mine(c.src),img=el.tagName==='IMG';if(u===(el._u||''))continue;el._u=u;
+    const put=(k,v)=>v?el.setAttribute(k,v):el.removeAttribute(k);
+    if(img){el._d??=['srcset','src','alt'].map(k=>[k,el.getAttribute(k)]);const back=()=>{el.onerror=null;for(const [k,v] of el._d)put(k,v)};
+      if(u){put('srcset');el.onerror=back;el.src=u;el.alt=`${W?W.l+' ':''}${el.dataset.a||''}`}else back()}
+    else{const s=el.querySelector('source');el._d??=[el.getAttribute('poster'),s.getAttribute('src')];put('poster',u?mine(c.poster):el._d[0]);s.src=u||el._d[1];el.load();if(el.autoplay&&!reduce)el.play().catch(()=>{})}}
+  const pk=$('#mperks');if(pk){pk._d??=pk.innerHTML;pk._i??=Object.fromEntries([...pk.querySelectorAll('[data-i]')].map(i=>[i.dataset.i,i.innerHTML]));
+    const h=Array.isArray(x.perks)&&x.perks.length?x.perks.map(p=>`<div class="perk"><div class="ic">${pk._i[p.i]||STAR}</div><h3>${fill(p.t)}</h3><p>${fill(p.d)}</p></div>`).join(''):pk._d;if((pk._h||pk._d)!==h)pk.innerHTML=h;pk._h=h}
+  if(W)for(const el of all('[data-s]'))if(el.textContent!==W[el.dataset.s])el.textContent=W[el.dataset.s];
+  if($('#mstory'))$('#mstory').hidden=x.story===false;
+  try{localStorage.setItem('musc-site',JSON.stringify({season:m.season,site:x}))}catch(er){}
+};
+window.siteInfo=siteInfo;
+if(document.querySelector('[data-s],[data-t],[data-m]'))try{siteInfo(JSON.parse(localStorage.getItem('musc-site')||'null'))}catch(er){}  /* last seen version first, so nothing jumps */
 /* opened from the home screen (iPhone "홈 화면에 추가"): there is no browser bar, so
    - a small back button sits at the bottom left on every page but the home page
    - UNITED opens inside this app (/app) instead of a separate window that is hard to close */
@@ -332,7 +353,7 @@ const draw={
     const perks=partners().filter(p=>p.perk);
     if(perks.length){$('#pperks').hidden=false;$('#pperkList').innerHTML=perks.map(p=>`<div class="perk"><div class="ic">${p.logo?`<img src="${pic(p.logo)}" alt="">`:''}</div><h3>${esc(p.perk)}</h3><small>${esc(p.name)}</small></div>`).join('')}
     /* fees and open/closed come from the admin page (Supabase › site_settings) */
-    supa('rpc/membership_info',{method:'POST',body:'{}'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;
+    infoP.then(m=>{if(!m)return;
       const won=n=>(+n||0).toLocaleString('ko-KR')+'원';
       document.querySelectorAll('[data-fee]').forEach(el=>{const k=el.dataset.fee,n=+m['fee_'+k];if(n>0){el.textContent=`${m.season||''} 시즌 ${won(n)}`.trim();el.hidden=false}
         else if(k==='red'&&+m.fee_black>0&&m.fee_red!=null&&n===0){el.textContent=`${m.season||''} 시즌 무료`.trim();el.classList.add('free');el.hidden=false}});
@@ -525,6 +546,9 @@ const h2hP=page==='match'?get('data/h2h.json').catch(()=>null):null;
 const needsEspn=['home','matches','events','match'].includes(page);
 const newsRows=(q='')=>supa('news?select=id,source,type,date,category,title,body,images,pinned,link,link_meta,apply_url&visible=is.true&order=pinned.desc,sort.desc,date.desc'+q).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
 const clubP=get('data/club.json');
+/* season, fees and what the admin changed for this season; /join asks for it itself (join.js) */
+const infoP=['home','membership','partners'].includes(page)?supa('rpc/membership_info',{method:'POST',body:'{}'}).then(r=>r.ok?r.json():null).catch(()=>null):Promise.resolve(null);
+infoP.then(siteInfo).catch(er=>console.error(er));
 /* events, interviews and partners are edited on /admin (Supabase site_items); club.json is only the fallback */
 const itemsP=['home','match','news','events','membership','partners'].includes(page)?supa('site_items?select=id,kind,data&visible=is.true&order=sort.asc.nullslast,created_at.asc').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}):Promise.reject();
 const ofKind=(rows,k)=>rows.filter(r=>r.kind===k).map(r=>({...r.data,_sid:r.id}));

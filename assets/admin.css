@@ -364,3 +364,13 @@
 .pvc .sub{margin:12px 0}
 .pvc .acts{display:flex;gap:8px;flex-wrap:wrap}.pvc .acts .btn{flex:1}
 @media (max-width:760px){.pvw{grid-template-columns:1fr}.pvc{order:-1}.pvl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 시즌 · 혜택 */
+#v-season .h2s{margin:40px 0 6px}#v-season .sen{margin-bottom:14px}#v-season .cfgbar+.sen{margin-top:10px}#v-season .cfgb .btn{margin-left:auto}
+.sepk{display:grid;gap:8px}.sepr{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:6px;background:var(--bg)}.sepr.off{opacity:.5}.sepr img{width:44px;height:44px;object-fit:contain;border-radius:4px;flex:none}.sepr div{flex:1;min-width:0;display:grid;gap:2px;font-size:14px}.sepr b{font-size:15px}.sepr .btn{flex:none}
+.sef{padding:0;display:block;overflow:visible}.sef>.chk{display:flex;margin-top:18px}
+.seperk{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.seperk fieldset{border:0;margin:0;padding:16px;border-radius:6px;background:var(--bg);display:grid;gap:8px;min-width:0}.seperk input{font-weight:700!important}.seperk textarea{min-height:92px!important;line-height:1.5!important}
+.seadd{min-height:120px;border:1.5px dashed var(--line);border-radius:6px;background:none;color:var(--mute);font:600 15px var(--tx);cursor:pointer}
+.semd{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;align-items:start}.semd figure{margin:0;background:var(--bg);border-radius:6px;overflow:hidden}.semd .ph{max-height:260px;width:100%;background:var(--tile)}.semd .ph>*{width:100%;height:100%;object-fit:contain;display:block}.semd figcaption{padding:14px;display:grid;gap:6px}.semd .acts2{margin-top:4px}
+.setx{background:var(--bg);border-radius:6px;margin-bottom:8px}.setx summary{padding:16px;font-weight:700;cursor:pointer}.setx>div{padding:0 16px 18px;display:grid;gap:14px}.setx textarea{min-height:0!important}
+.sebar{display:none}.sebar.on{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:24px;padding:14px 0 calc(14px + env(safe-area-inset-bottom));background:var(--tile)}.sebar .sub{margin-right:auto}
+@media(max-width:640px){.sepr{flex-wrap:wrap}.semd,.seperk{grid-template-columns:minmax(0,1fr)}}

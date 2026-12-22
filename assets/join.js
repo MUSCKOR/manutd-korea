@@ -293,7 +293,7 @@ function findAddr(){
 async function boot(){
   if(!app.innerHTML.trim()||app.querySelector('.bskel'))app.innerHTML='<div class="bskel tall"></div>';
   const [{data:{session}},info]=await Promise.all([sb.auth.getSession().then(r=>{if(r.data.session)loadSquad();return r}),sb.rpc('membership_info')]);
-  INFO=info.data||{};USER=session&&session.user;
+  INFO=info.data||{};if(info.data&&window.siteInfo)siteInfo(info.data);USER=session&&session.user;
   if(info.error)console.warn(info.error);
   dispatchEvent(new CustomEvent('musc:me',{detail:{}}));   /* the account button at the top reads the fresh login */
   if(!USER)return gateLogin();
