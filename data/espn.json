@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-22T01:12+00:00",
+ "updated": "2026-12-22T16:58+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -921,7 +921,7 @@
   },
   {
    "id": "401879148",
-   "date": "2027-02-06T15:00Z",
+   "date": "2027-02-06T17:30Z",
    "home": true,
    "opp": "Chelsea",
    "oppId": "363",
@@ -939,7 +939,7 @@
   },
   {
    "id": "401879142",
-   "date": "2027-02-10T20:00Z",
+   "date": "2027-02-09T20:15Z",
    "home": true,
    "opp": "Brighton & Hove Albion",
    "oppId": "331",
@@ -957,7 +957,7 @@
   },
   {
    "id": "401879134",
-   "date": "2027-02-20T15:00Z",
+   "date": "2027-02-21T16:30Z",
    "home": false,
    "opp": "Nottingham Forest",
    "oppId": "393",
@@ -975,7 +975,7 @@
   },
   {
    "id": "401878697",
-   "date": "2027-02-27T15:00Z",
+   "date": "2027-02-28T16:30Z",
    "home": true,
    "opp": "Arsenal",
    "oppId": "359",
