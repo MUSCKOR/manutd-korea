@@ -338,13 +338,25 @@ grid.addEventListener('drop',async e=>{const c=e.target.closest('.nc');if(!dragI
   const n=NEWS.find(x=>x.id===dragId),t=NEWS.find(x=>x.id===c.dataset.id),after=c.classList.contains('after');
   const l=shownNews().filter(x=>x!==n);const to=l.indexOf(t)+(after?1:0);await moveTo(n,to)});
 
-/* Instagram → news: the database pulls musc.kr/data/club.json every hour; this button does it now */
+/* Instagram → news. Every hour a GitHub robot copies new posts to musc.kr/data/club.json and every 30 minutes the database
+   takes them into the news. This button does both now: wake the robot, wait until it is done, then take the posts. */
 $('#syncIg').addEventListener('click',async e=>{
-  const b=e.currentTarget;b.disabled=true;const t=b.textContent;b.textContent='가져오는 중…';
-  const {data,error}=await sb.rpc('news_sync_ig');b.disabled=false;b.textContent=t;
-  if(error){fail('가져오지 못했어요.',error);return}
-  if(data>0){await loadNews();toast(`인스타 새 게시물 ${data}개를 소식에 넣었어요.`)}
-  else toast('새로 가져올 게시물이 없어요. 인스타에 막 올렸다면 홈페이지 자동 업데이트(최대 1시간)를 기다려 주세요.');
+  const b=e.currentTarget,t=b.textContent,t0=Date.now(),wait=s=>new Promise(r=>setTimeout(r,s*1000));b.disabled=true;
+  const tick=()=>{b.textContent=`인스타 확인하는 중… ${Math.round((Date.now()-t0)/1000)}초`};tick();const iv=setInterval(tick,1000);
+  const sync=async()=>{const {data,error}=await sb.rpc('news_sync_ig');if(error)throw error;if(data>0){await loadNews();toast(`인스타 새 게시물 ${data}개를 소식에 넣었어요.`)}return data};
+  try{
+    const {data:s,error:se}=await sb.rpc('news_fetch_start');
+    if(se||!s?.ok){   // the robot could not be woken: still take what it has already brought
+      if(!await sync())toast({setup:'로봇을 깨우는 열쇠가 아직 없어요. 새 글은 보통 1~2시간 안에 저절로 들어와요.',token:'로봇을 깨우는 열쇠가 맞지 않거나 기한이 끝났어요. 새 글은 보통 1~2시간 안에 저절로 들어와요.'}[s?.why]||'지금은 로봇을 깨우지 못했어요. 새 글은 보통 1~2시간 안에 저절로 들어와요.',1);
+      return}
+    let r={};while(r.state!=='completed'&&Date.now()-t0<3e5){await wait(6);r=(await sb.rpc('news_fetch_state',{p_run:s.run})).data||{}}
+    let n=await sync();if(!n&&r.result==='success'){await wait(6);n=await sync()}   // the new file can take a moment to appear
+    if(n)return;
+    if(r.state!=='completed')toast('아직 확인하는 중이에요. 화면을 닫아도 돼요. 끝나면 저절로 소식에 들어와요.');
+    else if(r.result==='success')toast('방금 확인했는데 새로 들어온 게시물이 없어요.');
+    else toast('로봇이 확인을 끝내지 못했어요. 잠시 뒤 다시 눌러 주세요.',1);
+  }catch(er){fail('가져오지 못했어요.',er)}
+  finally{clearInterval(iv);b.disabled=false;b.textContent=t}
 });
 $('#resetOrder').addEventListener('click',async()=>{
   if(!confirm('끌어서 바꾼 순서를 모두 지우고 날짜순으로 되돌릴까요? 고정은 그대로 남아요.'))return;
