@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T01:20+00:00",
+ "updated": "2026-12-26T02:59+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -848,6 +848,24 @@
    "last5": "DWLWD"
   },
   {
+   "id": "401915357",
+   "date": "2027-01-20T20:00Z",
+   "home": true,
+   "opp": "Bayern Munich",
+   "oppId": "132",
+   "oppKo": "바이에른 뮌헨",
+   "oppAbbr": "FCB",
+   "venue": "Old Trafford",
+   "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
+   "gf": null,
+   "ga": null,
+   "res": null,
+   "done": false,
+   "last5": "WDLLL"
+  },
+  {
    "id": "401878718",
    "date": "2027-01-24T16:30Z",
    "home": true,
@@ -864,6 +882,24 @@
    "res": null,
    "done": false,
    "last5": "LDWWL"
+  },
+  {
+   "id": "401915349",
+   "date": "2027-01-27T20:00Z",
+   "home": false,
+   "opp": "Villarreal",
+   "oppId": "102",
+   "oppKo": "비야레알",
+   "oppAbbr": "VIL",
+   "venue": "Estadio de la Cerámica",
+   "comp": "챔피언스리그",
+   "round": "리그 페이즈",
+   "neutral": false,
+   "gf": null,
+   "ga": null,
+   "res": null,
+   "done": false,
+   "last5": "DDDWW"
   },
   {
    "id": "401878715",
