@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T16:52+00:00",
+ "updated": "2026-12-27T18:59+00:00",
  "source": "ESPN",
  "teamId": "360",
  "standings": {
@@ -215,13 +215,13 @@
     "name": "Nottingham Forest",
     "ko": "노팅엄 포레스트",
     "abbr": "NFO",
-    "p": 16,
+    "p": 17,
     "w": 4,
     "d": 6,
-    "l": 6,
+    "l": 7,
     "gf": 17,
-    "ga": 21,
-    "gd": -4,
+    "ga": 23,
+    "gd": -6,
     "pts": 18,
     "zone": "",
     "zoneColor": ""
@@ -279,6 +279,23 @@
    },
    {
     "rank": 17,
+    "id": "360",
+    "name": "Manchester United",
+    "ko": "맨체스터 유나이티드",
+    "abbr": "MUN",
+    "p": 17,
+    "w": 3,
+    "d": 5,
+    "l": 9,
+    "gf": 23,
+    "ga": 35,
+    "gd": -12,
+    "pts": 14,
+    "zone": "",
+    "zoneColor": ""
+   },
+   {
+    "rank": 18,
     "id": "370",
     "name": "Fulham",
     "ko": "풀럼",
@@ -291,11 +308,11 @@
     "ga": 27,
     "gd": -12,
     "pts": 13,
-    "zone": "",
-    "zoneColor": ""
+    "zone": "Relegation",
+    "zoneColor": "#FF7F84"
    },
    {
-    "rank": 18,
+    "rank": 19,
     "id": "373",
     "name": "Ipswich Town",
     "ko": "입스위치",
@@ -312,7 +329,7 @@
     "zoneColor": "#FF7F84"
    },
    {
-    "rank": 19,
+    "rank": 20,
     "id": "384",
     "name": "Crystal Palace",
     "ko": "크리스탈 팰리스",
@@ -325,23 +342,6 @@
     "ga": 38,
     "gd": -16,
     "pts": 12,
-    "zone": "Relegation",
-    "zoneColor": "#FF7F84"
-   },
-   {
-    "rank": 20,
-    "id": "360",
-    "name": "Manchester United",
-    "ko": "맨체스터 유나이티드",
-    "abbr": "MUN",
-    "p": 16,
-    "w": 2,
-    "d": 5,
-    "l": 9,
-    "gf": 21,
-    "ga": 35,
-    "gd": -14,
-    "pts": 11,
     "zone": "Relegation",
     "zoneColor": "#FF7F84"
    }
@@ -751,11 +751,10 @@
    "comp": "프리미어리그",
    "round": "",
    "neutral": false,
-   "gf": null,
-   "ga": null,
-   "res": null,
-   "done": false,
-   "last5": "WLLDW"
+   "gf": 2,
+   "ga": 0,
+   "res": "W",
+   "done": true
   },
   {
    "id": "401879188",
@@ -971,7 +970,7 @@
    "ga": null,
    "res": null,
    "done": false,
-   "last5": "WLLDW"
+   "last5": "LLDWW"
   },
   {
    "id": "401878697",
