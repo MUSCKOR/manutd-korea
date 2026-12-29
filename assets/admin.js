@@ -18,7 +18,7 @@ const LINKS=[
   [['CARRINGTON','운영 도구 (Apps Script)','/carrington','musc.kr 계정으로 로그인한 브라우저에서만 열려요. gmail 계정으로는 열리지 않아요.'],
    ['UNITED 운영','단관 · 회원 · 문자 운영 (Apps Script)','/united-ops','musc.kr 계정으로 로그인한 브라우저에서만 열려요. 운영 권한에 등록된 계정만 들어가요.'],
    ['UNITED','회원 앱','https://united.musc.kr','신청 · 티켓 · 멤버십 카드']],
-  [['× 첼시','첼시와 함께 여는 행사','https://www.chelseafc.co.kr/shed/xmusc','contact@musc.kr 계정으로만 열려요. 합동 행사 명단 · 좌석 · 팀을 함께 봐요.'],
+  [['첼시','첼시와 함께 여는 행사','https://www.chelseafc.co.kr/shed/xmusc','contact@musc.kr 계정으로만 열려요. 합동 행사 명단 · 좌석 · 팀을 함께 봐요.'],
    ['인스타그램','@manutd.kor','https://www.instagram.com/manutd.kor/','새 게시물은 매일 자동으로 소식에 들어와요'],
    ['VOC 구글 폼','예비 의견 양식','https://forms.gle/Pq76ZCbuCasZ5rjf7','사이트 저장이 안 될 때만 쓰여요']],
   [['GitHub Actions','홈페이지 자동 업데이트','https://github.com/MUSCKOR/manutd-korea/actions','초록 체크면 정상이에요'],
